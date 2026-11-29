@@ -40,6 +40,7 @@
     if (!opts.extentOnly) {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       if (!opts.append) { B.S.drawn = []; B.S.catRefs = []; B.S.events = []; }
+      B.S.scroller = null; // set again below when this chart scrolls
     }
     var W = Math.max(1, opts.W || B.S.el.plot.clientWidth);
     var H = Math.max(1, opts.H || B.S.el.plot.clientHeight);
@@ -113,6 +114,17 @@
       return { lo: lo, hi: hi, llo: elo, lhi: ehi };
     }
     if (opts.extent) { lo = Math.min(lo, opts.extent.lo); hi = Math.max(hi, opts.extent.hi); }
+
+    // ---- scroll (Bars → Width and spacing) ----------------------------------------------
+    // More categories than `visibleBars`: slots are sized for that many, everything that moves with
+    // the categories is drawn along a longer axis inside clipped + translated layers, and a strip
+    // under the plot (right of it with horizontal bars) holds the scroll bar. The value range above
+    // covers every bar, so the axis does not jump while scrolling. Single chart only (not panels).
+    var visN = Math.max(1, Math.round(Number(B.S.cfg.spacing.visibleBars)) || 1);
+    var scrollOn = !!B.S.cfg.spacing.scroll && !opts.svg && N > visN;
+    var W0 = W; var H0 = H; // the svg's viewBox (pointer maths)
+    var SBT = 12; // scroll strip: 8 px bar + gaps
+    if (scrollOn) { if (vert) H -= SBT; else W -= SBT; }
     var aCfg = AV;
     var sopts = {};
     if (style === 'progress' || lay === 'stacked100') sopts.forceZero = true;
@@ -207,7 +219,7 @@
       var vOnLeft = AV.position !== 'opposite';
       if (vOnLeft) { M.l += tickThick + vTitle; M.r += lThick; } else { M.r += tickThick + vTitle; M.l += lThick; }
       Lc = Math.max(10, W - M.l - M.r);
-      slot = (Lc - nGapRuns * groupGapPx) / Math.max(1, N);
+      slot = scrollOn ? Math.max(1, (Lc - nGapRuns * groupGapPx * visN / N) / visN) : (Lc - nGapRuns * groupGapPx) / Math.max(1, N);
       if (axisLabels) {
         var lh = Math.round(AC.size * 1.25);
         if (AC.orientation === 'wrap') {
@@ -229,7 +241,7 @@
       var vOnBottom = AV.position !== 'opposite';
       if (vOnBottom) { M.b += tickThick + vTitle; M.t += lThick; } else { M.t += tickThick + vTitle; M.b += lThick; }
       Lc = Math.max(10, H - M.t - M.b);
-      slot = (Lc - nGapRuns * groupGapPx) / Math.max(1, N);
+      slot = scrollOn ? Math.max(1, (Lc - nGapRuns * groupGapPx * visN / N) / visN) : (Lc - nGapRuns * groupGapPx) / Math.max(1, N);
       if (axisLabels) {
         var maxW = AC.maxWidth > 0 ? AC.maxWidth : W * 0.36;
         var lw = Math.min(maxW, B.maxCatLabelW(v) + (AC.placement === 'pill' ? 16 : 0));
@@ -287,6 +299,8 @@
       cStart.push(acc);
       acc += slot;
     });
+    var maxOff = scrollOn ? Math.max(0, acc - cOrigin - Lc) : 0; // how far the categories can move
+    if (maxOff < 0.5) scrollOn = false;
 
     // bar widths
     var SP = B.S.cfg.spacing;
@@ -318,10 +332,33 @@
     var defs = node('defs');
     svg.appendChild(defs);
     var L = {};
-    ['back', 'grid', 'track', 'bars', 'refs', 'targets', 'lines', 'axes', 'labels', 'icons', 'notes'].forEach(function (k) {
-      L[k] = node('g', { class: 'layer-' + k });
-      svg.appendChild(L[k]);
+    var Lo = {}; // each layer's outer element (the clipped wrapper when scrolling)
+    var scrollIn = []; // inner groups the scroll bar moves
+    if (scrollOn) {
+      var scp = node('clipPath', { id: 'bc-scroll' });
+      scp.appendChild(node('rect', vert ? { x: px0, y: -1e5, width: px1 - px0, height: 2e5 } : { x: -1e5, y: py0, width: 2e5, height: py1 - py0 }));
+      defs.appendChild(scp);
+    }
+    /** Scrolling: clip `g` to the plot along the category axis and return an inner group that moves. */
+    var scrollWrap = function (g) {
+      if (!scrollOn) return g;
+      g.setAttribute('clip-path', 'url(#bc-scroll)');
+      var inner = node('g', { class: 'scroll-in' });
+      g.appendChild(inner);
+      scrollIn.push(inner);
+      return inner;
+    };
+    // Without scrolling the layers are exactly as before (cgrid / cats / flabels are the grid / axes /
+    // labels layers). With it, category gridlines, names and group labels move; value axis, value
+    // gridlines, reference lines and their labels (flabels) stay.
+    var MOVES = { back: 1, cgrid: 1, track: 1, bars: 1, targets: 1, lines: 1, cats: 1, labels: 1, icons: 1, notes: 1 };
+    (scrollOn ? ['back', 'grid', 'cgrid', 'track', 'bars', 'refs', 'targets', 'lines', 'axes', 'cats', 'labels', 'flabels', 'icons', 'notes']
+      : ['back', 'grid', 'track', 'bars', 'refs', 'targets', 'lines', 'axes', 'labels', 'icons', 'notes']).forEach(function (k) {
+      Lo[k] = node('g', { class: 'layer-' + k });
+      L[k] = MOVES[k] ? scrollWrap(Lo[k]) : Lo[k];
+      svg.appendChild(Lo[k]);
     });
+    if (!scrollOn) { L.cgrid = L.grid; L.cats = L.axes; L.flabels = L.labels; }
     var SH = B.S.cfg.shadow;
     if (SH.show) {
       var f = node('filter', { id: 'bc-shadow', x: '-30%', y: '-30%', width: '160%', height: '160%' });
@@ -388,7 +425,7 @@
       for (var gi = 1; gi < N; gi++) {
         var cp = Math.round(cStart[gi] - (cStart[gi] - cStart[gi - 1] - slot) / 2) + 0.5;
         var a1 = XY(cp, vert ? py0 : px0); var a2 = XY(cp, vert ? py1 : px1);
-        L.grid.appendChild(node('line', Object.assign({ x1: a1[0], y1: a1[1], x2: a2[0], y2: a2[1] }, lineAttrs(LN.catGrid))));
+        L.cgrid.appendChild(node('line', Object.assign({ x1: a1[0], y1: a1[1], x2: a2[0], y2: a2[1] }, lineAttrs(LN.catGrid))));
       }
     }
 
@@ -588,6 +625,7 @@
           var lbl = B.boxLabel(txt, Math.max(8, LB.size - 1), 600, family, 'none');
           lbl.fill = rc.color;
           lbl.prio = 1e16;
+          lbl.fixed = true; // placed on the visible plot: does not scroll
           lbl.x = anchor === 'end' ? q[0] - lbl.w / 2 : anchor === 'start' ? q[0] + lbl.w / 2 : q[0];
           lbl.y = vert ? q[1] - lbl.h / 2 + 2 : q[1];
           if (!vert) { lbl.x = q[0] + lbl.w / 2; lbl.y = plotC0 + lbl.h / 2; }
@@ -603,9 +641,11 @@
       var EVC = B.S.cfg.events;
       var evSize = Math.max(6, Number(EVC.labelSize) || 11);
       var evHit = node('g', { class: 'layer-evhit' }); // under the bars: hover without stealing their clicks
-      svg.insertBefore(evHit, L.bars);
+      svg.insertBefore(evHit, Lo.bars);
+      evHit = scrollWrap(evHit);
       var evTop = node('g', { class: 'layer-events' });
       svg.appendChild(evTop);
+      evTop = scrollWrap(evTop);
       var atTop = EVC.labelPosition !== 'bottom';
       var rowsUsed = [[], [], []];
       /** Room for a label of width `want` starting at `anchor` and growing in direction dir (1 / -1), among the placed ones. */
@@ -776,20 +816,20 @@
             var lhc = Math.round(AC.size * 1.25);
             var yc = cpos - (ls.length - 1) * lhc / 2 + AC.size * 0.35;
             ls.forEach(function (t, k) {
-              L.axes.appendChild(node('text', Object.assign({ x: cc, y: yc + k * lhc, 'text-anchor': 'middle', fill: color }, catFont), t));
+              L.cats.appendChild(node('text', Object.assign({ x: cc, y: yc + k * lhc, 'text-anchor': 'middle', fill: color }, catFont), t));
             });
           } else if (vert) {
             // up-down, Angled / Vertical: rotated about the centre of the gap
             var angc = AC.orientation === 'angled' ? -45 : -90;
             var room = Math.abs(cGap) - 8;
             if (AC.orientation === 'angled') room = room * Math.SQRT2;
-            L.axes.appendChild(node('text', Object.assign({ x: cc, y: cpos, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: color, transform: 'rotate(' + angc + ' ' + cc + ' ' + cpos + ')' }, catFont), B.ellipsize(ls[0], Math.max(12, room), AC.size, AC.weight, AC.font)));
+            L.cats.appendChild(node('text', Object.assign({ x: cc, y: cpos, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: color, transform: 'rotate(' + angc + ' ' + cc + ' ' + cpos + ')' }, catFont), B.ellipsize(ls[0], Math.max(12, room), AC.size, AC.weight, AC.font)));
           } else {
             // left-right: wrapped lines centred in the gap
             var lhh = Math.round(AC.size * 1.25);
             var yh = q[1] - (ls.length - 1) * lhh / 2 + AC.size * 0.35;
             ls.forEach(function (t, k) {
-              L.axes.appendChild(node('text', Object.assign({ x: q[0], y: yh + k * lhh, 'text-anchor': 'middle', fill: color }, catFont), t));
+              L.cats.appendChild(node('text', Object.assign({ x: q[0], y: yh + k * lhh, 'text-anchor': 'middle', fill: color }, catFont), t));
             });
           }
           return;
@@ -801,9 +841,9 @@
           var ph = ls.length * lh2 + 6;
           var px = vert ? cc - pw / 2 : catEdge - (AC.position === 'opposite' ? -1 : 1) * (iconOff + 4) - (AC.position === 'opposite' ? 0 : pw);
           var py = vert ? catEdge + outward * (iconOff + 6) - (outward < 0 ? ph : 0) : cc - ph / 2;
-          L.axes.appendChild(node('rect', { x: px, y: py, width: pw, height: ph, rx: Math.min(AC.pillRadius, ph / 2), fill: barColor }));
+          L.cats.appendChild(node('rect', { x: px, y: py, width: pw, height: ph, rx: Math.min(AC.pillRadius, ph / 2), fill: barColor }));
           ls.forEach(function (t, k) {
-            L.axes.appendChild(node('text', Object.assign({ x: px + pw / 2, y: py + 3 + AC.size + k * lh2 - 1, 'text-anchor': 'middle', fill: Bc.contrastText(barColor) }, catFont), t));
+            L.cats.appendChild(node('text', Object.assign({ x: px + pw / 2, y: py + 3 + AC.size + k * lh2 - 1, 'text-anchor': 'middle', fill: Bc.contrastText(barColor) }, catFont), t));
           });
           return;
         }
@@ -812,13 +852,13 @@
           if (AC.orientation === 'wrap') {
             ls.forEach(function (t, k) {
               var yy = outward > 0 ? base + AC.size + k * lh2 - 2 : base - (ls.length - 1 - k) * lh2 - 3;
-              L.axes.appendChild(node('text', Object.assign({ x: cc, y: yy, 'text-anchor': 'middle', fill: color }, catFont), t));
+              L.cats.appendChild(node('text', Object.assign({ x: cc, y: yy, 'text-anchor': 'middle', fill: color }, catFont), t));
             });
           } else {
             var ang = AC.orientation === 'angled' ? -45 : -90;
             var tx2 = cc + AC.size * 0.35;
             var ty2 = base + (outward > 0 ? 2 : -2);
-            L.axes.appendChild(node('text', Object.assign({ x: tx2, y: ty2, 'text-anchor': outward > 0 ? 'end' : 'start', fill: color, transform: 'rotate(' + ang + ' ' + tx2 + ' ' + ty2 + ')' }, catFont), ls[0]));
+            L.cats.appendChild(node('text', Object.assign({ x: tx2, y: ty2, 'text-anchor': outward > 0 ? 'end' : 'start', fill: color, transform: 'rotate(' + ang + ' ' + tx2 + ' ' + ty2 + ')' }, catFont), ls[0]));
           }
         } else {
           var left = AC.position !== 'opposite';
@@ -831,7 +871,7 @@
           else { anchor = left ? 'end' : 'start'; xx = x0; }
           var y0 = cc - (ls.length - 1) * lh2 / 2 + AC.size * 0.35;
           ls.forEach(function (t, k) {
-            L.axes.appendChild(node('text', Object.assign({ x: xx, y: y0 + k * lh2, 'text-anchor': anchor, fill: color }, catFont), t));
+            L.cats.appendChild(node('text', Object.assign({ x: xx, y: y0 + k * lh2, 'text-anchor': anchor, fill: color }, catFont), t));
           });
         }
       } else if (item && (AC.placement === 'insideBase' || AC.placement === 'rotatedInside')) {
@@ -870,10 +910,10 @@
     };
     // names on the axis are clickable like their bars (data-cat = index in catRefs, across panels)
     nodes.forEach(function (n, i) {
-      var c0 = [L.axes, L.labels, L.icons].map(function (g) { return g.childNodes.length; });
+      var c0 = [L.cats, L.labels, L.icons].map(function (g) { return g.childNodes.length; });
       catBody(n, i);
       var ci = B.S.catRefs.push(n) - 1;
-      [L.axes, L.labels, L.icons].forEach(function (g, k) {
+      [L.cats, L.labels, L.icons].forEach(function (g, k) {
         for (var j = c0[k]; j < g.childNodes.length; j++) g.childNodes[j].setAttribute('data-cat', ci);
       });
     });
@@ -907,21 +947,21 @@
             ? py0 - catLabelThick - iconThick - 4
             : py1 + catLabelThick + iconThick + 4;
           var dirY = AC.position === 'opposite' ? -1 : 1;
-          if (G.lineStyle === 'bracket') L.axes.appendChild(node('path', Object.assign({ d: 'M' + c0 + ' ' + (gy - dirY * 4) + 'V' + gy + 'H' + c1 + 'V' + (gy - dirY * 4) }, la)));
-          else if (G.lineStyle !== 'none') L.axes.appendChild(node('line', Object.assign({ x1: c0, x2: c1, y1: gy, y2: gy }, la)));
+          if (G.lineStyle === 'bracket') L.cats.appendChild(node('path', Object.assign({ d: 'M' + c0 + ' ' + (gy - dirY * 4) + 'V' + gy + 'H' + c1 + 'V' + (gy - dirY * 4) }, la)));
+          else if (G.lineStyle !== 'none') L.cats.appendChild(node('line', Object.assign({ x1: c0, x2: c1, y1: gy, y2: gy }, la)));
           var ty3 = gy + dirY * (G.lineWidth / 2 + 3) + (dirY > 0 ? G.size : -2);
-          L.axes.appendChild(node('text', Object.assign({ x: (c0 + c1) / 2, y: ty3, 'text-anchor': 'middle' }, tAttrs2), B.ellipsize(txt, Math.max(24, c1 - c0 + slot * 0.3), G.size, G.weight, family)));
+          L.cats.appendChild(node('text', Object.assign({ x: (c0 + c1) / 2, y: ty3, 'text-anchor': 'middle' }, tAttrs2), B.ellipsize(txt, Math.max(24, c1 - c0 + slot * 0.3), G.size, G.weight, family)));
         } else {
           var leftSide = AC.position !== 'opposite';
           var gx = leftSide ? px0 - catLabelThick - iconThick - 4 : px1 + catLabelThick + iconThick + 4;
           var dirX = leftSide ? -1 : 1;
-          if (G.lineStyle === 'bracket') L.axes.appendChild(node('path', Object.assign({ d: 'M' + (gx - dirX * 4) + ' ' + c0 + 'H' + gx + 'V' + c1 + 'H' + (gx - dirX * 4) }, la)));
-          else if (G.lineStyle !== 'none') L.axes.appendChild(node('line', Object.assign({ x1: gx, x2: gx, y1: c0, y2: c1 }, la)));
+          if (G.lineStyle === 'bracket') L.cats.appendChild(node('path', Object.assign({ d: 'M' + (gx - dirX * 4) + ' ' + c0 + 'H' + gx + 'V' + c1 + 'H' + (gx - dirX * 4) }, la)));
+          else if (G.lineStyle !== 'none') L.cats.appendChild(node('line', Object.assign({ x1: gx, x2: gx, y1: c0, y2: c1 }, la)));
           var maxGW = groupThick - 10 - G.lineWidth;
           var gl2 = B.wrapText(txt, Math.max(20, maxGW), Math.max(1, Math.floor((c1 - c0) / (G.size * 1.2))), G.size, G.weight, family);
           var gy0 = (c0 + c1) / 2 - (gl2.length - 1) * G.size * 0.6 + G.size * 0.35;
           gl2.forEach(function (t, k) {
-            L.axes.appendChild(node('text', Object.assign({ x: gx + dirX * (G.lineWidth / 2 + 5), y: gy0 + k * G.size * 1.2, 'text-anchor': leftSide ? 'end' : 'start' }, tAttrs2), t));
+            L.cats.appendChild(node('text', Object.assign({ x: gx + dirX * (G.lineWidth / 2 + 5), y: gy0 + k * G.size * 1.2, 'text-anchor': leftSide ? 'end' : 'start' }, tAttrs2), t));
           });
         }
       });
@@ -937,8 +977,9 @@
       if (vert) l.y = edge; else l.x = edge;
     });
 
-    B.resolveLabels(labels, W, H);
-    labels.forEach(function (l) { if (!l.hidden) renderLabel(L.labels, l); });
+    B.resolveLabels(labels, W + (scrollOn && vert ? maxOff : 0), H + (scrollOn && !vert ? maxOff : 0)); // scrolling: the whole category length
+    labels.forEach(function (l) { if (!l.hidden) renderLabel(l.fixed ? L.flabels : L.labels, l); });
+    if (scrollOn) drawScrollbar(svg, scrollIn, maxOff, vert, vert ? px0 : py0, vert ? px1 - px0 : py1 - py0, vert ? H + 2 : W + 2, W0, H0);
 
     // remember geometry for hover effects
     v.geom = { vert: vert, px0: px0, px1: px1, py0: py0, py1: py1 };
@@ -973,6 +1014,79 @@
       };
     }
     void frame;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Scroll bar (Bars → Width and spacing → Scroll). Moving it only changes the transform of the
+  // scrolling layers, so it is smooth with many bars; the position (share of the way, 0 = first
+  // bars) is kept in S.state.scrollFrac across repaints.
+  // ---------------------------------------------------------------------------
+  /**
+   * @param inners  groups to translate   @param maxOff  px the categories can move
+   * @param t0, tLen  track start / length along the category axis   @param across  track position across it
+   * @param W0, H0  the svg's viewBox size (client px → svg px)
+   */
+  function drawScrollbar (svg, inners, maxOff, vert, t0, tLen, across, W0, H0) {
+    var thumbLen = Math.max(24, Math.min(tLen, tLen * tLen / (tLen + maxOff)));
+    var rect = function (c, len, cls, op) {
+      return node('rect', Object.assign(vert ? { x: c, y: across, width: len, height: 8 } : { x: across, y: c, width: 8, height: len },
+        { rx: 4, fill: '#000000', 'fill-opacity': op, class: cls }));
+    };
+    var g = node('g', { class: 'scrollbar' });
+    var thumb = rect(t0, thumbLen, 'sb-thumb', 0.28);
+    g.appendChild(rect(t0, tLen, 'sb-track', 0.06));
+    g.appendChild(thumb);
+    svg.appendChild(g);
+    var scr = { max: maxOff, off: 0, vert: vert, len: tLen };
+    var thumbAt = function () { return t0 + (tLen - thumbLen) * (maxOff ? scr.off / maxOff : 0); };
+    scr.set = function (off) {
+      scr.off = Math.max(0, Math.min(maxOff, Number(off) || 0));
+      S.state.scrollFrac = maxOff ? scr.off / maxOff : 0;
+      var tf = vert ? 'translate(' + (-scr.off) + ' 0)' : 'translate(0 ' + (-scr.off) + ')';
+      inners.forEach(function (el) { el.setAttribute('transform', tf); });
+      thumb.setAttribute(vert ? 'x' : 'y', thumbAt());
+    };
+    scr.set((Number(S.state.scrollFrac) || 0) * maxOff);
+    S.scroller = scr;
+
+    // drag the thumb; a press on the track jumps there (thumb centred on the pointer)
+    var at = function (ev) {
+      var r = svg.getBoundingClientRect();
+      return vert ? (ev.clientX - r.left) * W0 / (r.width || 1) : (ev.clientY - r.top) * H0 / (r.height || 1);
+    };
+    g.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      var p = at(e);
+      var tp = thumbAt();
+      var onThumb = p >= tp && p <= tp + thumbLen;
+      var grab = onThumb ? p - tp : thumbLen / 2;
+      var toOff = function (pp) { return (pp - grab - t0) / Math.max(1, tLen - thumbLen) * maxOff; };
+      if (!onThumb) scr.set(toOff(p));
+      if (B.clearHoverNow) B.clearHoverNow();
+      g.classList.add('is-drag');
+      var move = function (ev) { scr.set(toOff(at(ev))); };
+      var up = function () {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        g.classList.remove('is-drag');
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
+    // the bar is not part of the chart: no selection, drill or menu from clicks on it
+    ['click', 'dblclick', 'contextmenu'].forEach(function (t) { g.addEventListener(t, function (e) { e.stopPropagation(); e.preventDefault(); }); });
+  }
+
+  /** Mouse wheel / trackpad over the plot scrolls the bars (when the chart scrolls); at either end the page gets the wheel. */
+  function onScrollWheel (e) {
+    var scr = S.scroller;
+    if (!scr || !scr.max) return;
+    var d = scr.vert && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (scr.vert ? e.deltaY : e.deltaY || e.deltaX);
+    if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= scr.len;
+    var next = Math.max(0, Math.min(scr.max, scr.off + d));
+    if (Math.abs(next - scr.off) < 0.01) return;
+    e.preventDefault();
+    scr.set(next);
+    if (B.clearHoverNow) B.clearHoverNow();
   }
 
   function clipFor (defs, d) {
@@ -1246,4 +1360,5 @@
 
   // Called from the other chart files as B.<name>(…).
   B.drawChart = drawChart;
+  B.onScrollWheel = onScrollWheel;
 })();

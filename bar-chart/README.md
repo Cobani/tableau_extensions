@@ -104,6 +104,10 @@ card too; every field there becomes a `name: value` tooltip row.
   and quick links to the Format tabs. Viz extensions can't add to Tableau's own right-click menu, so this is the
   extension's own menu.
 - **Legend**: click an item to hide / show it, hover to highlight it.
+- **Scroll** (Bars → Width and spacing → *Enable scroll*, off by default): with more bars than *Bars shown at once*,
+  a scroll bar appears under the chart (beside it with horizontal bars). Scroll with the mouse wheel or trackpad, drag
+  the bar, or click its track. The value axis keeps one range for all bars, so it doesn't jump while scrolling.
+  Grouped bars of one member count as one; panels (small multiples) don't scroll.
 - **Comments**: right-click → *Add comment*. They're saved in the workbook (while authoring), shown as a marker (dot,
   flag, pin, bubble) or a callout, and listed in the tooltip and on the Comments tab.
 
@@ -140,7 +144,7 @@ defaults.
 | Icon | as KPI Card: built-in icons (default: bar chart) or **upload** — an upload becomes a one-colour shape like the built-ins, so Size and Icon color apply |
 | Title | as KPI Card: show, text (empty = "Measure by Dimension field"; `<Parameter name>` shows a parameter's value), alignment, font, size, weight, colour, italic; explanation with *Keep space when empty* |
 | Chart Type | **Quick looks** (22 one-click designs) · orientation · layout (regular, stacked, 100%, left-right / up-down, overlapping) · style (bar, lollipop, filling / progress — fill up to 100%, the largest bar, the total of all bars, the Target, a measure on the Detail tile or a fixed value) with their settings |
-| Bars | **show / hide the bars** · width and gaps · end shape and corners · **Bar color**: colour by one colour, measures, dimensions, positive / negative or highlight, palette (double-click a swatch to edit), fill (solid, gradient, two-tone), opacity · colours per measure / value · highlighted bars · colour rules · border · shadow · hover fade · clipped-bar marker · grow animation |
+| Bars | **show / hide the bars** · width and gaps · **scroll** (Enable scroll + *Bars shown at once*) · end shape and corners · **Bar color**: colour by one colour, measures, dimensions, positive / negative or highlight, palette (double-click a swatch to edit), fill (solid, gradient, two-tone), opacity · colours per measure / value · highlighted bars · colour rules · border · shadow · hover fade · clipped-bar marker · grow animation |
 | Dimension Axis | category names: on the axis, in pills, inside or beyond the bar · side, direction, max lines, skip overlapping names, title, font, colour like the bar, pill radius |
 | Measure Axis | range (starts at zero / close to the data / fixed, ends at, ticks, reversed) · labels (side, title, font) |
 | Value Text | value labels (place — also *inside the lollipop head* —, content, which bars, distance) · overlapping labels · text · badges · stacked segment labels and totals (optional “Total” legend item) · **one number format for the whole chart** · chart font · null values · **field names** (default, custom or a parameter's value) |

@@ -112,6 +112,8 @@
       "widthMode": "px",
       "width": 29,
       "px": 12,
+      "scroll": false,
+      "visibleBars": 12,
       "seriesGap": 2,
       "groupGap": 14,
       "edgePad": 50

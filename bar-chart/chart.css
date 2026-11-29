@@ -193,6 +193,10 @@ body {
 .svg .line-series { transition: opacity 0.15s; }
 .svg .line-series.is-dim { opacity: 0.2; }
 .svg text { pointer-events: none; }
+/* scroll bar (Bars → Width and spacing → Scroll) */
+.svg .scrollbar { cursor: pointer; touch-action: none; }
+.svg .scrollbar:hover .sb-thumb,
+.svg .scrollbar.is-drag .sb-thumb { fill-opacity: 0.45; }
 .svg .comment-mark { cursor: pointer; }
 .svg .lbl { transition: opacity 0.15s; }
 /* value labels and names on the axis are clickable like their bars */

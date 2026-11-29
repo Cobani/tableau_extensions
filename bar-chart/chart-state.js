@@ -49,6 +49,7 @@
       drawn: [], // hit areas: { node, s, kind, i, v (the view / panel it belongs to), lv (line point value) }
       events: [], // dated event markers drawn: { label, dateText, color } (hover tooltip)
       catRefs: [], // nodes of the names on the axis (data-cat), across panels
+      scroller: null, // the drawn scroll bar ({ max, off, set(px) }) when the chart scrolls, see chart-draw.js
       renderToken: 0,
       uid: 0,
       /** In-memory state (not saved): legend toggles, drill, pinned tooltip. */
@@ -61,6 +62,7 @@
         ttSort: null, // pinned tooltip sort override
         animate: true, // grow the bars on the next paint
         hoverKey: null,
+        scrollFrac: 0, // scroll bar position: share of the way (0 = first bars), kept across repaints
         sel: null // node key selected by a click (Click selects the bar in Tableau)
       },
       params: {}, // lower-case name → { name, value }

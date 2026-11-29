@@ -547,6 +547,11 @@
     } else {
       g1.appendChild(numberRow('Width (px)', 'spacing.px', 1, 200, 1));
     }
+    g1.appendChild(checkboxRow('Enable scroll', 'spacing.scroll', rebuild));
+    if (SP.scroll) {
+      g1.appendChild(numberRow('Bars shown at once', 'spacing.visibleBars', 1, 500, 1));
+      g1.appendChild(help('A scroll bar appears under the bars (beside them with horizontal bars) when there are more than this. Scroll with the mouse wheel or drag the bar. Grouped bars of one member count as one. Not used with panels (small multiples).'));
+    }
     g1.appendChild(numberRow('Gap inside a group (px)', 'spacing.seriesGap', -40, 60, 1));
     g1.appendChild(help('Space between bars of the same category (grouped bars). Negative values make them overlap.'));
     g1.appendChild(numberRow('Gap between groups (px)', 'spacing.groupGap', 0, 120, 1));

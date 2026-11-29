@@ -240,6 +240,8 @@
       widthMode: 'pct', // pct (of the category slot) | px
       width: 64, // %
       px: 28,
+      scroll: false, // scroll along the Dimension axis when there are more bars than visibleBars
+      visibleBars: 12, // categories shown at once while scrolling (grouped bars of one category count once)
       seriesGap: 2, // px between bars of the same category (negative = overlap)
       groupGap: 14, // extra px between groups
       edgePad: 50 // % of a gap before the first / after the last category

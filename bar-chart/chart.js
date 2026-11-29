@@ -44,6 +44,7 @@
     S.el.plot.addEventListener('contextmenu', B.onContextMenu);
     S.el.plot.addEventListener('click', B.onClick);
     S.el.plot.addEventListener('dblclick', B.onDblClick);
+    S.el.plot.addEventListener('wheel', B.onScrollWheel, { passive: false }); // only acts when the chart scrolls
     document.addEventListener('mousedown', function (e) {
       if (!S.el.menu.contains(e.target)) B.hideMenu();
       if (S.state.pinned && !S.el.tooltip.contains(e.target) && !S.el.plot.contains(e.target)) B.unpin();

@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.5.0 — 2026-11-29
+- Scroll: Bars → Width and spacing → Enable scroll, then pick how many bars show at once; scroll with the mouse wheel or the scroll bar under the chart (beside it with horizontal bars). Off by default.
+
 ## 1.4.0 — 2026-11-17
 - Fonts updated to Lato 2.015 with all nine weights (Hairline to Black, upright and italic); Light, Semibold and Black now use real font files, and Hairline, Thin and Heavy are new options in every Weight list.
 - Dimension tile takes up to 8 fields (was 6).
