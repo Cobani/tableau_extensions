@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.5.1 — 2026-11-30
+- Sort by Date (oldest/newest first) now works when the axis is a date part such as WEEK ("Week 49"), MONTH, QUARTER or weekday, not only real dates.
+
 ## 1.5.0 — 2026-11-29
 - Scroll: Bars → Width and spacing → Enable scroll, then pick how many bars show at once; scroll with the mouse wheel or the scroll bar under the chart (beside it with horizontal bars). Off by default.
 

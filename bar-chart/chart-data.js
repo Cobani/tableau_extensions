@@ -766,12 +766,12 @@
   function sortNodes (list, grouped) {
     var o = S.cfg.axisC.sort;
     var cmp;
-    if (o === 'date' || o === 'dateDesc') {
-      var dir = o === 'date' ? 1 : -1;
-      cmp = function (a, b) {
-        if (a.date == null || b.date == null) return 0;
-        return (a.date - b.date) * dir;
-      };
+    var isDateSort = o === 'date' || o === 'dateDesc';
+    var dir = o === 'date' ? 1 : -1;
+    var lastPart = function (n) { return n.path && n.path.length ? n.path[n.path.length - 1] : n.label; };
+    if (isDateSort) {
+      // per list: real dates when every bar has one, else date parts read from the labels (e.g. "Week 49")
+      cmp = null;
     } else {
       cmp = Bc.comparer(o, sortValue, function (n) { return n.label; });
     }
@@ -779,7 +779,8 @@
     var isOth = function (n) { return oLast && n.isOthers; };
     var sortIn = function (items) {
       var rest = items.filter(function (n) { return !isOth(n); });
-      return (cmp ? Bc.sortBy(rest, cmp) : rest).concat(items.filter(isOth));
+      var c = isDateSort ? Bc.dateComparer(rest, dir, function (n) { return n.date; }, lastPart) : cmp;
+      return (c ? Bc.sortBy(rest, c) : rest).concat(items.filter(isOth));
     };
     if (!grouped) return sortIn(list);
     var oLabel = S.cfg.topN.label || 'Others';
@@ -794,8 +795,10 @@
       byKey[k].items.push(n);
       byKey[k].total += sortValue(n);
     });
-    var gcmp = o === 'date' || o === 'dateDesc' ? cmp : Bc.comparer(o, function (g) { return g.total; }, function (g) { return g.label; });
     var gs = groups.filter(function (g) { return !g.oth; });
+    var gcmp = isDateSort
+      ? Bc.dateComparer(gs, dir, function (g) { return g.date; }, function (g) { var ou = g.items[0].outer || []; return ou.length ? ou.join(' ') : g.label; })
+      : Bc.comparer(o, function (g) { return g.total; }, function (g) { return g.label; });
     gs = gcmp ? Bc.sortBy(gs, gcmp) : gs;
     // an Others group goes after the last group of its own parent (e.g. Chairs › Others after Chairs › West)
     groups.filter(function (g) { return g.oth; }).forEach(function (g) {

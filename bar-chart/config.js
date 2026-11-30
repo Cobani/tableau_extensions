@@ -931,6 +931,42 @@
     }
   }
 
+  var WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+  /**
+   * Chronological key of an axis label for the Date sorts when the field isn't a
+   * real date: date parts ("Week 49", "Week 49, 2026", "Q3", "March", "Monday",
+   * a bare number such as a year or day) or a date written as text. null = unknown.
+   */
+  function datePartKey (label) {
+    var s = String(label == null ? '' : label).trim();
+    if (!s || s === 'Null') return null;
+    var m;
+    if ((m = /^(?:week|wk|w)\.?\s*(\d{1,2})(?:\s*[,/-]?\s*(\d{4}))?$/i.exec(s))) return (m[2] ? +m[2] : 0) * 100 + +m[1];
+    if ((m = /^(\d{4})\s*[,/-]?\s*(?:week|wk|w)\.?\s*(\d{1,2})$/i.exec(s))) return +m[1] * 100 + +m[2];
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    var wd = WEEKDAYS.indexOf(s.slice(0, 3).toLowerCase());
+    if (wd >= 0 && /^[a-z]+\.?$/i.test(s)) return wd;
+    var d = parseDate(s);
+    return d ? d.getTime() : null;
+  }
+
+  /**
+   * Comparer for the Date sorts (dir 1 = oldest first). Uses the real date of each
+   * item when every item has one, else a key read from the label (date parts).
+   * Items without a key go last, in their original order.
+   */
+  function dateComparer (list, dir, date, label) {
+    var useDate = list.length > 0 && list.every(function (x) { return date(x) != null; });
+    var keys = new Map();
+    list.forEach(function (x) { keys.set(x, useDate ? date(x) : datePartKey(label(x))); });
+    return function (a, b) {
+      var ka = keys.get(a); var kb = keys.get(b);
+      if (ka == null || kb == null) return ka == null && kb == null ? 0 : ka == null ? 1 : -1;
+      return (ka - kb) * dir;
+    };
+  }
+
   function sortBy (list, cmp) {
     if (!cmp) return list.slice();
     return list.map(function (x, i) { return { x: x, i: i }; })
@@ -1049,6 +1085,8 @@
     parseDate: parseDate,
     formatDate: formatDate,
     comparer: comparer,
+    datePartKey: datePartKey,
+    dateComparer: dateComparer,
     sortBy: sortBy,
     fontStack: fontStack,
     normalizeHex: normalizeHex,
