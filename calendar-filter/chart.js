@@ -383,14 +383,17 @@
     var first = token === 1;
     if (first) T.mark('data requested');
     try {
-      var table = await withRetry(function () { return ExtCore.readSummary(worksheet, { limit: 0 }); }, 'getSummaryData');
+      // With parameters the sheet can be empty (nothing on the tiles), and Tableau refuses to read
+      // an empty sheet's data: only the tiles mode needs the data and the tiles.
+      var useParams = cfg.range.source === 'params';
+      var table = useParams ? { columns: [], data: [] } : await withRetry(function () { return ExtCore.readSummary(worksheet, { limit: 0 }); }, 'getSummaryData');
       if (token !== renderToken) return;
-      var fields = await withRetry(getFields, 'getVisualSpecificationAsync');
+      var fields = useParams ? { start: null, end: null } : await withRetry(getFields, 'getVisualSpecificationAsync');
       if (token !== renderToken) return;
       var filters = await withRetry(function () { return worksheet.getFiltersAsync(); }, 'getFiltersAsync');
       if (token !== renderToken) return;
       if (first) T.mark('data received');
-      var fromParams = cfg.range.source === 'params' ? await rangeFromParams() : null;
+      var fromParams = useParams ? await rangeFromParams() : null;
       if (token !== renderToken) return;
       var m = await buildModel(table, fields, filters || [], fromParams);
       if (token !== renderToken) return;

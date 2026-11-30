@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.0.2 — 2026-11-30
+- Start / End from parameters: works when nothing is on the Start date / End date tiles (it showed 'Could not read the data').
+
 ## 1.0.1 — 2026-11-23
 - New defaults: compact 20 px text box (9 px text, “All Dates”), 12 px regular title in grey, small calendar window, no padding around the box.
 
