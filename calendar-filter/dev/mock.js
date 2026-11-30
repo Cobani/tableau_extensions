@@ -26,6 +26,7 @@
     default: 'Exact Date filter, 42 null dates',
     range: 'Range-of-dates filter',
     datetime: 'Exact Date filter on a date-time',
+    picky: 'Exact Date filter that only takes its formatted values (first try ticks nothing)',
     nonull: 'Exact Date filter, no null dates',
     relative: 'Relative-date filter (message)',
     params: 'Start / End from two date parameters',
@@ -64,6 +65,18 @@
 
   function rawOf (day) { return dataName === 'datetime' ? [day + ' 09:15:00', day + ' 14:40:00'] : [day]; }
   function dv (v) { return v == null ? { value: '%null%', nativeValue: null, formattedValue: 'Null' } : { value: v, nativeValue: v, formattedValue: v }; }
+  // "picky": the filter lists 'YYYY-MM-DD 00:00:00' values but only takes 'M/D/YYYY' (its formatted
+  // values); anything else is dropped without an error, like Tableau does on some date fields.
+  function pickyFmt (day) { const p = day.split('-'); return +p[1] + '/' + +p[2] + '/' + p[0]; }
+  function domainDv (r) {
+    if (dataName !== 'picky' || r == null) return dv(r);
+    return { value: r + ' 00:00:00', nativeValue: r + ' 00:00:00', formattedValue: pickyFmt(r) };
+  }
+  function pickyKeep (values) {
+    const byFmt = {};
+    DAYS.forEach(function (d) { byFmt[pickyFmt(d)] = d; });
+    return values.map(function (v) { return v == null || v === '%null%' ? '%null%' : byFmt[v]; }).filter(Boolean);
+  }
 
   // ---- The filter (stored like the workbook stores it) -----------------------------
   function readFilter () {
@@ -129,11 +142,11 @@
       };
     }
     const domain = [];
-    DAYS.forEach(function (d) { rawOf(d).forEach(function (r) { domain.push(dv(r)); }); });
+    DAYS.forEach(function (d) { rawOf(d).forEach(function (r) { domain.push(domainDv(r)); }); });
     if (HAS_NULL) domain.push(dv(null));
     let applied;
     if (f.all) applied = domain.slice();
-    else applied = (f.values || []).map(function (v) { return dv(v === '%null%' ? null : v); });
+    else applied = (f.values || []).map(function (v) { return v === '%null%' ? dv(null) : domainDv(v); });
     return {
       fieldName: FIELD,
       filterType: 'categorical',
@@ -211,7 +224,9 @@
     getFiltersAsync: function () { return Promise.resolve(dataName === 'nofilter' ? [] : [makeFilter()]); },
     applyFilterAsync: function (field, values, updateType, options) {
       console.log('mock applyFilterAsync', field, (values || []).length + ' values', JSON.stringify((values || []).slice(0, 4)), updateType, JSON.stringify(options || {}));
-      writeFilter({ values: (values || []).map(function (v) { return v == null ? '%null%' : v; }), exclude: !!(options && options.isExcludeMode) });
+      let vals = (values || []).map(function (v) { return v == null ? '%null%' : v; });
+      if (dataName === 'picky') vals = pickyKeep(vals);
+      writeFilter({ values: vals, exclude: !!(options && options.isExcludeMode) });
       return Promise.resolve(field);
     },
     applyRangeFilterAsync: function (field, o) {

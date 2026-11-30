@@ -247,14 +247,14 @@
           ? worksheet.applyFilterAsync(name, model.nullRaw, U.Replace, { isExcludeMode: true })
           : worksheet.clearFilterAsync(name);
       } else {
-        var vals = [];
-        r.days.forEach(function (d) { Array.prototype.push.apply(vals, model.raw[d] || [Cf.iso(d)]); });
-        if (r.nulls) Array.prototype.push.apply(vals, model.nullRaw);
+        var datedVals = valuesFor(r.days, reprAt);
+        var vals = datedVals.concat(r.nulls ? model.nullRaw : []);
         if (!vals.length) {
           notice = applied.nullState === 'only' ? 'No null dates in the data — showing all dates' : 'No data in these dates — showing all dates';
           call = worksheet.clearFilterAsync(name);
         } else {
-          call = worksheet.applyFilterAsync(name, vals, U.Replace, { isExcludeMode: false });
+          call = Promise.resolve(worksheet.applyFilterAsync(name, vals, U.Replace, { isExcludeMode: false }));
+          if (datedVals.length) call = call.then(function () { return verifyList(name, r, reprAt, datedVals); });
         }
       }
     }
@@ -263,6 +263,66 @@
       notice = 'Tableau did not accept the filter. Click the ! mark for details.';
       paint();
     });
+  }
+
+  /*
+   * How a day's values are written into an Exact Date filter. Tableau lists a date's values in
+   * different forms depending on the field and version (a 'YYYY-MM-DD' string, a date-time
+   * string, a Date object), and a value it can't match is dropped without an error: the filter
+   * becomes "Select from list" with nothing ticked. So after writing, the filter is read back; if
+   * nothing is selected the next form is tried, and the one that works is kept for this session.
+   */
+  var REPRS = [
+    { name: 'value', of: function (dv, d) { return typeof dv.value === 'string' ? dv.value : dv.value instanceof Date ? dv.value : Cf.iso(d); } },
+    { name: 'formattedValue', of: function (dv) { return dv.formattedValue; } },
+    { name: 'nativeValue', of: function (dv) { return dv.nativeValue != null ? dv.nativeValue : dv.value; } },
+    { name: 'iso day', of: function (dv, d) { return Cf.iso(d); } },
+    { name: 'Date (UTC midnight)', of: function (dv, d) { return utcDate(d); } }
+  ];
+  var reprAt = 0;
+
+  function valuesFor (days, at) {
+    var out = [];
+    var seen = {};
+    days.forEach(function (d) {
+      (model.raw[d] || [{ value: Cf.iso(d) }]).forEach(function (dv) {
+        var v = REPRS[at].of(dv, d);
+        if (v == null || v === '') return;
+        var k = v instanceof Date ? 'D' + v.getTime() : 'S' + String(v);
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push(v);
+      });
+    });
+    return out;
+  }
+
+  function describeValue (v) {
+    return v instanceof Date ? 'Date(' + v.toISOString() + ')' : typeof v + ' ' + JSON.stringify(v);
+  }
+
+  /** After writing a list: did Tableau tick anything? If not, try the next form of the values. */
+  async function verifyList (name, r, at, sent) {
+    var list = await worksheet.getFiltersAsync();
+    var f = (list || []).find(function (x) { return x.fieldName === name; });
+    if (!f || f.isAllSelected || f.isExcludeMode) return;
+    var ticked = (f.appliedValues || []).some(function (dv) { return !Cf.isNullCell(dv); });
+    if (ticked) { reprAt = at; return; }
+    if (at + 1 < REPRS.length) {
+      var next = valuesFor(r.days, at + 1);
+      var vals = next.concat(r.nulls ? model.nullRaw : []);
+      ownChange = Date.now();
+      await worksheet.applyFilterAsync(name, vals, (tableau.FilterUpdateType || { Replace: 'replace' }).Replace, { isExcludeMode: false });
+      return verifyList(name, r, at + 1, next);
+    }
+    var sample = ((r.days.length && model.raw[r.days[0]]) || []).slice(0, 2).map(function (dv) {
+      return '{ value: ' + describeValue(dv.value) + ', nativeValue: ' + describeValue(dv.nativeValue) + ', formattedValue: ' + JSON.stringify(dv.formattedValue) + ' }';
+    });
+    console.error('Calendar Filter: Tableau ticked none of the dates sent to the filter “' + name + '”, in any form.\n' +
+      'Filter values for ' + Cf.iso(r.days[0]) + ': ' + (sample.join(', ') || '(none)') + '\n' +
+      'Last values sent: ' + sent.slice(0, 3).map(describeValue).join(', '));
+    notice = 'Tableau did not take these dates. Click the ! mark for details.';
+    paint();
   }
 
   /** Someone else changed the filter (the Filters pane, a reset, a custom view): read it back. */
@@ -458,7 +518,7 @@
    * {
    *   range: { start, end } · filter: the Tableau filter · kind: 'categorical' | 'range'
    *   days: sorted days in the filter's list of values (categorical), null = every day (range)
-   *   raw: { day: [values as the filter lists them] } · hasNull · nullRaw · caption · filterNames · issue
+   *   raw: { day: [the filter's DataValues on that day] } · hasNull · nullRaw · caption · filterNames · issue
    * }
    */
   async function buildModel (table, fields, filters, fromParams) {
@@ -508,8 +568,7 @@
         var d = Cf.cellDay(dv);
         if (d == null) return;
         if (!m.raw[d]) { m.raw[d] = []; days.push(d); }
-        var v = typeof dv.value === 'string' ? dv.value : Cf.iso(d);
-        if (m.raw[d].indexOf(v) < 0) m.raw[d].push(v);
+        m.raw[d].push(dv);
       });
       days.sort(function (a, b) { return a - b; });
       if (!m.range && days.length) m.range = { start: days[0], end: days[days.length - 1] };

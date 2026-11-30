@@ -81,6 +81,11 @@ Weeks show their number (**W47**). Week 1 is the week that holds 1 January, like
   (Include → all values, Exclude → non-null, Only → null values); Ctrl/⌘-click is not offered.
 - **Only days with data can be listed** in an Exact Date filter (Tableau has no value for the
   others). Days without data are greyed; picking only such days clears the filter and the box says so.
+- **Date values Tableau won't match.** Depending on the field, Tableau lists a date's values in
+  different forms (text, date-time, date object) and silently drops any it can't match, leaving
+  the filter on "Select from list" with nothing ticked. After every write the filter is read back;
+  if nothing is ticked the next form is tried. If none works, the box says so and the ! mark shows
+  the values involved.
 - **Where the window opens** is decided by Tableau (usually the middle of the Tableau window). An
   extension can't place it under the text box.
 - **Live mode** sends each click to the filter while the window stays open. On Tableau versions
