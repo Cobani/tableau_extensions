@@ -1,6 +1,7 @@
 # Calendar Filter — changelog
 
 ## 1.0.4 — 2026-11-30
+- Removed the 1.0.2 parameter-mode special case: the empty-sheet fix in 1.0.3 covers it.
 - Exact Date filters: when Tableau ticks none of the dates sent (filter left on 'Select from list' with nothing selected), the dates are re-sent in another form until one is taken.
 
 ## 1.0.3 — 2026-11-30

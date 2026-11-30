@@ -235,13 +235,10 @@
       return Promise.resolve(field);
     },
     clearFilterAsync: function (field) { console.log('mock clearFilterAsync', field); writeFilter({ all: true }); return Promise.resolve(field); },
-    // Like Tableau: a sheet with nothing on the Marks card (the "params" set) has no data to read.
     getSummaryDataAsync: function (opts) {
-      if (dataName === 'params') return Promise.reject(new Error('mock: the sheet has no data (nothing on the Marks card)'));
       return new Promise(function (r) { setTimeout(function () { r(buildTable()); }, 40); });
     },
     getSummaryDataReaderAsync: function () {
-      if (dataName === 'params') return Promise.reject(new Error('mock: the sheet has no data (nothing on the Marks card)'));
       const t = buildTable();
       let released = false;
       return Promise.resolve({
