@@ -62,3 +62,24 @@ test('bar-chart: stack order of the series', function () {
   assert.equal(Bc.DEFAULTS.chart.stackOrder, 'data');
   assert.equal(JSON.stringify(Bc.DEFAULTS.chart.stackKeys), '[]');
 });
+
+test('bar-chart: every Chart Type section the builder makes is placed on the tab', function () {
+  const src = h.read('bar-chart/configure.js');
+  const body = function (name) {
+    const i = src.indexOf('function ' + name + ' (');
+    assert.ok(i >= 0, name + ' not found');
+    const j = src.indexOf('\n  function ', i + 10);
+    return src.slice(i, j < 0 ? undefined : j);
+  };
+  // sections built by buildTypeTab and the helpers it calls (e.g. stackOrderRows)
+  const made = [];
+  [body('buildTypeTab'), body('stackOrderRows')].forEach(function (b) {
+    b.replace(/group\(p, '([^']+)'\)/g, function (_, t) { made.push(t); });
+  });
+  const placed = [];
+  body('tabChartType').replace(/T\('([^']+)'\)/g, function (_, t) { placed.push(t); });
+  const elsewhere = ['Axis (categories)', 'Animation']; // on other tabs: Grouping, Breakdown & Drill / Card (rebuilt there)
+  made.filter(function (t) { return elsewhere.indexOf(t) < 0; }).forEach(function (t) {
+    assert.ok(placed.some(function (x) { return t.indexOf(x) === 0; }), 'section "' + t + '" is built but never placed on the Chart Type tab');
+  });
+});

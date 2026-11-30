@@ -2231,6 +2231,7 @@
     var lay = put(p, T('Layout'));
     takeRow(lay, 'Bars split by');
     if (lay && info.levels.length >= 2) lay.appendChild(help('What the bars are split by (measures or Dimension fields): Grouping, Breakdown & Drill tab.'));
+    put(p, T('Stack order'));
     put(p, T('Bar style'));
     put(p, T('Left-right comparison'));
     put(p, T('Filling bar'));
