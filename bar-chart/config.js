@@ -121,6 +121,7 @@
   };
 
   var VALUE_SORTS = [['data', 'As in the data'], ['valDesc', 'Value, high to low'], ['valAsc', 'Value, low to high'],
+    ['desc', 'Size, largest first (ignores the sign)'], ['asc', 'Size, smallest first (ignores the sign)'],
     ['nameAsc', 'Name, A to Z'], ['nameDesc', 'Name, Z to A'], ['date', 'Date (oldest first)'], ['dateDesc', 'Date (newest first)']];
   var BREAKDOWN_ORDERS = [['data', 'Default (as in the data)'], ['valDesc', 'Value, high to low'], ['valAsc', 'Value, low to high'],
     ['desc', 'Size, largest first'], ['asc', 'Size, smallest first'], ['name', 'Name, A to Z'], ['nameDesc', 'Name, Z to A']];

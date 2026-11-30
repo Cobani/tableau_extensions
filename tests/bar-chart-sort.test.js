@@ -37,3 +37,13 @@ test('bar-chart: Date sort uses real dates when every bar has one, unknown label
   assert.deepEqual(order(['b', 'a', 'c'], 1, [3, 1, 2]), ['a', 'c', 'b']);
   assert.deepEqual(order(['Week 3', 'Other', 'Week 1'], 1), ['Week 1', 'Week 3', 'Other']);
 });
+
+test('bar-chart: Size sorts order by absolute value (sign ignored)', function () {
+  const vals = [-90, 80, 100];
+  const val = function (x) { return x; };
+  const name = function (x) { return String(x); };
+  assert.deepEqual(Bc.sortBy(vals, Bc.comparer('asc', val, name)), [80, -90, 100]);
+  assert.deepEqual(Bc.sortBy(vals, Bc.comparer('desc', val, name)), [100, -90, 80]);
+  const opts = Bc.VALUE_SORTS.map(function (o) { return o[0]; });
+  assert.ok(opts.indexOf('asc') >= 0 && opts.indexOf('desc') >= 0);
+});

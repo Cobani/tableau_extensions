@@ -1004,7 +1004,7 @@
   function buildSortTab (p) {
     var g1 = group(p, 'Order of the bars');
     g1.appendChild(selectRow('Sort', 'axisC.sort', Bc.VALUE_SORTS, null, rebuild));
-    if (/^val/.test(cfg.axisC.sort)) {
+    if (/^(val|asc$|desc$)/.test(cfg.axisC.sort)) {
       g1.appendChild(selectRow('By', 'axisC.sortBy', [['__total', 'Total of all measures']].concat(info.measures.length > 1 ? info.measures.map(function (s) { return [s.key, s.name]; }) : [])));
     }
     g1.appendChild(help('With two or more Dimension fields on the axis, bars are sorted inside their outer group. Drill-down children follow the same order.'));

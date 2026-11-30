@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.5.2 — 2026-11-30
+- Sort: new options Size, largest first / smallest first, which order the bars by absolute value (-90, 80, 100 → 80, -90, 100).
+
 ## 1.5.1 — 2026-11-30
 - Sort by Date (oldest/newest first) now works when the axis is a date part such as WEEK ("Week 49"), MONTH, QUARTER or weekday, not only real dates.
 
