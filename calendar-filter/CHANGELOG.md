@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.0.3 — 2026-11-30
+- Loads when the sheet has no rows (it showed 'Could not read the data': 0 is invalid value for range).
+
 ## 1.0.2 — 2026-11-30
 - Start / End from parameters: works when nothing is on the Start date / End date tiles (it showed 'Could not read the data').
 

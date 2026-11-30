@@ -160,8 +160,9 @@ function fakeWorksheet (n) {
       return Promise.resolve({
         pageCount: Math.ceil(n / pageSize),
         totalRowCount: n,
-        getAllPagesAsync: function () { return Promise.resolve({ columns: columns, data: rows }); },
-        getPageAsync: function (p) { return Promise.resolve({ columns: columns, data: rows.slice(p * pageSize, (p + 1) * pageSize) }); },
+        // Like Tableau: no pages → both calls reject.
+        getAllPagesAsync: function () { return n ? Promise.resolve({ columns: columns, data: rows }) : Promise.reject(new Error('0 is invalid value for range: [0..0)')); },
+        getPageAsync: function (p) { return p < Math.ceil(n / pageSize) ? Promise.resolve({ columns: columns, data: rows.slice(p * pageSize, (p + 1) * pageSize) }) : Promise.reject(new Error(p + ' is invalid value for range')); },
         releaseAsync: function () { self.released++; return Promise.resolve(); }
       });
     }
@@ -210,6 +211,16 @@ test('readSummary: limit 0 reads all pages and releases the reader', async funct
   assert.equal(t.data.length, 25000);
   assert.equal(t.truncated, false);
   assert.equal(ws.released, 1);
+});
+
+test('readSummary: a sheet with no rows (no pages) → empty table, reader released', async function () {
+  for (const limit of [0, 20000]) {
+    const ws = fakeWorksheet(0);
+    const t = await core.readSummary(ws, { limit: limit });
+    assert.equal(t.data.length, 0);
+    assert.equal(t.truncated, false);
+    assert.equal(ws.released, 1);
+  }
 });
 
 test('readSummary: large limits page through the reader and stop early', async function () {

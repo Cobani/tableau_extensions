@@ -257,6 +257,9 @@
 
     const reader = await worksheet.getSummaryDataReaderAsync(undefined, base);
     try {
+      // A sheet with no rows has no pages, and Tableau rejects getAllPagesAsync / getPageAsync(0)
+      // on it ("0 is invalid value for range: [0..0)"): it simply has no data.
+      if (!reader.pageCount) return { columns: reader.columns || [], data: [], truncated: false, limit: limit };
       if (!limit) {
         const all = await reader.getAllPagesAsync();
         return { columns: all.columns, data: all.data || [], truncated: false, limit: 0 };
