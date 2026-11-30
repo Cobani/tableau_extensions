@@ -123,6 +123,9 @@
   var VALUE_SORTS = [['data', 'As in the data'], ['valDesc', 'Value, high to low'], ['valAsc', 'Value, low to high'],
     ['desc', 'Size, largest first (ignores the sign)'], ['asc', 'Size, smallest first (ignores the sign)'],
     ['nameAsc', 'Name, A to Z'], ['nameDesc', 'Name, Z to A'], ['date', 'Date (oldest first)'], ['dateDesc', 'Date (newest first)']];
+  var STACK_ORDERS = [['data', 'As in the data (Measure tile / Dimension sort)'], ['reverse', 'Reverse of the data order'],
+    ['valDesc', 'Largest total at the base'], ['valAsc', 'Smallest total at the base'],
+    ['nameAsc', 'Name, A to Z from the base'], ['nameDesc', 'Name, Z to A from the base'], ['custom', 'Custom order']];
   var BREAKDOWN_ORDERS = [['data', 'Default (as in the data)'], ['valDesc', 'Value, high to low'], ['valAsc', 'Value, low to high'],
     ['desc', 'Size, largest first'], ['asc', 'Size, smallest first'], ['name', 'Name, A to Z'], ['nameDesc', 'Name, Z to A']];
 
@@ -203,6 +206,8 @@
       style: 'bar', // bar | lollipop | progress
       axisType: 'auto', // auto | dimension | date | measureNames
       overlapOffset: 45, // overlap layout: % of a bar each next series shifts
+      stackOrder: 'data', // stacked / 100% / overlapping: order of the values from the bar's base — see STACK_ORDERS
+      stackKeys: [], // stackOrder 'custom': series keys from the base up (values not listed follow, in data order)
       animate: true,
       animMs: 350
     },
@@ -932,6 +937,27 @@
     }
   }
 
+  /**
+   * Stack order of the series (values stacked from the bar's base). total(s) = the series' total
+   * over the bars. Others (Top N) stays last except in a custom order.
+   */
+  function orderSeries (series, order, keys, total) {
+    var list = series.slice();
+    if (!order || order === 'data') return list;
+    if (order === 'reverse') return list.reverse();
+    if (order === 'custom') {
+      keys = Array.isArray(keys) ? keys : [];
+      var rank = function (s) { var i = keys.indexOf(s.key); return i < 0 ? keys.length : i; };
+      return sortBy(list, function (a, b) { return rank(a) - rank(b); });
+    }
+    var oth = list.filter(function (s) { return s.memberOthers; });
+    var rest = list.filter(function (s) { return !s.memberOthers; });
+    var cmp = order === 'valDesc' ? function (a, b) { return total(b) - total(a); }
+      : order === 'valAsc' ? function (a, b) { return total(a) - total(b); }
+        : comparer(order, total, function (s) { return s.name; });
+    return sortBy(rest, cmp).concat(oth);
+  }
+
   var WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
   /**
@@ -1061,6 +1087,8 @@
     PALETTES: PALETTES,
     VALUE_SORTS: VALUE_SORTS,
     BREAKDOWN_ORDERS: BREAKDOWN_ORDERS,
+    STACK_ORDERS: STACK_ORDERS,
+    orderSeries: orderSeries,
     DATE_FORMATS: DATE_FORMATS,
     FONTS: FONTS,
     ICONS: ICONS,

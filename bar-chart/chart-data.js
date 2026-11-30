@@ -941,6 +941,13 @@
     if (S.cfg.topN.enabled && !(S.raw.dimFields || []).length) base = sortNodes(base, false);
     var nodes = drillNodes(base).filter(function (n) { return !isHidden(n); });
     assignGroups(nodes);
+    if (S.cfg.chart.layout === 'stacked' || S.cfg.chart.layout === 'stacked100' || S.cfg.chart.layout === 'overlap') {
+      series = Bc.orderSeries(series, S.cfg.chart.stackOrder, S.cfg.chart.stackKeys, function (s) {
+        var t = 0;
+        nodes.forEach(function (n) { var o = n.vals[s.key]; if (o && isFinite(o.v)) t += o.v; });
+        return t;
+      });
+    }
     var M0 = S.raw.measures.length ? S.raw.measures[0].key : null; // panel per measure: the legend's member items count for every measure
     var visSeries = series.filter(function (s) { return !S.state.off['s:' + s.key] && !(S.onlyM && s.member != null && S.state.off['s:' + M0 + SS + s.member]); });
     var v = {

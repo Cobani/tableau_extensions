@@ -78,6 +78,7 @@
       "style": "bar",
       "axisType": "auto",
       "overlapOffset": 45,
+      "stackOrder": "data",
       "animate": true,
       "animMs": 450
     },

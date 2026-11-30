@@ -47,3 +47,18 @@ test('bar-chart: Size sorts order by absolute value (sign ignored)', function ()
   const opts = Bc.VALUE_SORTS.map(function (o) { return o[0]; });
   assert.ok(opts.indexOf('asc') >= 0 && opts.indexOf('desc') >= 0);
 });
+
+test('bar-chart: stack order of the series', function () {
+  const S = [{ key: 'r', name: 'Returning' }, { key: 'n', name: 'New' }, { key: 'o', name: 'Others', memberOthers: true }, { key: 'x', name: 'Bots' }];
+  const tot = { r: 40, n: 2, o: 50, x: 10 };
+  const total = function (s) { return tot[s.key]; };
+  const keys = function (list) { return list.map(function (s) { return s.key; }).join(''); };
+  assert.equal(keys(Bc.orderSeries(S, 'data', [], total)), 'rnox');
+  assert.equal(keys(Bc.orderSeries(S, 'reverse', [], total)), 'xonr');
+  assert.equal(keys(Bc.orderSeries(S, 'valDesc', [], total)), 'rxno');
+  assert.equal(keys(Bc.orderSeries(S, 'valAsc', [], total)), 'nxro');
+  assert.equal(keys(Bc.orderSeries(S, 'nameAsc', [], total)), 'xnro');
+  assert.equal(keys(Bc.orderSeries(S, 'custom', ['n', 'x'], total)), 'nxro');
+  assert.equal(Bc.DEFAULTS.chart.stackOrder, 'data');
+  assert.equal(JSON.stringify(Bc.DEFAULTS.chart.stackKeys), '[]');
+});

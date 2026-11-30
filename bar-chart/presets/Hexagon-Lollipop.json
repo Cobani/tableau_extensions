@@ -77,6 +77,7 @@
       "style": "lollipop",
       "axisType": "auto",
       "overlapOffset": 45,
+      "stackOrder": "data",
       "animate": true,
       "animMs": 350
     },

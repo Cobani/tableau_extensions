@@ -51,7 +51,7 @@
   var TABS = [
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title', build: buildTextTab, keys: ['title', 'explanation'] },
-    { id: 'type', label: 'Chart Type', build: tabChartType, keys: ['chart.orientation', 'chart.layout', 'chart.style', 'chart.overlapOffset', 'progress', 'lollipop', 'diverging'] },
+    { id: 'type', label: 'Chart Type', build: tabChartType, keys: ['chart.orientation', 'chart.layout', 'chart.style', 'chart.overlapOffset', 'chart.stackOrder', 'chart.stackKeys', 'progress', 'lollipop', 'diverging'] },
     { id: 'bars', label: 'Bars', build: tabBars, keys: ['chart.showBars', 'spacing', 'shape', 'fill', 'border', 'shadow', 'hover', 'colors', 'series', 'brk', 'chart.animate', 'chart.animMs'] },
     { id: 'dimaxis', label: 'Dimension Axis', build: tabDimensionAxis, keys: AXIS_C_KEYS },
     { id: 'measaxis', label: 'Measure Axis', build: tabMeasureAxis, keys: AXIS_V_KEYS },
@@ -426,6 +426,7 @@
     if (!two && C.layout !== 'regular') {
       g2.appendChild(h('p', { className: 'note', textContent: 'Stacked, 100%, left-right and overlapping need two or more measures on the Measure tile, or two or more fields on the Dimension tile (the last one’s values are stacked). Until then the chart draws regular bars.' }));
     }
+    if ((C.layout === 'stacked' || C.layout === 'stacked100' || C.layout === 'overlap') && two) stackOrderRows(p, C);
     if (C.layout === 'regular' && two) g2.appendChild(help('Bars of the same category stand side by side (grouped). Their spacing is on the Bars tab.'));
     if (C.layout === 'diverging') {
       var gd = group(p, 'Left-right comparison');
@@ -537,6 +538,48 @@
   // ---------------------------------------------------------------------------
   // Bars tab
   // ---------------------------------------------------------------------------
+  /** Stacked / 100% / overlapping: the order of the values from the bar's base, or a custom order. */
+  function stackOrderRows (p, C) {
+    var gs = group(p, 'Stack order');
+    gs.appendChild(selectRow('Order', 'chart.stackOrder', Bc.STACK_ORDERS, null, function () {
+      if (C.stackOrder === 'custom' && !(C.stackKeys || []).length) { // start from the order the chart shows now
+        C.stackKeys = info.series.map(function (s) { return s.key; });
+        changed();
+      }
+      rebuild();
+    }));
+    var hz = C.orientation === 'horizontal';
+    gs.appendChild(help('The first value sits at the bar’s base (' + (hz ? 'left' : 'bottom') + '), the next one on top of it. The legend follows the same order.'));
+    if (C.stackOrder !== 'custom') return;
+    if (!info.series.length) { gs.appendChild(help('No values in the data yet.')); return; }
+    var keys = (C.stackKeys || []).filter(function (k) { return info.series.some(function (s) { return s.key === k; }); });
+    info.series.forEach(function (s) { if (keys.indexOf(s.key) < 0) keys.push(s.key); });
+    var move = function (i, d) {
+      var j = i + d;
+      if (j < 0 || j >= keys.length) return;
+      var t = keys[i]; keys[i] = keys[j]; keys[j] = t;
+      C.stackKeys = keys.slice();
+      changed(); rebuild();
+    };
+    keys.forEach(function (k, i) {
+      var s = info.series.find(function (x) { return x.key === k; });
+      var r = h('div', { className: 'inline' });
+      r.style.marginBottom = '6px';
+      var sw = h('span');
+      sw.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:' + (s.color || '#2F4B7C');
+      var name = h('span', { textContent: (i + 1) + '. ' + s.name });
+      name.style.flex = '1';
+      var up = h('button', { type: 'button', className: 'btn btn--small', textContent: '\u2191', title: 'Move towards the base' });
+      var dn = h('button', { type: 'button', className: 'btn btn--small', textContent: '\u2193', title: 'Move away from the base' });
+      up.disabled = i === 0; dn.disabled = i === keys.length - 1;
+      up.addEventListener('click', function () { move(i, -1); });
+      dn.addEventListener('click', function () { move(i, 1); });
+      r.append(sw, name, up, dn);
+      gs.appendChild(r);
+    });
+    gs.appendChild(help('1 = at the base. New values that appear later go on top.'));
+  }
+
   function buildBarsTab (p) {
     var SP = cfg.spacing;
     var g1 = group(p, 'Width and spacing');
@@ -1773,7 +1816,7 @@
   var FIELD_PATHS = [
     'series', 'lineSeries', 'colors.custom', 'colors.highlight', 'colors.valueField', 'icons.members',
     'breakdown.dims', 'breakdown.colors', 'comments.items', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures',
-    'interaction.hidden', 'topN.by', 'axisC.sortBy', 'title.text', 'explanation.text', 'export.fileName', 'layout',
+    'interaction.hidden', 'topN.by', 'axisC.sortBy', 'chart.stackKeys', 'title.text', 'explanation.text', 'export.fileName', 'layout',
     'names', 'legend.names', 'diverging.sides', 'progress.detailField', 'events.items'
   ];
 

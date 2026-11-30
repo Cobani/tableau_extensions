@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.6.0 — 2026-11-30
+- New Stack order setting (Chart Type tab, stacked / 100% / overlapping layouts): data order, reverse, largest or smallest total at the base, name A–Z / Z–A, or a custom order with up/down buttons. The legend follows the stack order.
+
 ## 1.5.2 — 2026-11-30
 - Sort: new options Size, largest first / smallest first, which order the bars by absolute value (-90, 80, 100 → 80, -90, 100).
 
