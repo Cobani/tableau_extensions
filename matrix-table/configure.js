@@ -606,8 +606,13 @@
     if (!any) note(g2, 'Drop two or more fields on <b>Rows</b> or <b>Columns</b> to get group totals.');
     g2.appendChild(textRow('Label', 'totals.subLabel', '{member} total'));
     g2.appendChild(help('{member} is replaced by the group’s name.'));
-    g2.appendChild(checkboxRow('Fold groups', 'totals.collapsible'));
-    g2.appendChild(help('Click ▾ next to an outer header to fold the group into one row or column of totals; ▸ unfolds it. Right-click → Fold all.'));
+    g2.appendChild(checkboxRow('Fold groups', 'totals.collapsible', rebuild));
+    if (T.collapsible) {
+      g2.appendChild(selectRow('Fold icon', 'totals.foldIcon.style', Mx.FOLD_ICONS));
+      g2.appendChild(rangeRow('Icon size', 'totals.foldIcon.size', 6, 24, 1, ' px'));
+      g2.appendChild(optColorRow('Icon colour', 'totals.foldIcon.color', 'header text'));
+    }
+    g2.appendChild(help('Click the icon next to an outer header to fold the group into one row or column of totals; click again to unfold. Right-click → Fold all. Icon colour empty = the header’s text colour, faded.'));
 
     var g3 = group(p, 'Total cells');
     g3.appendChild(checkboxRow('Draw as tiles', 'totals.tile', rebuild));

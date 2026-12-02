@@ -60,7 +60,7 @@ Presets.
   Their order and placement (under or beside the main value) are on the Calculations tab; their size, colour and fading
   on the Cells tab.
 - **Totals** (Totals tab): a total row and a total column (labels editable, e.g. IN / OUT), and group totals per
-  outer field. Click ▾ next to an outer header to fold the group into its totals; ▸ unfolds it.
+  outer field. Click the fold icon next to an outer header to fold the group into its totals; click again to unfold. Format → Totals → Fold groups sets the icon (arrows, chevrons, +/−, boxed or circled +/−), its size and colour.
 - **How totals add up** (Measures tab): automatic from the aggregation (SUM / COUNT add up, AVG averages, MIN / MAX,
   distinct counts and AGG() stay empty), or set per measure. The extension computes totals from the cells it gets, so
   ratios need *Average* or *Leave empty*. % of total is only shown for measures that add up.
@@ -113,7 +113,7 @@ download normally.
 | Cells | tile colour, radius, padding, border, alignment, main value font, smaller values (size, weight, colour, opacity), empty cells, number format |
 | Colors | heat map, − / +, data bars, shade by, range, rules |
 | Headers | orientation, alignment, fonts per level, merge, wrap, background, lines between groups, corner, colour per member |
-| Totals | total row and column (position, label), group totals, fold, total cell look, labels, number format |
+| Totals | total row and column (position, label), group totals, fold (icon style, size, colour), total cell look, labels, number format |
 | Sort | member order for rows and columns, rows by a column |
 | Tooltip & actions | tooltip contents, row / column highlight, header sort, right-click menu, double-click, select in Tableau, Format window always on top or floating |
 | Export | export button, file name, title in Excel, smaller values in Excel, calculations and totals in data exports |

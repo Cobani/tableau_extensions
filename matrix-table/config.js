@@ -105,6 +105,9 @@
     return s;
   }
 
+  /** Fold toggle styles: [id, label]. Drawn as SVG in chart.js (FOLD_PATHS, foldToggleHtml). */
+  var FOLD_ICONS = [['triangle', 'Arrows ▸ ▾'], ['chevron', 'Chevrons › ⌄'], ['plus', 'Plus / minus + −'], ['plusBox', 'Boxed ⊞ ⊟'], ['plusCircle', 'Circled ⊕ ⊖']];
+
   var SORTS = [['data', 'As in the data'], ['nameAsc', 'Name, A to Z'], ['nameDesc', 'Name, Z to A'],
     ['totalDesc', 'Total, high to low'], ['totalAsc', 'Total, low to high']];
 
@@ -303,6 +306,7 @@
       label: textStyle({ size: 11, upper: true, letterSpacing: 4, color: '#17202B' }),
       value: { font: 'Lato', size: 13, weight: 700, color: '#17202B', italic: false },
       collapsible: true, // click an outer header to fold it into its subtotal
+      foldIcon: { style: 'triangle', size: 10, color: '' }, // see FOLD_ICONS; color '' = header text colour
       fmt: fmtCopy()
     },
 
@@ -672,6 +676,7 @@
     RULE: RULE,
     PALETTES: PALETTES,
     SORTS: SORTS,
+    FOLD_ICONS: FOLD_ICONS,
     DIRECTIONS: DIRECTIONS,
     textStyle: textStyle,
     DATE_FORMATS: DATE_FORMATS,

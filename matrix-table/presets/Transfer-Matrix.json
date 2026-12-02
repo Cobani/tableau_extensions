@@ -324,6 +324,11 @@
         "italic": false
       },
       "collapsible": true,
+      "foldIcon": {
+        "style": "triangle",
+        "size": 10,
+        "color": ""
+      },
       "fmt": {
         "scale": "dynamic",
         "decimals": 1,

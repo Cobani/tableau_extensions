@@ -216,7 +216,10 @@ body {
 .mx th .hl.v-up, .mx th .hl.v-down { writing-mode: vertical-rl; white-space: nowrap; }
 .mx th .hl.v-up { transform: rotate(180deg); }
 .mx th.rh .hl { justify-content: inherit; }
-.mx th .tg { cursor: pointer; font-size: 0.85em; opacity: 0.55; padding: 0 2px; user-select: none; }
+.mx th .tg { cursor: pointer; display: inline-flex; align-items: center; flex: none; opacity: 0.55; padding: 0 2px; user-select: none; }
+.mx th .tg svg { display: block; pointer-events: none; }
+.mx th .tg.tg-c { opacity: 1; }
+.mx th .tg.tg-c:hover { opacity: 0.75; }
 .mx th .tg:hover { opacity: 1; }
 .mx th .so { font-size: 0.8em; opacity: 0.7; }
 .mx th[data-key] { cursor: pointer; }

@@ -122,7 +122,7 @@ def tests():
     r = run(['node', '--test', 'tests/*.test.js'])
     out = r.stdout
     fails = re.findall(r'^not ok .*$', out, re.M)
-    passed = re.search(r'^# pass (\d+)', out, re.M)
+    passed = re.search(r'^(?:#|ℹ) pass (\d+)', out, re.M)
     return step('Tests (%s passed)' % (passed.group(1) if passed else '?'), r.returncode == 0,
                 '\n'.join(fails) + '\nrun `npm test` for details')
 

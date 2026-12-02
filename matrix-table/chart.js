@@ -1235,6 +1235,25 @@
     return mc[text] ? ';color:' + mc[text] : '';
   }
 
+  /** Fold toggle icon (open = group shown, click folds it). Style, size, colour: cfg.totals.foldIcon. */
+  var FOLD_PATHS = {
+    triangle: { open: '<path d="M3 5h10l-5 7z" fill="currentColor"/>', closed: '<path d="M5 3l7 5-7 5z" fill="currentColor"/>' },
+    chevron: { open: '<path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>', closed: '<path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
+    plus: { open: '<path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', closed: '<path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+    plusBox: { open: '<rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', closed: '<rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.5 8h7M8 4.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' },
+    plusCircle: { open: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 8h6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', closed: '<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 8h6.4M8 4.8v6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' }
+  };
+  function foldToggleHtml (c) {
+    var F = cfg.totals.foldIcon || {};
+    var shapes = FOLD_PATHS[F.style] || FOLD_PATHS.triangle;
+    var size = Math.max(6, Math.min(24, Number(F.size) || 10));
+    var color = Mx.normalizeHex(F.color);
+    var open = c.toggle === 'open';
+    return '<span class="tg' + (color ? ' tg-c' : '') + '" data-fold="' + esc(c.fold) + '" title="' + (open ? 'Fold into its total' : 'Unfold') + '"' +
+      (color ? ' style="color:' + color + '"' : '') + '>' +
+      '<svg viewBox="0 0 16 16" width="' + size + '" height="' + size + '" aria-hidden="true">' + (open ? shapes.open : shapes.closed) + '</svg></span>';
+  }
+
   function headerHtml (c, axis, m) {
     var H = cfg.headers;
     var outer = c.style === 'outer';
@@ -1246,7 +1265,7 @@
     var span = axis === 'c'
       ? (c.count > 1 ? ' colspan="' + c.count + '"' : '') + (c.span > 1 ? ' rowspan="' + c.span + '"' : '')
       : (c.count > 1 ? ' rowspan="' + c.count + '"' : '') + (c.span > 1 ? ' colspan="' + c.span + '"' : '');
-    var tg = c.toggle ? '<span class="tg" data-fold="' + esc(c.fold) + '" title="' + (c.toggle === 'open' ? 'Fold into its total' : 'Unfold') + '">' + (c.toggle === 'open' ? '▾' : '▸') + '</span>' : '';
+    var tg = c.toggle ? foldToggleHtml(c) : '';
     var sort = '';
     if (axis === 'c' && c.sortable && cfg.sort.rowsByCol && cfg.sort.rowsByCol === c.key) sort = '<span class="so">' + (cfg.sort.rowsByDir === 'asc' ? '▲' : '▼') + '</span>';
     var style = c.member != null ? memberColor(c.member) : '';
