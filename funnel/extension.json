@@ -1,0 +1,52 @@
+{
+  "file": "funnel.trex",
+  "id": "com.ilyascoban.vizext.funnel",
+  "version": "1.2.0",
+  "name": "Funnel",
+  "description": "Funnel chart: the stages of a process, each narrower than the one before, with the conversion and drop-off between them. One measure per stage, or a Stage dimension with a Value measure.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/funnel/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "steps",
+      "name": "Stages (measures)",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "tooltip": "Optional. One measure per stage (2 to 12), in the order of this tile. Use this OR Stage + Value."
+    },
+    {
+      "id": "stage",
+      "name": "Stage",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional. One dimension whose members are the stages (use with Value). Order: Format → Chart → Order."
+    },
+    {
+      "id": "value",
+      "name": "Value",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Used with Stage: the measure that sizes each stage."
+    }
+  ]
+}

@@ -13,9 +13,6 @@
  */
 (function () {
   var params = new URLSearchParams(location.search);
-  var SET_KEY = 'kcmMockSettings';
-  var PAYLOAD_KEY = 'kcmMockPayload';
-  var isDialog = /configure\.html$/.test(location.pathname);
 
   var seed = 11;
   function rnd () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
@@ -71,89 +68,23 @@
     return { name: 'Summary', columns: cols, data: rows, totalRowCount: rows.length, isSummaryData: true };
   }
 
-  function readSettings () { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } }
-  var pending = readSettings();
-  var settingsHandlers = [];
-  var dataHandlers = [];
-
-  window.addEventListener('storage', function (e) {
-    if (e.key !== SET_KEY) return;
-    pending = readSettings();
-    settingsHandlers.forEach(function (h) { h({}); });
-  });
-
-  var dialogDone = null;
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'kcm-dialog-closed' && dialogDone) { var d = dialogDone; dialogDone = null; d(); }
-  });
-
-  var worksheet = {
+  // The Tableau stand-in itself (settings, dialog, summary data, events): shared/dev/mock-tableau.js.
+  ExtMock.install({
+    prefix: 'kcm',
+    settingsKey: 'kpiCardMulti1',
     name: 'KPI Row (mock)',
-    hoverTupleAsync: function (id, ctx) { console.log('mock hoverTupleAsync', id, JSON.stringify(ctx || null)); return Promise.resolve(); },
-    selectMarksByValueAsync: function () { console.log('mock selectMarksByValueAsync', JSON.stringify(arguments[0])); return Promise.resolve(); },
-    clearSelectedMarksAsync: function () { console.log('mock clearSelectedMarksAsync'); return Promise.resolve(); },
-    getSummaryDataAsync: function () {
-      return new Promise(function (r) { setTimeout(function () { r(buildTable()); }, 60); });
-    },
-    getVisualSpecificationAsync: function () {
+    table: function () { return buildTable(); },
+    encodings: function () {
       var enc = meas.map(function (m, i) { return { id: 'value', field: { id: '[m' + i + ']', name: m[0] } }; });
       if (localStorage.getItem('kcmMockReverse') === '1') enc.reverse(); // pills reordered on the tile, same columns
       enc.push({ id: 'date', field: { id: '[snap].[dy]', name: 'DAY(Snapshot Date)' } });
       // Tableau's own Tooltip tile: built-in encodings come with a type.
       dets.forEach(function (m, i) { enc.push({ id: 'tooltip', type: 'tooltip', field: { id: '[d' + i + ']', name: m[0], role: 'measure' } }); });
-      return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: enc }] });
+      return enc;
     },
-    addEventListener: function (t, h) { if (t === 'summary-data-changed') dataHandlers.push(h); return function () {}; }
-  };
-  window.mockDataChanged = function () { dataHandlers.forEach(function (h) { h({}); }); };
-
-  window.tableau = {
-    TableauEventType: { SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed' },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
-    extensions: {
-      initializeAsync: function () { return new Promise(function (r) { setTimeout(r, 30); }); },
-      initializeDialogAsync: function () { return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || ''); },
-      worksheetContent: { worksheet: worksheet },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () {
-          localStorage.setItem(SET_KEY, JSON.stringify(pending));
-          return Promise.resolve(pending);
-        },
-        addEventListener: function (t, h) { if (t === 'settings-changed') settingsHandlers.push(h); return function () {}; }
-      },
-      ui: {
-        displayDialogAsync: function (url, payload) {
-          localStorage.setItem(PAYLOAD_KEY, payload || '');
-          parent.postMessage({ type: 'kcm-open-dialog', url: url + '?mock' }, '*');
-          return new Promise(function (r) { dialogDone = r; });
-        },
-        closeDialog: function () { parent.postMessage({ type: 'kcm-close-dialog' }, '*'); }
-      }
-    }
-  };
-  if (!isDialog) window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'kcm-configure') tableau.extensions._configure && tableau.extensions._configure();
+    dataDelay: 60, // ms, like a round trip to Tableau
+    initDelay: 30,
+    notifySelf: false, // the frame that saved already has the settings
+    dialogUrl: function (url) { return url + '?mock'; }
   });
-  // Remember the configure callback so the preview's "Format Extension" button can call it.
-  var init = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) { tableau.extensions._configure = opts && opts.configure; return init(opts); };
-})();
-
-// Dev only: index.html?mock&failInit=N makes the first N handshakes fail, and &hangInit=N makes the
-// first N never answer (timeout), to test the automatic reload.
-(function () {
-  var m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  var h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  var tries = +((/(?:ext|kpi)Retry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  var real = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
-  };
 })();

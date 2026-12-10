@@ -122,6 +122,12 @@
     export: {
       picture: false // button on the card that saves it as a PNG picture
     },
+    // Calculated KPI: the big number, change and trend show a formula of the Measure tile and the
+    // Tooltip tile measures, e.g. [Loan Amount] / [Loans] (shared/formula.js). Blank = the measure.
+    calc: {
+      formula: '',
+      name: '' // card title when the title is empty; blank → the Measure tile's name
+    },
     // ---- Data ---------------------------------------------------------------
     data: {
       maxRows: 1000 // rows read from the worksheet; 0 = no limit (Format → Card → Maximum rows)

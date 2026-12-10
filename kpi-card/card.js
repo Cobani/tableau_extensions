@@ -137,7 +137,10 @@
       options.dialogStyle = tableau.DialogStyle.Modal; // stays in front of Tableau until Done; the card behind it still updates live
     }
     // The Format dialog lists the Details tile measures (it can't read the Marks card itself).
-    var payload = JSON.stringify({ details: detailKeys(lastFields ? lastFields.details : []) });
+    var payload = JSON.stringify({
+      details: detailKeys(lastFields ? lastFields.details : []),
+      measure: lastData ? (lastData.rawLabel || lastData.label) : (lastFields && lastFields.value[0] ? cleanName(lastFields.value[0].name) : '')
+    });
     return ExtText.ready(worksheet).then(function () { return tableau.extensions.ui.displayDialogAsync(url, ExtText.addInfo(payload), options); }).catch(function (err) {
       var closed = tableau.ErrorCodes && err && err.errorCode === tableau.ErrorCodes.DialogClosedByUser;
       if (!closed) console.error('KPI Card dialog error:', err);
@@ -828,6 +831,16 @@
     return (how || cfg.change.mtdAgg) === 'avg' ? sum / vals.length : sum;
   }
 
+  /**
+   * Rolls date points up into one value. A calculated KPI (Format → Big number → Calculated KPI)
+   * adds each field up over the points first and applies the formula once (SUM(a) ÷ SUM(b)), so
+   * a month's ratio is never the average of daily ratios. Plain measures: aggregate().
+   */
+  function rollPoints (list, how) {
+    if (lastData && lastData.formula) return ExtFormula.rollup(lastData.formula, list, how || cfg.change.mtdAgg, { days: list.length });
+    return aggregate(list.map(function (q) { return q.v; }), how);
+  }
+
   function sameMonth (a, b) { return a && b && a.y === b.y && a.m === b.m; }
 
   /** Month-to-date value at point `idx`: day 1 of its month through that date. */
@@ -836,8 +849,8 @@
     var p = all[idx];
     if (!p.day) return p.v;
     var vals = [];
-    for (var j = idx; j >= 0 && sameMonth(all[j].day, p.day); j--) vals.push(all[j].v);
-    return aggregate(vals, how);
+    for (var j = idx; j >= 0 && sameMonth(all[j].day, p.day); j--) vals.push(all[j]);
+    return rollPoints(vals, how);
   }
 
   /** The same day one month earlier, clamped to that month's last day (31 Mar → 28/29 Feb). */
@@ -880,12 +893,12 @@
           var q = all[j];
           if (!q.day || q.day.t < Date.UTC(tgt.y, tgt.m, 1)) break;
           if (sameMonth(q.day, tgt) && q.day.d <= tgt.d) {
-            vals.push(q.v);
+            vals.push(q);
             if (!lastLabel) lastLabel = q.label;
           }
         }
         if (!vals.length) return null;
-        return { cur: cur, base: aggregate(vals), baseLabel: lastLabel + ' MTD' };
+        return { cur: cur, base: rollPoints(vals), baseLabel: lastLabel + ' MTD' };
       }
       for (var k = idx - 1; k >= 0; k--) {
         if (!all[k].day || all[k].day.t < tgt.t) break;
@@ -962,6 +975,11 @@
   // ---------------------------------------------------------------------------
   function paint () {
     if (!lastData || !cfg) return;
+    applyCalc();
+    if (lastData.calcIssue) {
+      showEmpty(esc(lastData.calcIssue));
+      return;
+    }
     var pts = lastData.points;
     if (!pts.length) {
       showEmpty(lastData.dateIssue || 'No data for the measure.');
@@ -982,6 +1000,62 @@
     layout();
     paintPicked();
     syncSnapshot();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Calculated KPI (Format → Big number → Calculated KPI, shared/formula.js)
+  // ---------------------------------------------------------------------------
+  var calcCache = { text: null, f: null };
+
+  function calcFormula () {
+    var text = (cfg.calc && cfg.calc.formula) || '';
+    if (calcCache.text !== text) calcCache = { text: text, f: ExtFormula.compile(text) };
+    return calcCache.f;
+  }
+
+  /** Field names a formula can use: the Measure tile, then the Tooltip tile measures. */
+  function calcFields () {
+    var names = [lastData.rawLabel || lastData.label];
+    ((lastData.details && lastData.details.list) || []).forEach(function (d) { names.push(d.label); });
+    return names;
+  }
+
+  /**
+   * Turns the measure's points into the calculated KPI's points (one value per date, the formula
+   * applied to that date's fields) and keeps each date's fields in `parts`, so month to date and
+   * last month roll the fields up first (rollPoints). A blank formula keeps the measure as it is:
+   * workbooks saved before calculated KPIs existed look exactly the same.
+   */
+  function applyCalc () {
+    if (!lastData.rawPoints) { lastData.rawPoints = lastData.points; lastData.rawLabel = lastData.label; }
+    lastData.points = lastData.rawPoints;
+    lastData.label = lastData.rawLabel;
+    lastData.formula = null;
+    lastData.calcIssue = '';
+    var f = calcFormula();
+    if (f.empty || !lastData.rawPoints.length) return;
+    var issue = f.error || ExtFormula.missing(f, calcFields());
+    if (issue) { lastData.calcIssue = 'Calculated KPI: ' + issue + '. Fix it in Format → Big number.'; return; }
+    var main = ExtFormula.norm(lastData.rawLabel);
+    var det = lastData.details || { list: [], byLabel: new Map() };
+    var pts = [];
+    lastData.rawPoints.forEach(function (p) {
+      var parts = {};
+      parts[main] = p.v;
+      var row = det.byLabel.get(p.label);
+      det.list.forEach(function (d, i) {
+        var k = ExtFormula.norm(d.label);
+        if (k === main) return;
+        parts[k] = row && isFinite(row.v[i]) ? row.v[i] : null;
+      });
+      var v = f.run(function (n) { return parts[ExtFormula.norm(n)]; }, { days: 1 });
+      if (v === null) return; // e.g. no loans that day: nothing to divide by
+      pts.push(Object.assign({}, p, { v: v, fv: null, parts: parts }));
+    });
+    lastData.points = pts;
+    lastData.formula = f;
+    lastData.label = (cfg.calc.name || '').trim() || lastData.rawLabel;
+    if (!pts.length) lastData.calcIssue = 'Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.';
   }
 
   // Save as picture (optional): PNG only, the card is HTML with a small SVG trend line.

@@ -1,0 +1,64 @@
+{
+  "file": "bar-chart.trex",
+  "id": "com.ilyascoban.vizext.barchart",
+  "version": "1.7.0",
+  "name": "Bar Chart",
+  "description": "Bar chart: dimensions on Dimension (the first make the bars, the rest the breakdown and drill-down levels), measures on Measure (grouped, stacked, 100% or left-right), Line measures drawn over the bars and a Target marker; measures on Tooltip add tooltip rows.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/bar-chart/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "category",
+      "name": "Dimension",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 8,
+      "tooltip": "One or more dimensions, outermost first (e.g. Category, Sub-Category, Region). The first ones make the bars (how many: Format → Chart type); the rest are the breakdown for segments, the tooltip and drill-down. Leave empty for one bar per measure."
+    },
+    {
+      "id": "values",
+      "name": "Measure",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "icon": "metric",
+      "tooltip": "The measures the bars show. Drop each measure separately. Two or more measures can stand side by side, stack or compare left-right (Format → Chart type)."
+    },
+    {
+      "id": "line",
+      "name": "Line",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 4,
+      "tooltip": "Optional measures drawn as lines over the bars, on the bars' axis or their own. Drop each measure separately."
+    },
+    {
+      "id": "target",
+      "name": "Target",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional measure drawn as a target marker on every bar. Progress bars can fill up to it."
+    }
+  ]
+}

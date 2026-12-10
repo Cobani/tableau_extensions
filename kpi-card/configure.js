@@ -15,6 +15,7 @@
   var shapeIndex = null; // { palettes: [{ name, files: [{ name, url }] }] }
   var detailList = [];   // [{ key, label }] Details tile measures, sent by the extension
   var detailIdx = 0;     // measure open on the Tooltip tab
+  var measureName = '';  // the Measure tile's name, sent by the extension (Calculated KPI fields)
 
   var WEIGHTS = ExtDialog.WEIGHTS;
 
@@ -36,7 +37,7 @@
   var TABS = [
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
-    { id: 'number', label: 'Big number', build: buildNumberTab, keys: ['number'] },
+    { id: 'number', label: 'Big number', build: buildNumberTab, keys: ['number', 'calc'] },
     { id: 'change', label: '% Change', build: buildChangeTab, keys: ['change'] },
     { id: 'bottom', label: 'Bottom', build: buildBottomTab, keys: ['bottom'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data', 'interaction', 'export'] },
@@ -50,7 +51,11 @@
   function init () {
     return tableau.extensions.initializeDialogAsync().then(function (payload) {
       ExtText.readPayload(payload); // fields and parameters for the title / explanation
-      try { detailList = (JSON.parse(payload || '{}').details) || []; } catch (e) { detailList = []; }
+      try {
+        var pl = JSON.parse(payload || '{}');
+        detailList = pl.details || [];
+        measureName = pl.measure || '';
+      } catch (e) { detailList = []; }
       cfg = KpiCardConfig.read();
       original = KpiCardConfig.clone(cfg);
       buildTabs();
@@ -345,6 +350,28 @@
     fontRows(g2, 'number', true);
     g2.appendChild(checkboxRow('Shrink to fit width', 'number.shrinkToFit'));
 
+    buildCalcGroup(p);
+
+  }
+
+  /**
+   * Calculated KPI: a formula of the Measure tile and the Tooltip tile measures (shared/formula.js).
+   * Blank keeps the measure, so old workbooks are unchanged.
+   */
+  function buildCalcGroup (p) {
+    var g = group(p, 'Calculated KPI');
+    var fields = [];
+    if (measureName) fields.push(measureName);
+    detailList.forEach(function (d) { if (fields.indexOf(d.label) < 0) fields.push(d.label); });
+    g.appendChild(ExtFormula.editor({
+      value: cfg.calc.formula,
+      fields: fields,
+      onChange: function (text) { set('calc.formula', text); }
+    }));
+    g.appendChild(textRow('Name', 'calc.name', 'e.g. Average loan size'));
+    g.appendChild(help('Put the measures you need on the Measure and Tooltip tiles, then write e.g. [Loan Amount] / [Loans]. ' +
+      'Month to date and last month add each measure up first and divide once, so the result matches SUM(a) / SUM(b) in Tableau. ' +
+      'Functions: ABS, ROUND(x, 2), MIN, MAX, ZN, IFNULL(x, y), DAYS() (days with data in the period). Name: the title when the title is empty.'));
   }
 
   function buildChangeTab (p) {
@@ -585,7 +612,8 @@
   var FIELD_PATHS = [
     'title.text', 'explanation.text', // text that names this card's measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
-    'data.maxRows' // how many rows this worksheet sends
+    'data.maxRows', // how many rows this worksheet sends
+    'calc' // calculated KPI formulas name this worksheet's measures
   ];
 
   /**

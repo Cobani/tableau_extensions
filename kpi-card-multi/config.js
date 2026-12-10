@@ -122,6 +122,11 @@
     export: {
       picture: false // "Save as picture" button for the whole row of cards (PNG)
     },
+    // Calculated KPIs: extra cards after the measure cards, e.g. { name: 'Average loan size',
+    // formula: '[Loan Amount] / [Loans]' } (shared/formula.js). Empty list = no extra cards.
+    calc: {
+      items: []
+    },
     // ---- Data ---------------------------------------------------------------
     data: {
       maxRows: 1000 // rows read from the worksheet; 0 = no limit (Format → Card → Maximum rows)

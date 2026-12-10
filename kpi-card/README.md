@@ -123,6 +123,24 @@ Format Extension → **Tooltip**:
 
 Settings are stored per measure name without aggregation (`details.items`), so SUM → AVG keeps them.
 
+## Calculated KPI
+
+Format Extension → **Big number** → **Calculated KPI**: the big number, the change and the trend line show a formula of
+the measure on the **Measure** tile and the measures on Tableau's **Tooltip** tile instead of the measure itself, e.g.
+Average order value = `[Net Sales] / [Orders]` (put Net Sales on Measure and Orders on Tooltip). The buttons under the box
+insert a field; **Name** is the card title when the title is empty.
+
+Month to date and *same day last month* add **each field** up over the period first and apply the formula once, so the
+result is SUM(Net Sales) ÷ SUM(Orders) for the month, as in a Tableau calculation, not the average of each day's ratio.
+The trend line shows the formula per date. Leave the box empty to show the measure as before (the default, so existing
+workbooks are unchanged).
+
+Write field names in square brackets, any capitals, with or without the aggregation (`[Loan Amount]`, `[SUM(Loan Amount)]`).
+You can use `+ - * / ( )`, numbers and `ABS`, `ROUND(x, 2)`, `MIN`, `MAX`, `ZN(x)` (empty → 0), `IFNULL(x, y)` and
+`DAYS()` (days with data in the period: 1 for a single day, 9 for month to date on the 9th). Empty values and dividing by
+zero give no value instead of a wrong number. A misspelled field or a missing bracket shows a plain message on the card that
+lists the fields you can use. The rules live in `shared/formula.js` (tests: `tests/formula.test.js`).
+
 ## Number and change logic
 
 - **Big number**: `1336040000` with format *M* and 2 decimals shows as `1,336.04M`. *Dynamic* picks K, M or B from the size of the number.

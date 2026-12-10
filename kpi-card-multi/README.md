@@ -112,6 +112,21 @@ Format Extension → **Tooltip** (shared by every card):
 
 Settings are stored per measure name without aggregation (`details.items`), so SUM → AVG keeps them.
 
+## Calculated KPIs
+
+Format Extension → **Calculated KPIs** → *Add calculated KPI*: each one adds a card after the measure cards, showing a
+formula of the measures on the **Measures** and **Tooltip** tiles, e.g. Margin per order = `[Gross Margin] / [Total Orders]`.
+Month to date and last month add **each field** up over the period first and apply the formula once (SUM(a) ÷ SUM(b),
+as in Tableau), not the average of daily ratios. A calculated card is formatted like any other card (pick it at the top of
+the Format window after closing and reopening it); its own settings are kept under its name (`calc: <name>`), so keep the
+name once you have formatted it. No calculated KPIs = no extra cards (the default, so existing workbooks are unchanged).
+
+Write field names in square brackets, any capitals, with or without the aggregation (`[Loan Amount]`, `[SUM(Loan Amount)]`).
+You can use `+ - * / ( )`, numbers and `ABS`, `ROUND(x, 2)`, `MIN`, `MAX`, `ZN(x)` (empty → 0), `IFNULL(x, y)` and
+`DAYS()` (days with data in the period: 1 for a single day, 9 for month to date on the 9th). Empty values and dividing by
+zero give no value instead of a wrong number. A misspelled field or a missing bracket shows a plain message on the card that
+lists the fields you can use. The rules live in `shared/formula.js` (tests: `tests/formula.test.js`).
+
 ## Number and change logic
 
 - **Big number**: `1336040000` with format *M* and 2 decimals shows as `1,336.04M`. *Dynamic* picks K, M or B from the size of the number.

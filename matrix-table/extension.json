@@ -1,0 +1,61 @@
+{
+  "file": "matrix-table.trex",
+  "id": "com.ilyascoban.vizext.matrixtable",
+  "version": "1.4.0",
+  "name": "Matrix Table",
+  "description": "Matrix: dimensions on Rows and Columns (outermost first, several levels each), measures on Measure (main value plus smaller % of total and other calculations), optional Color measure for shading; measures on Tooltip add tooltip rows.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/matrix-table/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "rows",
+      "name": "Rows",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 6,
+      "tooltip": "One or more dimensions down the side, outermost first (e.g. Category, Sub-Category). Outer fields group the inner ones and can have group totals. Optional."
+    },
+    {
+      "id": "columns",
+      "name": "Columns",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 6,
+      "tooltip": "One or more dimensions across the top, outermost first (e.g. Year, Quarter). Optional."
+    },
+    {
+      "id": "values",
+      "name": "Measure",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 10,
+      "icon": "metric",
+      "tooltip": "The measures in the cells. Drop each measure separately. The first is the main value; the others show smaller under it, or as their own columns or rows (Format → Layout)."
+    },
+    {
+      "id": "color",
+      "name": "Color",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional measure that shades the cells (heat map), e.g. growth while the cells show amounts."
+    }
+  ]
+}

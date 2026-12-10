@@ -1,0 +1,76 @@
+{
+  "file": "bullet-gauge.trex",
+  "id": "com.ilyascoban.vizext.bulletgauge",
+  "version": "1.2.0",
+  "name": "Bullet & Gauge",
+  "description": "Actual against target with qualitative ranges: bullet rows, semi-circular gauges or progress bars, one per category; optional comparison tick, % of target and status colors.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/bullet-gauge/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "category",
+      "name": "Category",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 2,
+      "tooltip": "Optional: up to two dimensions, one row or gauge per member (e.g. store, region). Leave empty for a single mark for the whole worksheet."
+    },
+    {
+      "id": "actual",
+      "name": "Actual",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Required: the measured value (the bar or arc)."
+    },
+    {
+      "id": "target",
+      "name": "Target",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional: the goal, drawn as a tick. Also gives the % of target."
+    },
+    {
+      "id": "ranges",
+      "name": "Ranges",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 3,
+      "tooltip": "Optional: up to three measures, the upper limits of the bands (e.g. Poor / OK / Good). Drop each one separately. Without them, bands are percentages of the target."
+    },
+    {
+      "id": "compare",
+      "name": "Comparison",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional: a second value to compare with, e.g. last year, drawn as a thin tick."
+    }
+  ]
+}

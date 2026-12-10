@@ -34,7 +34,7 @@
         <role-type>discrete-dimension</role-type>
       </role-spec>
       <fields max-count="1"/>
-      <tooltip resource-id="stage-tooltip">Optional. One dimension whose members are the stages (use with Value). Order: Format &#8594; Chart &#8594; Order.</tooltip>
+      <tooltip resource-id="stage-tooltip">Optional. One dimension whose members are the stages (use with Value). Order: Format → Chart → Order.</tooltip>
     </encoding>
 
     <encoding id="value">
@@ -56,7 +56,7 @@
     <resource id="steps-name"><text locale="en_US">Stages (measures)</text></resource>
     <resource id="steps-tooltip"><text locale="en_US">Optional. One measure per stage (2 to 12), in the order of this tile. Use this OR Stage + Value.</text></resource>
     <resource id="stage-name"><text locale="en_US">Stage</text></resource>
-    <resource id="stage-tooltip"><text locale="en_US">Optional. One dimension whose members are the stages (use with Value). Order: Format &#8594; Chart &#8594; Order.</text></resource>
+    <resource id="stage-tooltip"><text locale="en_US">Optional. One dimension whose members are the stages (use with Value). Order: Format → Chart → Order.</text></resource>
     <resource id="value-name"><text locale="en_US">Value</text></resource>
     <resource id="value-tooltip"><text locale="en_US">Used with Stage: the measure that sizes each stage.</text></resource>
   </resources>

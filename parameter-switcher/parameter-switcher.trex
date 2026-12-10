@@ -22,13 +22,13 @@
         <role-type>discrete-dimension</role-type>
       </role-spec>
       <fields max-count="1"/>
-      <tooltip resource-id="options-tooltip">Optional. A dimension whose values become the choices (for parameters that allow all values). Leave empty to use the parameter&apos;s own list of values.</tooltip>
+      <tooltip resource-id="options-tooltip">Optional. A dimension whose values become the choices (for parameters that allow all values). Leave empty to use the parameter's own list of values.</tooltip>
     </encoding>
   </worksheet-extension>
 
   <resources>
     <resource id="name"><text locale="en_US">Parameter Switcher</text></resource>
     <resource id="options-name"><text locale="en_US">Options</text></resource>
-    <resource id="options-tooltip"><text locale="en_US">Optional. A dimension whose values become the choices (for parameters that allow all values). Leave empty to use the parameter&apos;s own list of values.</text></resource>
+    <resource id="options-tooltip"><text locale="en_US">Optional. A dimension whose values become the choices (for parameters that allow all values). Leave empty to use the parameter's own list of values.</text></resource>
   </resources>
 </manifest>

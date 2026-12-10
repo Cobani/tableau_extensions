@@ -18,6 +18,7 @@
   var shapeIndex = null; // { palettes: [{ name, files: [{ name, url }] }] }
   var detailList = [];   // [{ key, label }] Details tile measures, sent by the extension
   var detailIdx = 0;     // measure open on the Tooltip tab
+  var measureList = [];  // names of the Measures tile measures, sent by the extension (Calculated KPIs)
 
   var WEIGHTS = ExtDialog.WEIGHTS;
 
@@ -52,6 +53,7 @@
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data', 'interaction', 'export'] },
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['layout'] },
     { id: 'details', label: 'Tooltip', build: buildDetailsTab, keys: ['details'] },
+    { id: 'calc', label: 'Calculated KPIs', build: buildCalcTab, keys: ['calc'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -63,6 +65,7 @@
       ExtText.readPayload(payload); // fields and parameters for the title / explanation
       try { cardList = (JSON.parse(payload || '{}').cards) || []; } catch (e) { cardList = []; }
       try { detailList = (JSON.parse(payload || '{}').details) || []; } catch (e) { detailList = []; }
+      try { measureList = (JSON.parse(payload || '{}').measures) || []; } catch (e) { measureList = []; }
       store = KpiCardMultiConfig.read();
       original = KpiCardMultiConfig.clone(store);
       currentKey = cardList.length ? cardList[0].key : null;
@@ -703,7 +706,8 @@
     'title.text', 'explanation.text', // text that names a measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
     'details.hidden', // per card: which Tooltip-tile measures are left out
-    'data.maxRows' // how many rows this worksheet sends
+    'data.maxRows', // how many rows this worksheet sends
+    'calc' // calculated KPI formulas name this worksheet's measures
   ];
 
   /**
@@ -971,6 +975,36 @@
   // ---------------------------------------------------------------------------
   function get (path) {
     return path.split('.').reduce(function (o, k) { return o[k]; }, cfg);
+  }
+
+  /**
+   * Calculated KPIs: extra cards after the measure cards, each a formula of the Measures tile and
+   * Tooltip tile measures (shared/formula.js). Shared by the row, not per card.
+   */
+  function buildCalcTab (p) {
+    var items = cfg.calc.items;
+    var fields = measureList.slice();
+    detailList.forEach(function (d) { if (fields.indexOf(d.label) < 0) fields.push(d.label); });
+    var intro = group(p, 'Calculated KPIs');
+    intro.appendChild(help('Each one adds a card after the measure cards, e.g. Average loan size = [Loan Amount] / [Loans]. ' +
+      'Month to date and last month add each measure up first and divide once, so the result matches SUM(a) / SUM(b) in Tableau. ' +
+      'Use the measures on the Measures and Tooltip tiles. Functions: ABS, ROUND(x, 2), MIN, MAX, ZN, IFNULL(x, y), DAYS() (days with data in the period). ' +
+      'To format a new card on its own (number format, % change…), close and reopen this window and pick it at the top.'));
+    items.forEach(function (it, i) {
+      var g = group(p, 'Calculated KPI ' + (i + 1));
+      var r = row('Name');
+      var name = h('input', { type: 'text', value: it.name || '', placeholder: 'e.g. Average loan size' });
+      name.addEventListener('input', function () { it.name = name.value; changed(); });
+      r.appendChild(name);
+      g.appendChild(r);
+      g.appendChild(ExtFormula.editor({ value: it.formula || '', fields: fields, onChange: function (text) { it.formula = text; changed(); } }));
+      var del = h('button', { type: 'button', className: 'btn', textContent: 'Remove' });
+      del.addEventListener('click', function () { items.splice(i, 1); changed(); buildTabs(); });
+      g.appendChild(h('div', { className: 'inline' }, [del]));
+    });
+    var add = h('button', { type: 'button', className: 'btn', textContent: 'Add calculated KPI' });
+    add.addEventListener('click', function () { items.push({ name: '', formula: '' }); changed(); buildTabs(); });
+    p.appendChild(h('div', { className: 'inline' }, [add]));
   }
 
   function set (path, value) {

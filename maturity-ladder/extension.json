@@ -1,0 +1,59 @@
+{
+  "file": "maturity-ladder.trex",
+  "id": "com.ilyascoban.vizext.maturityladder",
+  "version": "1.2.0",
+  "name": "Maturity Ladder",
+  "description": "Maturity ladder: amounts that fall due over time (contracts, leases, agreements by end date), one bar per week, month, quarter or year, stacked by an optional group, with a Today marker, an optional running total and overdue / later bars.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/maturity-ladder/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "date",
+      "name": "Maturity date",
+      "roles": [
+        "discrete-dimension",
+        "continuous-dimension"
+      ],
+      "maxCount": 3,
+      "tooltip": "Required. When each amount falls due: one exact date, or date parts such as YEAR and MONTH (up to 3 fields)."
+    },
+    {
+      "id": "amount",
+      "name": "Amount",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Required. The measure that falls due (for example contract value). Negative amounts are drawn below zero."
+    },
+    {
+      "id": "color",
+      "name": "Group",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional. A dimension that stacks each bar (for example contract type)."
+    },
+    {
+      "id": "detail",
+      "name": "Item",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional. One dimension with the individual items (for example the contract name): the largest are listed in the tooltip and the items are counted."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "file": "kpiCard.trex",
+  "id": "com.ilyascoban.vizext.kpicard",
+  "version": "2.6.0",
+  "name": "KPI Card",
+  "description": "KPI card: latest value of a measure by date, % / pp change vs the previous date, and a trend line with tooltips.",
+  "author": {
+    "name": "ilyas coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "ilyas coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/kpi-card/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "value",
+      "name": "Measure",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "The metric. Big number = its latest value by Date; change = latest vs previous date."
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "Any date level: year, quarter, month, week, day or exact date. Add several (e.g. YEAR + MONTH) to combine."
+    }
+  ]
+}

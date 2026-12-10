@@ -1,0 +1,27 @@
+{
+  "file": "parameter-switcher.trex",
+  "id": "com.ilyascoban.vizext.parameterswitcher",
+  "version": "1.2.0",
+  "name": "Parameter Switcher",
+  "description": "Parameter Switcher: shows the values of one Tableau parameter as tabs, buttons, pills, a dropdown, a toggle or a stepper, and sets the parameter when one is clicked.",
+  "author": {
+    "name": "ilyas coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "ilyas coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/parameter-switcher/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "options",
+      "name": "Options",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional. A dimension whose values become the choices (for parameters that allow all values). Leave empty to use the parameter's own list of values."
+    }
+  ]
+}

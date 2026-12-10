@@ -1,0 +1,36 @@
+{
+  "file": "data-lineage.trex",
+  "id": "com.ilyascoban.vizext.datalineage",
+  "version": "1.5.0",
+  "name": "Data Lineage",
+  "description": "Data lineage flow: every row is a path (e.g. table → data source → workbook → view). Each dimension on Levels becomes a column of nodes linked to the next; Details add subtitles. Click a node to highlight its lineage and select it in Tableau.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/data-lineage/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "levels",
+      "name": "Levels",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 6,
+      "tooltip": "Required. Drop each dimension separately, from source to target (e.g. Table, Data Source, Workbook, View). Each one becomes a column; the order on this tile is the order of the columns."
+    },
+    {
+      "id": "details",
+      "name": "Details",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 8,
+      "tooltip": "Optional. Dimensions shown as node subtitles (e.g. schema, connection type, sheet type). Each one goes under the level it describes; change where and how in Format → Levels."
+    }
+  ]
+}

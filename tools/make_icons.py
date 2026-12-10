@@ -6,7 +6,8 @@ Run from anywhere:  python3 tools/make_icons.py   (needs Pillow; safe to re-run)
 For every extension it
   1. draws the icon at 4x (280x280) and downsamples to 70x70 with LANCZOS,
   2. saves <slug>/icons/trex-icon.png,
-  3. replaces the <icon/>, <icon /> or <icon>...</icon> element of the manifest with
+  3. (the .trex is also written from extension.json by tools/manifest.py, which embeds icons/trex-icon.png
+     the same way, so both agree) replaces the <icon/>, <icon /> or <icon>...</icon> element of the manifest with
      <icon>BASE64</icon> (no data: prefix, no line breaks, as Tableau expects).
 
 Add an icon for a new extension:

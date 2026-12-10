@@ -70,8 +70,8 @@
     <resource id="values-name"><text locale="en_US">Measure</text></resource>
     <resource id="values-tooltip"><text locale="en_US">The measures the bars show. Drop each measure separately. Two or more measures can stand side by side, stack or compare left-right (Format → Chart type).</text></resource>
     <resource id="line-name"><text locale="en_US">Line</text></resource>
+    <resource id="line-tooltip"><text locale="en_US">Optional measures drawn as lines over the bars, on the bars' axis or their own. Drop each measure separately.</text></resource>
     <resource id="target-name"><text locale="en_US">Target</text></resource>
     <resource id="target-tooltip"><text locale="en_US">Optional measure drawn as a target marker on every bar. Progress bars can fill up to it.</text></resource>
-    <resource id="line-tooltip"><text locale="en_US">Optional measures drawn as lines over the bars, on the bars' axis or their own. Drop each measure separately.</text></resource>
   </resources>
 </manifest>

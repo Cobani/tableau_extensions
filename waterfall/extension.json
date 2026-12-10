@@ -1,0 +1,64 @@
+{
+  "file": "waterfall.trex",
+  "id": "com.ilyascoban.vizext.waterfall",
+  "version": "1.5.0",
+  "name": "Waterfall",
+  "description": "Waterfall chart: a Start value, any number of changes and an End value, each dropped on the Marks card separately; optional breakdown dimension, groups, clipped-bar markers and header and number formatting.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/waterfall/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "start",
+      "name": "Start",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "The opening value (first bar)."
+    },
+    {
+      "id": "steps",
+      "name": "Changes",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 30,
+      "tooltip": "The values between Start and End. Drop each measure separately; bars follow the order on this tile."
+    },
+    {
+      "id": "end",
+      "name": "End",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "The closing value (last bar). Leave empty to calculate it as Start + changes."
+    },
+    {
+      "id": "breakdown",
+      "name": "Breakdown",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 6,
+      "tooltip": "Optional dimensions that split each change bar into segments (e.g. account type, segment). Pick which ones each bar uses, and their order, in Format → Bars."
+    }
+  ]
+}

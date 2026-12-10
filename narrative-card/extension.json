@@ -1,0 +1,40 @@
+{
+  "file": "narrative-card.trex",
+  "id": "com.ilyascoban.vizext.narrativecard",
+  "version": "1.2.0",
+  "name": "Narrative Card",
+  "description": "Narrative card: sentences you write with live numbers inside, e.g. {Revenue} this month, {Revenue.change} vs last month..",
+  "author": {
+    "name": "ilyas coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "ilyas coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/narrative-card/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "measures",
+      "name": "Measures",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "icon": "metric",
+      "tooltip": "The numbers used in the text, 1 to 12. Drop each measure separately; write {Measure name} in the template to show its latest value."
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "Optional. Any date level: year, quarter, month, week, day or exact date (add several, e.g. YEAR + MONTH, to combine). Needed for {Measure.change}, .previous and .date."
+    }
+  ]
+}

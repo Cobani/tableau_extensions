@@ -457,20 +457,23 @@ tableau_extensions/
 │   ├── dialog.js / .css     Format dialog controls and base styles
 │   ├── snapshot.js          picture export (PNG / SVG)
 │   ├── theme.js, themes/    brand themes shared by all extensions
+│   ├── formula.js           calculated KPI formulas (KPI Card, KPI Card Multi)
+│   ├── dev/mock-tableau.js  the stand-in for Tableau behind every browser preview
 │   └── timing.js            load timings (?debug)
 ├── kpi-card/                one folder per extension (15 in all; the first seven are shown):
-├── kpi-card-multi/            <name>.trex      manifest (Marks card tiles)
+├── kpi-card-multi/            extension.json   name, version, Marks card tiles → <name>.trex (written from it)
 ├── waterfall/                 index.html       the viz
 ├── line-chart/                chart.js / .css  data reading and drawing (KPI cards: card.js)
 ├── bar-chart/                 configure.*      Format dialog
 ├── matrix-table/              config.js        defaults, settings, number formatting
 ├── data-lineage/              icons.js, icons/ built-in icon set
-│                              dev/             browser preview with sample data
+│                              dev/             browser preview: its sample data sets (mock.js) + preview.html
 │                              presets/         sample presets (all but line chart)
 │                              CHANGELOG.md     what changed in each version
 │                              examples/        README screenshots (made-up data)
 ├── serve.py / serve.sh      local server for all extensions (port 8766)
 ├── stamp-versions.py        cache-busting for GitHub Pages
+├── tools/manifest.py        writes every .trex from its extension.json (release.py runs it)
 ├── release.py               every check in one command, version bump, changelog
 ├── tests/                   unit tests (node --test) and a browser smoke test
 ├── AGENTS.md, BACKLOG.md    how to work on this repo (people and AI models), planned work
@@ -506,6 +509,10 @@ Then open a browser preview with sample data, no Tableau needed (add `?debug` fo
 | Narrative Card | http://localhost:8766/narrative-card/dev/preview.html |
 | Calendar Filter | http://localhost:8766/calendar-filter/dev/preview.html |
 
+Every preview runs on one shared stand-in for Tableau (`shared/dev/mock-tableau.js`); each extension's `dev/mock.js` only
+holds its sample data sets. Any preview page (`<extension>/index.html?mock`) also takes `&cfg=<settings JSON>` to start
+with given settings (paste a workbook's settings to reproduce it) and `&viewing` to imitate viewer mode.
+
 The local server also lists your Tableau shape palettes (from *My Tableau Repository* and the Tableau Desktop install) for the icon pickers. Python 3 standard library only.
 
 Checks before committing (one command; it also refreshes the cache-busting stamps):
@@ -521,7 +528,7 @@ GitHub Actions runs the same checks on every push, plus a browser test that open
 
 Hosted on GitHub Pages from `main` (root): `https://cobani.github.io/tableau_extensions/<extension>/`.
 
-1. `python3 release.py` runs the checks and adds content hashes to every script and stylesheet link, so browsers never mix old and new files. For a user-visible change, first `python3 release.py bump <extension> patch "What changed"` (raises the version in the `.trex` and adds the line to that extension's `CHANGELOG.md`). Bar Chart: run `python3 bar-chart/bundle_shapes.py` first if the bundled shape palettes changed.
+1. `python3 release.py` runs the checks and adds content hashes to every script and stylesheet link, so browsers never mix old and new files. For a user-visible change, first `python3 release.py bump <extension> patch "What changed"` (raises the version in the extension's `extension.json`, which writes the `.trex`, and adds the line to that extension's `CHANGELOG.md`). Bar Chart: run `python3 bar-chart/bundle_shapes.py` first if the bundled shape palettes changed.
 2. Commit and push to `main`.
 
 ## Author

@@ -65,20 +65,26 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                text.js    ExtText   {Field} / <Parameter> in titles and explanations; Insert lists via the dialog payload (tests/text.test.js)
                snapshot.js ExtSnapshot  PNG / SVG of a drawn chart, Save-as-picture button and menu items
                theme.js   ExtTheme  brand themes: apply / save, the Presets-tab section, themes/*.json  (tests/theme.test.js)
+               formula.js ExtFormula calculated KPIs: safe formula parser, roll fields up first, dialog editor (tests/formula.test.js)
                timing.js  ExtTiming load timings (?debug)
+               dev/mock-tableau.js ExtMock  the one Tableau stand-in behind every dev preview: settings, dialog,
+                                    summary data + reader, events, ?cfg= / ?viewing / ?failInit (tests/mock.test.js)
                lib/, fonts/         Tableau Extensions API 1.17, Lato
-<slug>/        <name>.trex          manifest: Marks card tiles, version, hosted URL, icon
+<slug>/        extension.json       manifest source: name, version, description, Marks card tiles, icon file
+               <name>.trex          written from extension.json by tools/manifest.py — never edit it by hand
                index.html           loads shared/boot.js, core.js, then icons.js, config.js, chart.js
                chart.js|card.js     reads Tableau, builds the model, draws, interaction
                config.js            DEFAULTS, read/write settings, chart-specific formatting
                configure.html/js/css  Format dialog: TABS array, one build function per tab, Presets tab
-               dev/mock.js, dev/preview.html   fake Tableau API + side-by-side preview
+               dev/mock.js          sample data sets + Marks card pills, then ExtMock.install({ prefix, … })
+               dev/preview.html     side-by-side preview (chart + Format dialog), data-set picker
                presets/*.json       complete sample presets
                README.md, CHANGELOG.md, examples/
 tests/         *.test.js  node --test (no browser)      smoke.js  Playwright: opens every chart + dialog
-release.py     all checks, stamps, .trex copies, version bump + changelog
+release.py     .trex from extension.json, all checks, stamps, .trex copies, version bump + changelog
 stamp-versions.py   ?v=<hash> on every script/style reference (GitHub Pages caching)
-tools/make_icons.py manifest icons
+tools/manifest.py   extension.json → .trex (checks ids, URL, tiles; --check for CI)
+tools/make_icons.py manifest icons (icons/trex-icon.png)
 ```
 
 | Folder | Main JS | Globals (chart / config / dialog) | Settings key | Manifest |
@@ -120,7 +126,8 @@ over SVG links).
 - `selectMarksByValueAsync` wants the column's `fieldName` exactly as in the summary data and the raw
   cell `value` in a list: `[{ fieldName, value: [raw] }]`. Use `ExtCore.select`.
 - Tuple ids (for `hoverTupleAsync`) are the 1-based row position in the summary data as sent.
-- After any `.trex` change the extension must be removed and re-added in the workbook.
+- After any `.trex` change the extension must be removed and re-added in the workbook. The `.trex` is
+  written from `extension.json`: change tiles, name, description or version there.
 - The dialog cannot read the worksheet: the chart sends what it needs in the dialog payload.
 - Every data read goes through `ExtCore.readSummary`, which also shows "Updating…" on slow refreshes;
   read data any other way and the extension loses that.
@@ -147,9 +154,9 @@ read it in chart.js → if field-specific, add the path to `FIELD_PATHS` → add
 the old shape in config.js, raise `PRESET_VERSION`, add a step to `PRESET_MIGRATIONS`, update `presets/`.
 
 **New extension.** Copy the closest existing folder; new slug, globals, settings key (`<camel>1`),
-manifest id and tiles; add it to `index.html` (landing page), `README.md`, the tables in this file and
+manifest id and tiles in its `extension.json` (`python3 release.py` writes the `.trex`); add it to `index.html` (landing page), `README.md`, the tables in this file and
 `KEYS` in `tests/config.test.js`, the globals in `eslint.config.js`, and `tools/make_icons.py`. It must
-have dev mock + preview, presets, README, CHANGELOG and pass every test unchanged.
+have a dev mock (data sets + `ExtMock.install`) + preview, presets, README, CHANGELOG and pass every test unchanged.
 
 **Refactor.** Screenshot every data set and every dialog tab before (`node tests/smoke.js` with
 `TE_SHOTS=<dir>`), change, screenshot again, compare pixels. Data sets with random data or animation

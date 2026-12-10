@@ -14,8 +14,6 @@
 (function () {
   var params = new URLSearchParams(location.search);
   var DS_KEY = 'bcMockData';
-  var SET_KEY = 'bcMockSettings';
-  var PAYLOAD_KEY = 'bcMockPayload';
 
   // deterministic pseudo-random numbers
   var seed = 7;
@@ -193,127 +191,13 @@
     });
   }
 
-  // ---- settings ----------------------------------------------------------
-  function loadSettings () {
-    try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; }
-  }
-  var pending = loadSettings();
-  var settingsHandlers = [];
-  window.addEventListener('storage', function (e) {
-    if (e.key === SET_KEY) {
-      pending = loadSettings();
-      settingsHandlers.forEach(function (h) { h({}); });
-    }
+  // The Tableau stand-in itself (settings, dialog, summary data, events): shared/dev/mock-tableau.js.
+  ExtMock.install({
+    prefix: 'bc',
+    settingsKey: 'barChart1',
+    name: 'Mock sheet',
+    table: buildTable,
+    encodings: encodings,
+    parameters: MOCK_PARAMS
   });
-
-  var configureFn = null;
-  var dialogResolve = null;
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'bc-dialog-closed' && dialogResolve) { dialogResolve(''); dialogResolve = null; }
-    if (e.data && e.data.type === 'bc-configure' && configureFn) configureFn();
-  });
-
-  window.tableau = {
-    TableauEventType: { SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed', ParameterChanged: 'parameter-changed' },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
-    SelectionUpdateType: { Replace: 'select-replace' },
-    extensions: {
-      initializeAsync: function (opts) {
-        configureFn = opts && opts.configure;
-        return Promise.resolve();
-      },
-      initializeDialogAsync: function () {
-        return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || '');
-      },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () {
-          // ?slowSave=800 (on the preview page) imitates Tableau's save round trip
-          var ms = Number(localStorage.getItem('bcMockSaveDelay')) || 0;
-          var snap = JSON.stringify(pending);
-          return new Promise(function (resolve) {
-            setTimeout(function () {
-              localStorage.setItem(SET_KEY, snap);
-              settingsHandlers.forEach(function (h) { h({}); });
-              resolve();
-            }, ms);
-          });
-        },
-        addEventListener: function (type, h) { settingsHandlers.push(h); }
-      },
-      worksheetContent: {
-        worksheet: {
-          name: 'Mock sheet',
-          addEventListener: function () {},
-          getVisualSpecificationAsync: function () {
-            return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: encodings() }] });
-          },
-          getSummaryDataReaderAsync: function () {
-            var t = buildTable();
-            return Promise.resolve({
-              getAllPagesAsync: function () { return Promise.resolve(t); },
-              releaseAsync: function () { return Promise.resolve(); }
-            });
-          },
-          selectMarksByValueAsync: function (sel) { console.log('mock selectMarksByValueAsync', JSON.stringify(sel)); return Promise.resolve(); },
-          hoverTupleAsync: function (id, ctx) { console.log('mock hoverTupleAsync', id, JSON.stringify(ctx || null)); return Promise.resolve(); },
-          clearSelectedMarksAsync: function () { console.log('mock clearSelectedMarksAsync'); return Promise.resolve(); },
-          getParametersAsync: function () { return Promise.resolve(MOCK_PARAMS); }
-        }
-      },
-      ui: {
-        displayDialogAsync: function (url, payload) {
-          localStorage.setItem(PAYLOAD_KEY, payload || '');
-          var target = window.parent !== window ? window.parent : null;
-          if (target) target.postMessage({ type: 'bc-open-dialog', url: url }, '*');
-          else window.open(url, 'bc-dialog', 'width=620,height=780');
-          return new Promise(function (resolve) { dialogResolve = resolve; });
-        },
-        closeDialog: function () {
-          if (window.parent !== window) window.parent.postMessage({ type: 'bc-close-dialog' }, '*');
-          else window.close();
-        }
-      }
-    }
-  };
-})();
-
-// Dev only: index.html?mock&failInit=N makes the first N handshakes fail, and &hangInit=N makes the
-// first N never answer (timeout), to test the automatic reload.
-(function () {
-  var m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  var h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  var tries = +((/(?:ext|kpi)Retry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  var real = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
-  };
-})();
-
-// getSummaryDataAsync (the extensions use it below 10,000 rows) on top of the mock's reader, honouring maxRows.
-(function () {
-  var ws = window.tableau && window.tableau.extensions && window.tableau.extensions.worksheetContent && window.tableau.extensions.worksheetContent.worksheet;
-  if (!ws || ws.getSummaryDataAsync) return;
-  ws.getSummaryDataAsync = function (opts) {
-    return ws.getSummaryDataReaderAsync(undefined, opts).then(function (r) { return r.getAllPagesAsync(); }).then(function (t) {
-      var n = opts && opts.maxRows;
-      var data = n ? t.data.slice(0, n) : t.data;
-      // ?pillfmt in the URL: pretend every measure pill is formatted "SAR 1,234.5" (right-click pill → Format…)
-      if (opts && opts.applyWorksheetFormatting && /[?&]pillfmt\b/.test(location.search)) {
-        data = data.map(function (row) {
-          return row.map(function (c) {
-            if (typeof c.value !== 'number') return c;
-            return Object.assign({}, c, { formattedValue: (c.value < 0 ? '-' : '') + 'SAR ' + Math.abs(c.value).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
-          });
-        });
-      }
-      return n || data !== t.data ? { columns: t.columns, data: data } : t;
-    });
-  };
 })();

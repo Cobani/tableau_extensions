@@ -15,7 +15,6 @@
 (function () {
   var params = new URLSearchParams(location.search);
   var DS_KEY = 'lcMockData';
-  var PAYLOAD_KEY = 'lcMockPayload';
   var RENAME = /[?&]rename\b/.test(location.search);
 
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -161,7 +160,6 @@
   var dsName = params.get('data') || localStorage.getItem(DS_KEY) || 'monthly';
   if (!DATASETS[dsName]) dsName = 'monthly';
   var DS = DATASETS[dsName]();
-  var SET_KEY = 'lcMockSettings:' + dsName;
 
   function pillName (name, j) { return RENAME && j === 0 ? 'Inflows (renamed)' : name; }
 
@@ -193,113 +191,15 @@
     return enc;
   }
 
-  // ---- settings ----------------------------------------------------------
-  function loadSettings () {
-    try {
-      var raw = localStorage.getItem(SET_KEY);
-      if (raw == null && DS.preset) return { linechart1: JSON.stringify(DS.preset) };
-      return JSON.parse(raw || '{}');
-    } catch (e) { return {}; }
-  }
-  var pending = loadSettings();
-  var settingsHandlers = [];
-  window.addEventListener('storage', function (e) {
-    if (e.key === SET_KEY) {
-      pending = loadSettings();
-      settingsHandlers.forEach(function (h) { h({}); });
-    }
+  // The Tableau stand-in itself (settings, dialog, summary data, events): shared/dev/mock-tableau.js.
+  ExtMock.install({
+    prefix: 'lc',
+    settingsKey: 'linechart1',
+    name: 'Mock sheet',
+    table: buildTable,
+    encodings: encodings,
+    settingsStorageKey: 'lcMockSettings:' + dsName, // each data set keeps its own settings
+    initialSettings: function () { return DS.preset ? { linechart1: JSON.stringify(DS.preset) } : {}; },
+    dialogUrl: function (url) { return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'data=' + dsName; }
   });
-
-  var configureFn = null;
-  var dialogResolve = null;
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'lc-dialog-closed' && dialogResolve) { dialogResolve(''); dialogResolve = null; }
-    if (e.data && e.data.type === 'lc-configure' && configureFn) configureFn();
-  });
-
-  window.tableau = {
-    TableauEventType: { SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed' },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
-    extensions: {
-      initializeAsync: function (opts) {
-        configureFn = opts && opts.configure;
-        return Promise.resolve();
-      },
-      initializeDialogAsync: function () {
-        return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || '');
-      },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () {
-          localStorage.setItem(SET_KEY, JSON.stringify(pending));
-          // storage events don't fire in the frame that wrote, so notify it too
-          settingsHandlers.forEach(function (h) { h({}); });
-          return Promise.resolve();
-        },
-        addEventListener: function (type, h) { settingsHandlers.push(h); }
-      },
-      worksheetContent: {
-        worksheet: {
-          name: 'Mock sheet',
-          addEventListener: function () {},
-          selectMarksByValueAsync: function (sel) { console.log('mock selectMarksByValueAsync', JSON.stringify(sel)); return Promise.resolve(); },
-          hoverTupleAsync: function (id, ctx) { console.log('mock hoverTupleAsync', id, JSON.stringify(ctx || null)); return Promise.resolve(); },
-          clearSelectedMarksAsync: function () { console.log('mock clearSelectedMarksAsync'); return Promise.resolve(); },
-          getVisualSpecificationAsync: function () {
-            return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: encodings() }] });
-          },
-          getSummaryDataReaderAsync: function () {
-            var t = buildTable();
-            return Promise.resolve({
-              getAllPagesAsync: function () { return Promise.resolve(t); },
-              releaseAsync: function () { return Promise.resolve(); }
-            });
-          }
-        }
-      },
-      ui: {
-        displayDialogAsync: function (url, payload) {
-          localStorage.setItem(PAYLOAD_KEY, payload || '');
-          var target = window.parent !== window ? window.parent : null;
-          if (target) target.postMessage({ type: 'lc-open-dialog', url: url + (url.indexOf('?') >= 0 ? '&' : '?') + 'data=' + dsName }, '*');
-          else window.open(url, 'lc-dialog', 'width=600,height=760');
-          return new Promise(function (resolve) { dialogResolve = resolve; });
-        },
-        closeDialog: function () {
-          if (window.parent !== window) window.parent.postMessage({ type: 'lc-close-dialog' }, '*');
-          else window.close();
-        }
-      }
-    }
-  };
-})();
-
-// Dev only: index.html?mock&failInit=N makes the first N handshakes fail, and &hangInit=N makes the
-// first N never answer (timeout), to test the automatic reload.
-(function () {
-  var m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  var h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  var tries = +((/(?:ext|kpi)Retry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  var real = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
-  };
-})();
-
-// getSummaryDataAsync (the extensions use it below 10,000 rows) on top of the mock's reader, honouring maxRows.
-(function () {
-  var ws = window.tableau && window.tableau.extensions && window.tableau.extensions.worksheetContent && window.tableau.extensions.worksheetContent.worksheet;
-  if (!ws || ws.getSummaryDataAsync) return;
-  ws.getSummaryDataAsync = function (opts) {
-    return ws.getSummaryDataReaderAsync(undefined, opts).then(function (r) { return r.getAllPagesAsync(); }).then(function (t) {
-      var n = opts && opts.maxRows;
-      return n ? { columns: t.columns, data: t.data.slice(0, n) } : t;
-    });
-  };
 })();

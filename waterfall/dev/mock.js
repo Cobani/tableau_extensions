@@ -17,8 +17,6 @@
 (function () {
   var params = new URLSearchParams(location.search);
   var DS_KEY = 'wfMockData';
-  var SET_KEY = 'wfMockSettings';
-  var PAYLOAD_KEY = 'wfMockPayload';
 
   function m (name) { return { name: name, id: '[' + name + ']' }; }
 
@@ -132,125 +130,30 @@
     return enc;
   }
 
-  // ---- settings ----------------------------------------------------------
-  function loadSettings () {
-    try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; }
-  }
-  var pending = loadSettings();
-  var settingsHandlers = [];
-  window.addEventListener('storage', function (e) {
-    if (e.key === SET_KEY) {
-      pending = loadSettings();
-      settingsHandlers.forEach(function (h) { h({}); });
-    }
-  });
-
-  var configureFn = null;
-  var dialogResolve = null;
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'wf-dialog-closed' && dialogResolve) { dialogResolve(''); dialogResolve = null; }
-    if (e.data && e.data.type === 'wf-configure' && configureFn) configureFn();
-  });
-
-  window.tableau = {
-    TableauEventType: { SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed' },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
-    extensions: {
-      initializeAsync: function (opts) {
-        configureFn = opts && opts.configure;
-        window.__wfConfigure = configureFn;
-        return Promise.resolve();
-      },
-      initializeDialogAsync: function () {
-        return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || '');
-      },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () {
-          localStorage.setItem(SET_KEY, JSON.stringify(pending));
-          // storage events don't fire in the frame that wrote, so notify it too
-          settingsHandlers.forEach(function (h) { h({}); });
-          return Promise.resolve();
-        },
-        addEventListener: function (type, h) { settingsHandlers.push(h); }
-      },
-      worksheetContent: {
-        worksheet: {
-          name: 'Mock sheet',
-          addEventListener: function () {},
-          hoverTupleAsync: function (id, ctx) { console.log('mock hoverTupleAsync', id, JSON.stringify(ctx || null)); return Promise.resolve(); },
-          selectMarksByValueAsync: function (sel) { console.log('mock selectMarksByValueAsync', JSON.stringify(sel)); return Promise.resolve(); },
-          clearSelectedMarksAsync: function () { console.log('mock clearSelectedMarksAsync'); return Promise.resolve(); },
-          getVisualSpecificationAsync: function () {
-            return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: encodings() }] });
-          },
-          getSummaryDataReaderAsync: function (n, opts) {
-            var t = buildTable();
-            var ids = opts && opts.columnsToIncludeById;
-            if (ids && ids.length) {
-              // Only some columns: like Tableau, aggregate them without the dimensions
-              // (one row of totals). ?keepLod simulates Tableau keeping every row.
-              var cols = t.columns.filter(function (c) { return ids.indexOf(c.fieldId) >= 0; });
-              var d = DS.def;
-              var all = [d.start].concat(d.steps, [d.end]);
-              var rowsOut = /[?&]keepLod\b/.test(location.search)
-                ? t.data.map(function (r) { return cols.map(function (c) { return r[c.index]; }); })
-                : [cols.map(function (c) {
-                  var ms = all.find(function (x) { return '[' + x[0] + ']' === c.fieldId; });
-                  return cell(ms ? ms[1] * (DS.scale || 1) : NaN);
-                })];
-              t = { columns: cols.map(function (c, i) { return Object.assign({}, c, { index: i }); }), data: rowsOut };
-            }
-            return Promise.resolve({
-              getAllPagesAsync: function () { return Promise.resolve(t); },
-              releaseAsync: function () { return Promise.resolve(); }
-            });
-          }
-        }
-      },
-      ui: {
-        displayDialogAsync: function (url, payload) {
-          localStorage.setItem(PAYLOAD_KEY, payload || '');
-          var target = window.parent !== window ? window.parent : null;
-          if (target) target.postMessage({ type: 'wf-open-dialog', url: url }, '*');
-          else window.open(url, 'wf-dialog', 'width=600,height=760');
-          return new Promise(function (resolve) { dialogResolve = resolve; });
-        },
-        closeDialog: function () {
-          if (window.parent !== window) window.parent.postMessage({ type: 'wf-close-dialog' }, '*');
-          else window.close();
-        }
+  // The Tableau stand-in itself (settings, dialog, summary data, events): shared/dev/mock-tableau.js.
+  ExtMock.install({
+    prefix: 'wf',
+    settingsKey: 'waterfall1',
+    name: 'Mock sheet',
+    table: function (opts) {
+      var t = buildTable();
+      var ids = opts && opts.columnsToIncludeById;
+      if (ids && ids.length) {
+        // Only some columns: like Tableau, aggregate them without the dimensions
+        // (one row of totals). ?keepLod simulates Tableau keeping every row.
+        var cols = t.columns.filter(function (c) { return ids.indexOf(c.fieldId) >= 0; });
+        var d = DS.def;
+        var all = [d.start].concat(d.steps, [d.end]);
+        var rowsOut = /[?&]keepLod\b/.test(location.search)
+          ? t.data.map(function (r) { return cols.map(function (c) { return r[c.index]; }); })
+          : [cols.map(function (c) {
+            var ms = all.find(function (x) { return '[' + x[0] + ']' === c.fieldId; });
+            return cell(ms ? ms[1] * (DS.scale || 1) : NaN);
+          })];
+        t = { columns: cols.map(function (c, i) { return Object.assign({}, c, { index: i }); }), data: rowsOut };
       }
-    }
-  };
-})();
-
-// Dev only: index.html?mock&failInit=N makes the first N handshakes fail, and &hangInit=N makes the
-// first N never answer (timeout), to test the automatic reload.
-(function () {
-  var m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  var h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  var tries = +((/(?:ext|kpi)Retry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  var real = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
-  };
-})();
-
-// getSummaryDataAsync (the extensions use it below 10,000 rows) on top of the mock's reader, honouring maxRows.
-(function () {
-  var ws = window.tableau && window.tableau.extensions && window.tableau.extensions.worksheetContent && window.tableau.extensions.worksheetContent.worksheet;
-  if (!ws || ws.getSummaryDataAsync) return;
-  ws.getSummaryDataAsync = function (opts) {
-    return ws.getSummaryDataReaderAsync(undefined, opts).then(function (r) { return r.getAllPagesAsync(); }).then(function (t) {
-      var n = opts && opts.maxRows;
-      return n ? { columns: t.columns, data: t.data.slice(0, n) } : t;
-    });
-  };
+      return t;
+    },
+    encodings: encodings
+  });
 })();

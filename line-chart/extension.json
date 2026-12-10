@@ -1,0 +1,49 @@
+{
+  "file": "line-chart.trex",
+  "id": "com.ilyascoban.vizext.linechart",
+  "version": "1.5.0",
+  "name": "Line Chart",
+  "description": "Line and area chart: any number of measures over a date (or any dimension), each drawn as a line or an area; optional Color dimension, stacked and 100% areas, dual axis, reference lines, a band between two measures and an interactive legend.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/line-chart/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "date",
+      "name": "Date",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "The horizontal axis. Any date level (year, quarter, month, week, day, exact date) or any other dimension. Add several (e.g. YEAR + MONTH) to combine."
+    },
+    {
+      "id": "measures",
+      "name": "Measures",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 20,
+      "icon": "metric",
+      "tooltip": "One line or area per measure. Drop each measure separately; choose line or area, axis and style per measure in Format → Series."
+    },
+    {
+      "id": "color",
+      "name": "Color",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional. A dimension that splits every measure into one series per member (e.g. Channel)."
+    }
+  ]
+}

@@ -17,9 +17,7 @@
 (function () {
   const params = new URLSearchParams(location.search);
   const SET_KEY = 'ncMockSettings';
-  const PAYLOAD_KEY = 'ncMockPayload';
   const SEED_KEY = 'ncMockSeed';
-  const isDialog = /configure\.html$/.test(location.pathname);
 
   const DATASETS = {
     default: '4 measures + daily dates (26 months)',
@@ -145,116 +143,22 @@
     } catch (e) { /* ignore */ }
   })();
 
-  function readSettings () { try { return JSON.parse(localStorage.getItem(SET_KEY) || '{}'); } catch (e) { return {}; } }
-  let pending = readSettings();
-  const settingsHandlers = [];
-  const dataHandlers = [];
-
-  window.addEventListener('storage', function (e) {
-    if (e.key !== SET_KEY) return;
-    pending = readSettings();
-    settingsHandlers.forEach(function (h) { h({}); });
-  });
-
-  let dialogDone = null;
-  window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'nc-dialog-closed' && dialogDone) { const d = dialogDone; dialogDone = null; d(); }
-  });
-
-  const worksheet = {
+  // The Tableau stand-in itself (settings, dialog, summary data, events): shared/dev/mock-tableau.js.
+  ExtMock.install({
+    prefix: 'nc',
+    settingsKey: 'narrativeCard1',
     name: 'Narrative (mock)',
-    // One call; honours maxRows like Tableau.
-    selectMarksByValueAsync: function (sel) { console.log('mock selectMarksByValueAsync', JSON.stringify(sel)); return Promise.resolve(); },
-    clearSelectedMarksAsync: function () { console.log('mock clearSelectedMarksAsync'); return Promise.resolve(); },
-    hoverTupleAsync: function (id, ctx) { console.log('mock hoverTupleAsync', id, JSON.stringify(ctx || null)); return Promise.resolve(); },
-    getSummaryDataAsync: function (opts) {
-      return new Promise(function (r) {
-        setTimeout(function () {
-          const t = buildTable();
-          const max = opts && opts.maxRows > 0 ? opts.maxRows : 0;
-          if (max && t.data.length > max) t.data = t.data.slice(0, max);
-          r(t);
-        }, 60);
-      });
-    },
-    // Paged reader: 1,000 rows a page so paging is exercised.
-    getSummaryDataReaderAsync: function (pageRowCount) {
-      const t = buildTable();
-      const size = pageRowCount > 0 ? pageRowCount : 1000;
-      const pages = Math.max(1, Math.ceil(t.data.length / size));
-      let released = false;
-      const page = function (p) {
-        if (released) return Promise.reject(new Error('mock: reader already released'));
-        return Promise.resolve({ columns: t.columns, data: t.data.slice(p * size, (p + 1) * size), totalRowCount: t.data.length, isSummaryData: true });
-      };
-      return Promise.resolve({
-        pageCount: pages,
-        totalRowCount: t.data.length,
-        getPageAsync: page,
-        getAllPagesAsync: function () {
-          return Promise.resolve({ columns: t.columns, data: t.data, totalRowCount: t.data.length, isSummaryData: true });
-        },
-        releaseAsync: function () { released = true; return Promise.resolve(); }
-      });
-    },
-    getParametersAsync: function () { return Promise.resolve(MOCK_PARAMS); },
-    getVisualSpecificationAsync: function () {
+    table: function () { return buildTable(); },
+    encodings: function () {
       const s = spec();
       const enc = s.measures.map(function (m) { return { id: 'measures', field: { id: m.id, name: m.pill } }; });
       if (s.hasDate) enc.push({ id: 'date', field: { id: '[snap].[dy]', name: 'DAY(Order Date)' } });
-      return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: enc }] });
+      return enc;
     },
-    addEventListener: function (t, h) { if (t === 'summary-data-changed') dataHandlers.push(h); return function () {}; }
-  };
-  window.mockDataChanged = function () { dataHandlers.forEach(function (h) { h({}); }); };
-
-  window.tableau = {
-    TableauEventType: { SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed', ParameterChanged: 'parameter-changed' },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
-    extensions: {
-      initializeAsync: function (opts) {
-        window.tableau.extensions._configure = opts && opts.configure;
-        return new Promise(function (r) { setTimeout(r, 30); });
-      },
-      initializeDialogAsync: function () { return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || ''); },
-      worksheetContent: { worksheet: worksheet },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () {
-          localStorage.setItem(SET_KEY, JSON.stringify(pending));
-          return Promise.resolve(pending);
-        },
-        addEventListener: function (t, h) { if (t === 'settings-changed') settingsHandlers.push(h); return function () {}; }
-      },
-      ui: {
-        displayDialogAsync: function (url, payload) {
-          localStorage.setItem(PAYLOAD_KEY, payload || '');
-          parent.postMessage({ type: 'nc-open-dialog', url: url + '?mock' }, '*');
-          return new Promise(function (r) { dialogDone = r; });
-        },
-        closeDialog: function () { parent.postMessage({ type: 'nc-close-dialog' }, '*'); }
-      }
-    }
-  };
-  if (!isDialog) window.addEventListener('message', function (e) {
-    if (e.data && e.data.type === 'nc-configure') { const c = tableau.extensions._configure; if (c) c(); }
+    parameters: function () { return MOCK_PARAMS; },
+    dataDelay: 60, // ms, like a round trip to Tableau
+    initDelay: 30,
+    notifySelf: false, // the frame that saved already has the settings
+    dialogUrl: function (url) { return url + '?mock'; }
   });
-})();
-
-// Dev only: index.html?mock&failInit=N makes the first N handshakes fail, and &hangInit=N makes the
-// first N never answer (timeout), to test the automatic reload.
-(function () {
-  const m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  const h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  const tries = +((/extRetry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  const real = tableau.extensions.initializeAsync;
-  tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
-  };
 })();

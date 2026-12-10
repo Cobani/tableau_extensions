@@ -180,15 +180,8 @@
     return p;
   }
   const PARAMETERS = [makeParam('Report Start', 'date', '2025-01-01'), makeParam('Report End', 'date', MAX_DAY), makeParam('Region', 'string', 'Northland')];
-  let pending = readSettings();
-  const settingsHandlers = [];
   const filterHandlers = [];
   const dataHandlers = [];
-  window.addEventListener('storage', function (e) {
-    if (e.key !== SET_KEY) return;
-    pending = readSettings();
-    settingsHandlers.forEach(function (h) { h({}); });
-  });
 
   // ---- Dialogs and preview buttons -------------------------------------------------
   let dialogDone = null;
@@ -202,7 +195,6 @@
       done(d.payload);
     }
     if (d.type === 'cf-dialog-message') msgHandlers.forEach(function (h) { h({ message: d.message }); });
-    if (d.type === 'cf-configure' && !isDialog) { const c = tableau.extensions._configure; if (c) c(); }
     if (d.type === 'cf-external' && !isDialog) {
       // A change made in the Filters pane: the last 7 days with data (categorical) or that span (range).
       const last = DAYS.slice(-7);
@@ -218,9 +210,8 @@
     }
   });
 
-  const worksheet = {
-    name: 'Calendar (mock)',
-    getParametersAsync: function () { return Promise.resolve(PARAMETERS.slice()); },
+  // Filters, events and a single-page reader of their own; the rest comes from shared/dev/mock-tableau.js.
+  const worksheetExtras = {
     getFiltersAsync: function () { return Promise.resolve(dataName === 'nofilter' ? [] : [makeFilter()]); },
     applyFilterAsync: function (field, values, updateType, options) {
       console.log('mock applyFilterAsync', field, (values || []).length + ' values', JSON.stringify((values || []).slice(0, 4)), updateType, JSON.stringify(options || {}));
@@ -252,13 +243,6 @@
         releaseAsync: function () { released = true; return Promise.resolve(); }
       });
     },
-    getVisualSpecificationAsync: function () {
-      const enc = dataName === 'notiles' || dataName === 'params' ? [] : [
-        { id: 'start', field: { id: '[mock].[none:Calculation_start:ok]', name: 'Start Date' } },
-        { id: 'end', field: { id: '[mock].[none:Calculation_end:ok]', name: 'End Date' } }
-      ];
-      return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: enc }] });
-    },
     addEventListener: function (t, h) {
       if (t === 'summary-data-changed') dataHandlers.push(h);
       if (t === 'filter-changed') filterHandlers.push(h);
@@ -266,31 +250,32 @@
     }
   };
 
-  window.tableau = {
-    TableauEventType: {
-      SummaryDataChanged: 'summary-data-changed', SettingsChanged: 'settings-changed', ParameterChanged: 'parameter-changed',
-      FilterChanged: 'filter-changed', DialogMessageReceived: 'dialog-message-received'
+  ExtMock.install({
+    prefix: 'cf',
+    settingsKey: 'calendarFilter1',
+    name: 'Calendar (mock)',
+    table: function () { return buildTable(); },
+    encodings: function () {
+      return dataName === 'notiles' || dataName === 'params' ? [] : [
+        { id: 'start', field: { id: '[mock].[none:Calculation_start:ok]', name: 'Start Date' } },
+        { id: 'end', field: { id: '[mock].[none:Calculation_end:ok]', name: 'End Date' } }
+      ];
     },
-    DialogStyle: { Modal: 'modal', Modeless: 'modeless', Window: 'window' },
-    FilterUpdateType: { Add: 'add', All: 'all', Replace: 'replace', Remove: 'remove' },
-    FilterNullOption: { NullValues: 'null-values', NonNullValues: 'non-null-values', AllValues: 'all-values' },
-    FilterDomainType: { Relevant: 'relevant', Database: 'database' },
-    ErrorCodes: { DialogClosedByUser: 'dialog-closed-by-user' },
+    parameters: function () { return PARAMETERS.slice(); },
+    settingsStorageKey: SET_KEY, // each data set keeps its own settings
+    initialSettings: readSettings,
+    initDelay: 30,
+    notifySelf: false,
+    worksheet: worksheetExtras,
+    tableau: {
+      TableauEventType: { DialogMessageReceived: 'dialog-message-received' },
+      FilterUpdateType: { Add: 'add', All: 'all', Replace: 'replace', Remove: 'remove' },
+      FilterNullOption: { NullValues: 'null-values', NonNullValues: 'non-null-values', AllValues: 'all-values' },
+      FilterDomainType: { Relevant: 'relevant', Database: 'database' }
+    },
     extensions: {
-      initializeAsync: function (opts) {
-        window.tableau.extensions._configure = opts && opts.configure;
-        if (!isDialog) setTimeout(function () { parent.postMessage({ type: 'cf-filter', text: describe(readFilter()) }, '*'); }, 50);
-        return new Promise(function (r) { setTimeout(r, 30); });
-      },
+      // Two dialogs (Format and the calendar picker), each with its own payload; closing one sends a payload back.
       initializeDialogAsync: function () { return Promise.resolve(localStorage.getItem(PAYLOAD_KEY) || ''); },
-      worksheetContent: { worksheet: worksheet },
-      settings: {
-        get: function (k) { return pending[k]; },
-        set: function (k, v) { pending[k] = v; },
-        getAll: function () { return pending; },
-        saveAsync: function () { localStorage.setItem(SET_KEY, JSON.stringify(pending)); return Promise.resolve(pending); },
-        addEventListener: function (t, h) { if (t === 'settings-changed') settingsHandlers.push(h); return function () {}; }
-      },
       ui: {
         displayDialogAsync: function (url, payload, opts) {
           const kind = /picker\.html$/.test(url) ? 'picker' : 'configure';
@@ -308,19 +293,11 @@
         addEventListener: function (t, h) { if (t === 'dialog-message-received') msgHandlers.push(h); return function () {}; }
       }
     }
-  };
-})();
-
-// Dev only: index.html?mock&failInit=N / &hangInit=N to test the automatic reload.
-(function () {
-  const m = /[?&]failInit=(\d+)/.exec(location.search) || [0, 0];
-  const h = /[?&]hangInit=(\d+)/.exec(location.search) || [0, 0];
-  if (!(+m[1] || +h[1]) || !(window.tableau && tableau.extensions)) return;
-  const tries = +((/extRetry=(\d+)/.exec(location.hash) || [])[1] || 0);
-  const real = tableau.extensions.initializeAsync;
+  });
+  // Tell the preview page which filter is on once the chart has started.
+  const start = tableau.extensions.initializeAsync;
   tableau.extensions.initializeAsync = function (opts) {
-    if (tries < +h[1]) return new Promise(function () {});
-    if (tries < +m[1]) return Promise.reject(new Error('mock: handshake rejected (failInit)'));
-    return real.call(tableau.extensions, opts);
+    if (!isDialog) setTimeout(function () { parent.postMessage({ type: 'cf-filter', text: describe(readFilter()) }, '*'); }, 50);
+    return start.call(tableau.extensions, opts);
   };
 })();

@@ -1,0 +1,40 @@
+{
+  "file": "sankey.trex",
+  "id": "com.ilyascoban.vizext.sankey",
+  "version": "1.2.0",
+  "name": "Sankey",
+  "description": "Sankey flow diagram: each dimension on Levels is a column of nodes, and the links between neighbouring columns are as thick as the summed Value. Hover to highlight a flow, click a node or link to select it in Tableau.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/sankey/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "levels",
+      "name": "Levels",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 6,
+      "tooltip": "Required, 2 to 6 dimensions. Drop each dimension separately, outermost (left) first. Each one becomes a column of nodes; the order on this tile is the order of the columns."
+    },
+    {
+      "id": "value",
+      "name": "Value",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Required. One continuous measure (e.g. SUM(Sales)). It sets how thick each link is and how tall each node is. Zero, negative and empty values are not drawn."
+    }
+  ]
+}

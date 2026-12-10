@@ -29,6 +29,8 @@
 (function () {
   const script = document.currentScript;
   const data = (script && script.dataset) || {};
+  // shared/dev/mock-tableau.js, found from this script's own address (same ?v= stamp).
+  const MOCK_CORE = script && script.src ? script.src.replace(/boot\.js(\?[^#]*)?$/, 'dev/mock-tableau.js$1') : '../shared/dev/mock-tableau.js';
   const NAME = data.name || document.title || 'Extension';
   const VERSION = data.extVersion || '';
   const MAX_RELOADS = 3;
@@ -269,7 +271,12 @@
   function start (init, opts) {
     const o = opts || {};
     const steps = [];
-    if (data.mock && /[?&]mock\b/.test(location.search)) steps.push(function () { return load(data.mock); });
+    if (data.mock && /[?&]mock\b/.test(location.search)) {
+      // Dev preview: the shared stand-in for Tableau (shared/dev/mock-tableau.js, next to this file),
+      // then the extension's own sample data (<slug>/dev/mock.js), which calls ExtMock.install.
+      steps.push(function () { return load(MOCK_CORE); });
+      steps.push(function () { return load(data.mock); });
+    }
     steps.push(function () {
       if (window.tableau && window.tableau.extensions) return null;
       return data.lib ? load(data.lib) : Promise.reject(new Error('no API library configured'));

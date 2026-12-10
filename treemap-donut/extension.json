@@ -1,0 +1,52 @@
+{
+  "file": "treemap-donut.trex",
+  "id": "com.ilyascoban.vizext.treemapdonut",
+  "version": "1.2.0",
+  "name": "Treemap & Donut",
+  "description": "Treemap and donut chart: the composition of a whole, with drill-down through a hierarchy of dimensions. Size by one measure, optional colour measure.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/treemap-donut/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "category",
+      "name": "Category",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "1 to 4 dimensions, outermost level first (e.g. Department, then Category, then Product). Each extra dimension is one more level to click into. Required."
+    },
+    {
+      "id": "value",
+      "name": "Size",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "The measure that sizes the tiles and slices. Required."
+    },
+    {
+      "id": "color",
+      "name": "Colour",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional measure that shades the tiles (e.g. growth %). Colours: Measure in the Format window."
+    }
+  ]
+}

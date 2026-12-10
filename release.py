@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """One command for everything that must be true before a commit.
 
-    python3 release.py                 run every check, stamp ?v= hashes, sync the top-level .trex copies
+    python3 release.py                 write the .trex files from extension.json, run every check, stamp ?v=
+                                       hashes, sync the top-level .trex copies
     python3 release.py --check         the same checks, but change nothing (what CI runs)
     python3 release.py versions        list every extension's version
     python3 release.py bump <slug> <patch|minor|major> "What changed, in plain words"
-                                       raise the .trex extension-version and add the CHANGELOG.md entry
+                                       raise "version" in extension.json (and so the .trex) and add the
+                                       CHANGELOG.md entry
                                        (repeat the last argument for several lines)
     python3 release.py note <slug> "What changed"
                                        add a line under the current version in CHANGELOG.md (no bump)
 
-Checks, in order: JavaScript syntax (node --check), manifests (xmllint, or Python's XML parser when
+Each extension's manifest (<slug>/*.trex) is written from <slug>/extension.json by tools/manifest.py:
+edit the JSON, never the .trex (a hand edit is overwritten; --check reports it).
+
+Checks, in order: manifests in step with extension.json, JavaScript syntax (node --check), manifests (xmllint, or Python's XML parser when
 xmllint is missing), cache-busting stamps (stamp-versions.py), lint (eslint, when installed with
 `npm install`), tests (`npm test`). Exit code 0 = safe to commit.
 
@@ -26,6 +31,9 @@ import sys
 import xml.dom.minidom
 
 ROOT = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / 'tools'))
+import manifest  # noqa: E402  (tools/manifest.py: extension.json → .trex)
+
 TOP = ROOT.parent
 VERSION = re.compile(r'(extension-version=")(\d+)\.(\d+)\.(\d+)(")')
 
@@ -39,6 +47,8 @@ def trex_of(ext):
 
 
 def version_of(ext):
+    if (ext / 'extension.json').exists():
+        return manifest.load(ext)['version']
     m = VERSION.search(trex_of(ext).read_text(encoding='utf-8'))
     return '%s.%s.%s' % (m.group(2), m.group(3), m.group(4)) if m else None
 
@@ -50,6 +60,20 @@ def run(cmd, **kw):
 def step(name, ok, detail=''):
     print(('ok    ' if ok else 'FAIL  ') + name + (('\n' + detail.rstrip()) if detail and not ok else ''))
     return ok
+
+
+def build_manifests(check_only):
+    missing = [e.name for e in extensions() if not (e / 'extension.json').exists()]
+    if missing:
+        return step('Manifests from extension.json', False, 'no extension.json in: ' + ', '.join(missing))
+    try:
+        stale = manifest.build(check_only)
+    except SystemExit as e:  # a mistake in an extension.json, in plain words
+        return step('Manifests from extension.json', False, str(e))
+    if check_only:
+        return step('Manifests from extension.json', not stale,
+                    'out of step (edit extension.json, not the .trex): ' + ', '.join(stale) + '\nrun: python3 release.py')
+    return step('Manifests from extension.json' + (' (written ' + ', '.join(stale) + ')' if stale else ''), True)
 
 
 def check_js():
@@ -149,13 +173,11 @@ def cmd_bump(args):
     ext = ROOT / args[0].strip('/')
     if not ext.is_dir() or not any(ext.glob('*.trex')):
         sys.exit('no extension folder ' + args[0])
-    t = trex_of(ext)
-    text = t.read_text(encoding='utf-8')
-    m = VERSION.search(text)
-    a, b, c = int(m.group(2)), int(m.group(3)), int(m.group(4))
+    a, b, c = (int(n) for n in version_of(ext).split('.'))
     a, b, c = {'patch': (a, b, c + 1), 'minor': (a, b + 1, 0), 'major': (a + 1, 0, 0)}[args[1]]
     new = '%d.%d.%d' % (a, b, c)
-    t.write_text(VERSION.sub(lambda x: x.group(1) + new + x.group(5), text, count=1), encoding='utf-8')
+    manifest.set_version(ext, new)
+    manifest.build(False)  # the .trex follows extension.json
     changelog_add(ext, new, args[2:], True)
     print('%s → %s (CHANGELOG.md updated). Now run: python3 release.py' % (ext.name, new))
 
@@ -179,7 +201,8 @@ def main():
     if args and args[0] == 'note':
         return cmd_note(args[1:])
     check_only = '--check' in args
-    ok = check_js()
+    ok = build_manifests(check_only)
+    ok = check_js() and ok
     ok = check_trex() and ok
     ok = stamp(check_only) and ok
     ok = sync_trex(check_only) and ok

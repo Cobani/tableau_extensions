@@ -366,3 +366,10 @@ input[type="range"] { flex: 1; accent-color: var(--accent); }
 .tok-insert { width: auto; max-width: 100%; height: 24px; font-size: 12px; }
 .tok-preview { grid-column: auto; margin: 0; overflow-wrap: anywhere; }
 .tok-preview.is-warn { color: #B4431E; }
+
+/* Calculated KPI formula box (ExtFormula.editor, shared/formula.js: kpi-card, kpi-card-multi) */
+.formula-editor { margin: 4px 0 8px; }
+.formula-editor textarea { height: 64px; }
+.formula-editor .btn { height: 24px; min-width: 0; padding: 0 8px; font-size: 12px; }
+.formula-editor .help { margin: 0; }
+.formula-editor .is-warn { color: #B4431E; }

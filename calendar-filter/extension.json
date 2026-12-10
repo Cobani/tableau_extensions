@@ -1,0 +1,36 @@
+{
+  "file": "calendar-filter.trex",
+  "id": "com.ilyascoban.vizext.calendarfilter",
+  "version": "1.1.0",
+  "name": "Calendar Filter",
+  "description": "Calendar Filter: a text box that shows the dates chosen and opens a calendar window to set the date filter on the Filters shelf by year, month, week or day, with ranges, several values, quick ranges and null dates. Start date and End date set which dates the calendar offers.",
+  "author": {
+    "name": "ilyas coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "ilyas coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/calendar-filter/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "start",
+      "name": "Start date",
+      "dataTypes": [
+        "temporal"
+      ],
+      "maxCount": 1,
+      "tooltip": "The first date the calendar offers, e.g. {MIN([Order Date])}. Use a FIXED calculation so the date filter doesn't change it."
+    },
+    {
+      "id": "end",
+      "name": "End date",
+      "dataTypes": [
+        "temporal"
+      ],
+      "maxCount": 1,
+      "tooltip": "The last date the calendar offers, e.g. {MAX([Order Date])}. Use a FIXED calculation so the date filter doesn't change it."
+    }
+  ]
+}

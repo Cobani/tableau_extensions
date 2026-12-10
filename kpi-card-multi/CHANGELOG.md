@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.5.0 — 2026-12-10
+- Calculated KPIs tab: add cards that show a formula of the Measures and Tooltip-tile measures, e.g. [Gross Margin] / [Total Orders]. Month to date and last month add each field up first and divide once, like SUM(a) / SUM(b) in Tableau. None by default, so existing rows of cards look the same.
+
 ## 1.4.0 — 2026-12-10
 - When new data takes a moment to arrive (for example Tableau Server applying a filter), the chart fades and a small "Updating…" pill shows in the top-right corner until the new data is drawn. Quick refreshes and the first load look as before.
 

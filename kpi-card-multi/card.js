@@ -164,6 +164,7 @@
     }
     var payload = JSON.stringify({
       cards: cards.map(function (c) { return { key: c.key, label: c.label }; }),
+      measures: cards.filter(function (c) { return !c.calc; }).map(function (c) { return c.label; }), // Calculated KPIs tab
       details: detailKeys(lastFields ? lastFields.details : []) // the dialog can't read the Marks card itself
     });
     return ExtText.ready(worksheet).then(function () { return tableau.extensions.ui.displayDialogAsync(url, ExtText.addInfo(payload), options); }).catch(function (err) {
@@ -311,15 +312,88 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Calculated KPIs (Format → Calculated KPIs, shared/formula.js): extra cards after the
+  // measure cards, each a formula of the Measures tile and Tooltip tile measures.
+  // ---------------------------------------------------------------------------
+
+  /** One card per calculated KPI with a formula. Key "calc: <name>" keeps the card's own settings. */
+  function calcKeys (measureCards) {
+    var taken = {};
+    measureCards.forEach(function (m) { taken[m.key] = true; });
+    return ((store.shared.calc && store.shared.calc.items) || []).filter(function (it) {
+      return it && String(it.formula || '').trim();
+    }).map(function (it, n) {
+      var name = String(it.name || '').trim();
+      var key = 'calc: ' + (name || 'Calculated KPI ' + (n + 1));
+      while (taken[key]) key += ' #';
+      taken[key] = true;
+      return { key: key, label: name || String(it.formula).trim(), field: null, calc: it };
+    });
+  }
+
+  /**
+   * A calculated KPI's data, in the shape extract() returns: one point per date of the measure
+   * cards, value = the formula of that date's fields; `parts` keeps the fields so month to date
+   * and last month add them up first (rollPoints in makeCard). Problems go to dateIssue, which the
+   * card shows instead of a number.
+   */
+  function calcData (item, measureCards, measureData, det) {
+    var f = ExtFormula.compile(item.formula);
+    var names = measureCards.map(function (m) { return m.label; }).concat(det.list.map(function (d) { return d.label; }));
+    var label = String(item.name || '').trim() || String(item.formula).trim();
+    var issue = f.error || ExtFormula.missing(f, names);
+    var empty = { label: label, points: [], hasDate: false, dateIssue: '' };
+    if (issue) { empty.dateIssue = esc('Calculated KPI: ' + issue + '. Fix it in Format → Calculated KPIs.'); return empty; }
+    var byLabel = new Map();
+    measureData.forEach(function (d, mi) {
+      var k = ExtFormula.norm(measureCards[mi].label);
+      d.points.forEach(function (p) {
+        var hit = byLabel.get(p.label);
+        if (!hit) { hit = { p: p, parts: {} }; byLabel.set(p.label, hit); }
+        hit.parts[k] = (hit.parts[k] || 0) + p.v;
+      });
+    });
+    var pts = [];
+    byLabel.forEach(function (hit, lab) {
+      var row = det.byLabel.get(lab);
+      det.list.forEach(function (d, i) {
+        var k = ExtFormula.norm(d.label);
+        if (k in hit.parts) return; // a Measures-tile field of the same name wins
+        hit.parts[k] = row && isFinite(row.v[i]) ? row.v[i] : null;
+      });
+      var v = f.run(function (n) { var x = hit.parts[ExtFormula.norm(n)]; return x == null ? null : x; }, { days: 1 });
+      if (v === null) return;
+      pts.push(Object.assign({}, hit.p, { v: v, fv: null, parts: hit.parts }));
+    });
+    pts.sort(compareKeys);
+    var first = measureData[0] || {};
+    if (!pts.length) {
+      empty.dateIssue = esc('Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.');
+      return empty;
+    }
+    var calendar = !!first.calendar && pts.every(function (p) { return p.day; });
+    return {
+      label: label,
+      points: pts,
+      hasDate: !!first.hasDate,
+      dateFields: first.dateFields,
+      dateIssue: pts.length < 2 ? (first.dateIssue || '') : '',
+      calendar: calendar,
+      grain: calendar ? first.grain : 0,
+      formula: f
+    };
+  }
+
   /** Makes the card DOM match the measures (reusing cards by key, in tile order). */
   function syncCards (list) {
     var byKey = {};
     cards.forEach(function (c) { byKey[c.key] = c; });
     var next = list.map(function (d) {
       var c = byKey[d.key];
-      if (c) { delete byKey[d.key]; c.field = d.field; c.label = d.label; return c; }
+      if (c) { delete byKey[d.key]; c.field = d.field; c.label = d.label; c.calc = d.calc || null; return c; }
       var root = ui.template.content.firstElementChild.cloneNode(true);
-      return { key: d.key, label: d.label, field: d.field, root: root, inst: makeCard(root, ui.tooltip) };
+      return { key: d.key, label: d.label, field: d.field, calc: d.calc || null, root: root, inst: makeCard(root, ui.tooltip) };
     });
     Object.keys(byKey).forEach(function (k) { byKey[k].root.remove(); });
     next.forEach(function (c) { ui.row.appendChild(c.root); }); // appendChild moves existing nodes into order
@@ -329,15 +403,23 @@
   /** Draws every card from the last data and the current settings. */
   function renderAll () {
     if (!store || !lastTable || !lastFields) return;
-    syncCards(cardKeys(lastFields.value));
+    var measureCards = cardKeys(lastFields.value);
+    syncCards(measureCards.concat(calcKeys(measureCards)));
     ui.hint.hidden = true;
     ui.row.hidden = false;
     arrange(); // sizes first, so each card draws its chart at its final size
     var res = resolveColumns(lastTable, lastFields);
     var det = detailData(lastTable, res, lastFields.details || []); // Details tile → every card's tooltip
+    var measureData = [];
     cards.forEach(function (c, i) {
-      var data = extract(lastTable, { value: [c.field], date: lastFields.date },
-        { value: [res.value[i]], date: res.date, mn: res.mn, mv: res.mv, mnLabels: [res.mnLabels[i]] });
+      var data;
+      if (c.calc) {
+        data = calcData(c.calc, measureCards, measureData, det);
+      } else {
+        data = extract(lastTable, { value: [c.field], date: lastFields.date },
+          { value: [res.value[i]], date: res.date, mn: res.mn, mv: res.mv, mnLabels: [res.mnLabels[i]] });
+        measureData.push(data);
+      }
       data.details = det;
       c.inst.update(KpiCardMultiConfig.cardConfig(store, c.key), data);
     });
@@ -990,6 +1072,16 @@
       return (how || cfg.change.mtdAgg) === 'avg' ? sum / vals.length : sum;
     }
 
+    /**
+     * Rolls date points up into one value. A calculated KPI (Format → Big number → Calculated KPI)
+     * adds each field up over the points first and applies the formula once (SUM(a) ÷ SUM(b)), so
+     * a month's ratio is never the average of daily ratios. Plain measures: aggregate().
+     */
+    function rollPoints (list, how) {
+      if (lastData && lastData.formula) return ExtFormula.rollup(lastData.formula, list, how || cfg.change.mtdAgg, { days: list.length });
+      return aggregate(list.map(function (q) { return q.v; }), how);
+    }
+
     function sameMonth (a, b) { return a && b && a.y === b.y && a.m === b.m; }
 
     /** Month-to-date value at point `idx`: day 1 of its month through that date. */
@@ -998,8 +1090,8 @@
       var p = all[idx];
       if (!p.day) return p.v;
       var vals = [];
-      for (var j = idx; j >= 0 && sameMonth(all[j].day, p.day); j--) vals.push(all[j].v);
-      return aggregate(vals, how);
+      for (var j = idx; j >= 0 && sameMonth(all[j].day, p.day); j--) vals.push(all[j]);
+      return rollPoints(vals, how);
     }
 
     /** The same day one month earlier, clamped to that month's last day (31 Mar → 28/29 Feb). */
@@ -1042,12 +1134,12 @@
             var q = all[j];
             if (!q.day || q.day.t < Date.UTC(tgt.y, tgt.m, 1)) break;
             if (sameMonth(q.day, tgt) && q.day.d <= tgt.d) {
-              vals.push(q.v);
+              vals.push(q);
               if (!lastLabel) lastLabel = q.label;
             }
           }
           if (!vals.length) return null;
-          return { cur: cur, base: aggregate(vals), baseLabel: lastLabel + ' MTD' };
+          return { cur: cur, base: rollPoints(vals), baseLabel: lastLabel + ' MTD' };
         }
         for (var k = idx - 1; k >= 0; k--) {
           if (!all[k].day || all[k].day.t < tgt.t) break;

@@ -13,7 +13,7 @@ h.extensions().forEach(function (slug) {
   const t = h.trex(slug);
 
   test(slug + ': has the standard files', function () {
-    ['index.html', 'configure.html', 'configure.js', 'configure.css', 'config.js', 'README.md', 'CHANGELOG.md', 'dev/preview.html', 'dev/mock.js'].forEach(function (f) {
+    ['extension.json', 'index.html', 'configure.html', 'configure.js', 'configure.css', 'config.js', 'README.md', 'CHANGELOG.md', 'dev/preview.html', 'dev/mock.js'].forEach(function (f) {
       assert.ok(h.exists(slug + '/' + f), 'missing ' + slug + '/' + f);
     });
   });
@@ -24,6 +24,13 @@ h.extensions().forEach(function (slug) {
     assert.match(t.text, /<configure-context-menu-item\s*\/>/);
     assert.doesNotMatch(t.text, /localhost|127\.0\.0\.1/);
     assert.match(t.version, /^\d+\.\d+\.\d+$/);
+  });
+
+  test(slug + ': extension.json names this .trex, id and version (tools/manifest.py writes the .trex from it)', function () {
+    const m = JSON.parse(h.read(slug + '/extension.json'));
+    assert.equal(m.file, t.file);
+    assert.equal(m.id, t.id);
+    assert.equal(m.version, t.version, 'edit extension.json, then run python3 release.py');
   });
 
   test(slug + ': CHANGELOG.md starts with the .trex version', function () {

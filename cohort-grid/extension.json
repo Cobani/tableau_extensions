@@ -1,0 +1,64 @@
+{
+  "file": "cohort-grid.trex",
+  "id": "com.ilyascoban.vizext.cohortgrid",
+  "version": "1.2.0",
+  "name": "Cohort Grid",
+  "description": "Cohort grid: a retention triangle. Cohorts down the side, periods since the start across the top, every cell shaded by its value, as a number or as a percentage of the cohort size.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/cohort-grid/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "cohort",
+      "name": "Cohort",
+      "roles": [
+        "discrete-dimension",
+        "continuous-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Required. One dimension: the group each row of the grid stands for, e.g. first-order month or sign-up week. Dates sort as dates."
+    },
+    {
+      "id": "period",
+      "name": "Period",
+      "roles": [
+        "discrete-dimension",
+        "continuous-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Required. One dimension: time since the cohort started. Either a number (0, 1, 2 ...) or a date, which is counted in months, weeks or days from the cohort date."
+    },
+    {
+      "id": "value",
+      "name": "Value",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Required. One measure: what each cell shows and is shaded by, e.g. number of active customers."
+    },
+    {
+      "id": "size",
+      "name": "Cohort size",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "icon": "metric",
+      "tooltip": "Optional. One measure: the size of the cohort (e.g. customers acquired), used for the percentages. Empty = the value in period 0."
+    }
+  ]
+}

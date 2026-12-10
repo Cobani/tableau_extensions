@@ -1,0 +1,40 @@
+{
+  "file": "kpiCardMulti.trex",
+  "id": "com.ilyascoban.vizext.kpicardmulti",
+  "version": "1.5.0",
+  "name": "KPI Card Multi",
+  "description": "Several KPI cards in one zone: one card per measure on the Measures tile (latest value by date, % / pp change, trend line). One extension load for the whole row.",
+  "author": {
+    "name": "ilyas coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "ilyas coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/kpi-card-multi/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "value",
+      "name": "Measures",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "icon": "metric",
+      "tooltip": "One card per measure, in the order on this tile (up to 12). Big number = latest value by Date; change = latest vs previous date."
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "Shared by all cards. Any date level: year, quarter, month, week, day or exact date. Add several (e.g. YEAR + MONTH) to combine."
+    }
+  ]
+}
