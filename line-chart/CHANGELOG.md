@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `line-chart.trex`.
 
+## 1.4.1 — 2026-12-10
+- Tableau Desktop: no more self-reloads when Tableau is slow to answer (a reload there disconnects the extension for good); it waits instead, and if it still can't start, the message says to reopen the workbook instead of offering a Click to reload that couldn't work.
+
 ## 1.4.0 — 2026-11-17
 - Format → Axes → Horizontal axis: new Date format option (Jan 2026, Q1 2026, 05/01/2026 …) for dates on the axis and in the tooltip. Default keeps Tableau's own labels.
 

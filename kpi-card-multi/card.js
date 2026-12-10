@@ -130,9 +130,12 @@
 
   /** A click reloads the extension. */
   function showRetry (why) {
-    showHint((why || 'Could not connect to Tableau.') + '<br><u>Click to reload.</u>');
-    ui.hint.style.cursor = 'pointer';
-    ui.hint.onclick = function () { if (window.KpiBoot) KpiBoot.reload(); else location.reload(); };
+    // In Tableau Desktop a reload can't reconnect (ExtBoot.canReload), so there the message says what to do instead.
+    var boot = window.KpiBoot;
+    var reload = !boot || boot.canReload();
+    showHint(boot ? boot.retryHint(why, 'Click to reload.') : (why || 'Could not connect to Tableau.') + '<br><u>Click to reload.</u>');
+    ui.hint.style.cursor = reload ? 'pointer' : '';
+    ui.hint.onclick = reload ? function () { if (boot) boot.reload(); else location.reload(); } : null;
   }
 
   function hideTooltip () {

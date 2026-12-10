@@ -107,9 +107,12 @@
 
   /** A click reloads the control. */
   function showRetry (why) {
-    showEmpty((why || 'Could not connect to Tableau.') + '<br><u>Click to reload this control.</u>');
-    el.hint.style.cursor = 'pointer';
-    el.hint.onclick = function () { if (window.ExtBoot) ExtBoot.reload(); else location.reload(); };
+    // In Tableau Desktop a reload can't reconnect (ExtBoot.canReload), so there the message says what to do instead.
+    var boot = window.ExtBoot;
+    var reload = !boot || boot.canReload();
+    showEmpty(boot ? boot.retryHint(why, 'Click to reload this control.') : (why || 'Could not connect to Tableau.') + '<br><u>Click to reload this control.</u>');
+    el.hint.style.cursor = reload ? 'pointer' : '';
+    el.hint.onclick = reload ? function () { if (boot) boot.reload(); else location.reload(); } : null;
   }
 
   /** Opens the Format dialog ("Format Extension" on the Marks card). */

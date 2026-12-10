@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cohort Grid</title>
     <!-- Start-up, reload recovery and error reporting (shared/boot.js). -->
-    <script src="../shared/boot.js?v=274c7f0929" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=7dd375445d" data-name="Cohort Grid" data-ext-version="1.1.1"></script>
+    <script src="../shared/boot.js?v=9d7de3cb6c" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=7dd375445d" data-name="Cohort Grid" data-ext-version="1.1.2"></script>
     <!-- Start downloading the shared Tableau API library early; the same URL is cached for every extension. -->
     <link rel="preload" as="script" href="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" />
     <link rel="stylesheet" href="../shared/fonts/fonts.css?v=ab949029bd" />
@@ -17,7 +17,7 @@
     <script src="./icons.js?v=899a3f9c7f"></script>
     <script src="./config.js?v=2dc68d0f70"></script>
     <script src="./export.js?v=583a4fe548"></script>
-    <script src="./chart.js?v=83516a42bb"></script>
+    <script src="./chart.js?v=f020f00ffe"></script>
   </head>
 
   <body>
@@ -55,7 +55,7 @@
         // boot.js itself did not arrive: reload this frame, up to 3 times.
         (function () {
           var n = +((/extRetry=(\d+)/.exec(location.hash) || [0, 0])[1]);
-          if (n < 3) { location.hash = 'extRetry=' + (n + 1); location.reload(); }
+          if (n < 3 && !window.__tableauDesktopDispatcher) { location.hash = 'extRetry=' + (n + 1); location.reload(); }
           else document.getElementById('hint').textContent = 'Could not load the Cohort Grid files. Refresh the page to try again.';
         })();
       }

@@ -15,6 +15,9 @@
  *   - Recovery: when a file doesn't arrive, Tableau rejects the handshake, or
  *     the handshake isn't answered in time (the extension calls retry()), the
  *     frame is reloaded, at most 3 times. The count rides in the URL hash.
+ *     Not in Tableau Desktop: a reload there loses Tableau's bridge for good,
+ *     so a slow handshake is waited for and the message (retryHint) says to
+ *     reopen the workbook instead of offering "Click to reload".
  *   - Errors: uncaught errors, rejected promises, everything logged with
  *     console.error and anything passed to report() are kept and shown behind a small warning mark in the corner
  *     with copyable details (extension, version, API version, time, error),
@@ -36,15 +39,70 @@
   const base = location.pathname + location.search;
   let pending = 0;
 
-  function go (k) {
-    try { history.replaceState(null, '', base + (k ? '#extRetry=' + k : '')); } catch (e) { /* ignore */ }
-    location.reload();
+  // ---- where the extension runs ----------------------------------------------
+  // Tableau Desktop shows each extension in a browser page of its own and puts a bridge into it
+  // (window.__tableauDesktopDispatcher) when it creates the page; the API library reaches Tableau
+  // only through it. A page reloaded from inside (location.reload) does not get the bridge back, so
+  // in Desktop a reload never reconnects: it disconnects the extension until the workbook is opened
+  // again. Desktop also answers extensions only when it is free (after slow filter queries, say),
+  // so there a slow handshake is waited for. Tableau Server and Cloud show the extension in an
+  // iframe and answer a reloaded page normally: reloads stay the recovery there.
+  const DESKTOP_KEY = 'extDesktopPage';
+  const DESKTOP_NOTE_AFTER = 30000;
+  function desktop () {
+    if (!window.__tableauDesktopDispatcher) return false;
+    try { window.sessionStorage.setItem(DESKTOP_KEY, '1'); } catch (e) { /* storage not available */ }
+    return true;
+  }
+  /** A page that has lost the Desktop bridge (reloaded in Desktop), or one opened outside Tableau. */
+  function detached () {
+    if (desktop()) return false;
+    let was = false;
+    try { was = window.sessionStorage.getItem(DESKTOP_KEY) === '1'; } catch (e) { /* storage not available */ }
+    return was || window.top === window;
+  }
+  /** Whether a reload can help: only in Tableau Server / Cloud (and the dev preview). */
+  function canReload () { return !desktop() && !detached(); }
+
+  /** The message under a failed start, as HTML. `label` is the extension's own "Click to reload." text. */
+  function retryHint (why, label) {
+    const head = why || 'Could not connect to Tableau.';
+    if (canReload()) return head + '<br><u>' + (label || 'Click to reload.') + '</u>';
+    return head + '<br>Tableau Desktop can\u2019t reconnect an extension from inside it. Close and reopen the workbook to load it again.';
   }
 
-  /** Schedules a reload; false when the reloads are used up (the caller then shows a message). */
+  function go (k) {
+    if (!canReload()) return false;
+    try { history.replaceState(null, '', base + (k ? '#extRetry=' + k : '')); } catch (e) { /* ignore */ }
+    location.reload();
+    return true;
+  }
+
+  let waiting = 0;
+  /** Desktop: say that we are still waiting, under the extension's "Loading…" text. */
+  function noteWaiting () {
+    if (waiting) return;
+    waiting = setTimeout(function () {
+      const hint = document.getElementById('hint');
+      if (!hint || !String(hint.textContent || '').trim()) return; // the extension is showing something else
+      hint.innerHTML = 'Waiting for Tableau Desktop\u2026<br>It answers extensions once it has finished its other work (slow filter queries, for example).';
+    }, DESKTOP_NOTE_AFTER);
+  }
+
+  /**
+   * Called when the start failed. Schedules a reload and returns true (Server / Cloud), keeps waiting
+   * and returns true (Desktop, handshake only slow: a reload would disconnect the extension), or
+   * returns false: the caller then shows its message (retryHint).
+   */
   function retry (why) {
-    if (pending) return true;
-    if (attempt >= MAX_RELOADS) return false;
+    if (pending || waiting) return true;
+    if (desktop()) {
+      if (!/^no handshake/.test(String(why))) return false;
+      console.warn(NAME + ': ' + why + '; Tableau Desktop is busy, still waiting (a reload would disconnect the extension)');
+      noteWaiting();
+      return true;
+    }
+    if (!canReload() || attempt >= MAX_RELOADS) return false;
     console.warn(NAME + ': ' + why + ', reloading (attempt ' + (attempt + 1) + ' of ' + MAX_RELOADS + ')');
     pending = setTimeout(function () { go(attempt + 1); }, 200 + Math.random() * 1300);
     return true;
@@ -54,6 +112,8 @@
   function ok () {
     clearTimeout(pending);
     pending = 0;
+    clearTimeout(waiting);
+    waiting = 0;
     if (attempt) { try { history.replaceState(null, '', base); } catch (e) { /* ignore */ } }
   }
 
@@ -133,7 +193,7 @@
         copy.textContent = 'Copied';
         setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
       });
-      mk('Reload', function () { go(0); });
+      if (canReload()) mk('Reload', function () { go(0); }); // in Tableau Desktop a reload disconnects the extension
       mk('Close', function () { panel.hidden = true; });
       panel.appendChild(title);
       panel.appendChild(ta);
@@ -225,7 +285,7 @@
       if (o.dialog || !retry((err && err.message) || 'a file did not load')) {
         report(err, 'loading');
         const hint = document.getElementById(o.hint || 'hint');
-        if (hint) hint.textContent = 'Could not load the ' + NAME + ' files. Refresh the page to try again.';
+        if (hint) hint.textContent = 'Could not load the ' + NAME + ' files. ' + (canReload() ? 'Refresh the page' : 'Close and reopen the workbook') + ' to try again.';
       }
     });
   }
@@ -235,7 +295,10 @@
     version: VERSION,
     attempt: attempt,
     retry: retry,
-    reload: function () { go(0); },
+    reload: function () { return go(0); },
+    canReload: canReload,
+    desktop: desktop,
+    retryHint: retryHint,
     ok: ok,
     report: report,
     errors: errors,

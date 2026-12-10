@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.0.5 — 2026-12-10
+- Tableau Desktop: no more self-reloads when Tableau is slow to answer (a reload there disconnects the extension for good); it waits instead, and if it still can't start, the message says to reopen the workbook instead of offering a Click to reload that couldn't work.
+
 ## 1.0.4 — 2026-11-30
 - Removed the 1.0.2 parameter-mode special case: the empty-sheet fix in 1.0.3 covers it.
 - Exact Date filters: when Tableau ticks none of the dates sent (filter left on 'Select from list' with nothing selected), the dates are re-sent in another form until one is taken.

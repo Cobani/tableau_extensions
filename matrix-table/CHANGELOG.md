@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `matrix-table.trex`.
 
+## 1.3.1 — 2026-12-10
+- Tableau Desktop: no more self-reloads when Tableau is slow to answer (a reload there disconnects the extension for good); it waits instead, and if it still can't start, the message says to reopen the workbook instead of offering a Click to reload that couldn't work.
+
 ## 1.3.0 — 2026-12-02
 - Fold groups: choose the fold icon (arrows, chevrons, +/−, boxed or circled +/−), its size and colour.
 

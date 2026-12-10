@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Narrative Card</title>
     <!-- Start-up, reload recovery and error reporting (shared/boot.js). -->
-    <script src="../shared/boot.js?v=274c7f0929" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=c53383ba94" data-name="Narrative Card" data-ext-version="1.1.1"></script>
+    <script src="../shared/boot.js?v=9d7de3cb6c" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=c53383ba94" data-name="Narrative Card" data-ext-version="1.1.2"></script>
     <!-- Start the biggest download (the API library, loaded at the end of body) right away. -->
     <link rel="preload" as="script" href="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" />
     <link rel="stylesheet" href="../shared/fonts/fonts.css?v=ab949029bd" />
@@ -16,7 +16,7 @@
     <script src="../shared/snapshot.js?v=b026331aa7"></script>
     <script src="./icons.js?v=6a0dce9bfa"></script>
     <script src="./config.js?v=ba2d9c81f8"></script>
-    <script src="./chart.js?v=c35dda8318"></script>
+    <script src="./chart.js?v=b90cdb62f4"></script>
   </head>
 
   <body>
@@ -44,7 +44,7 @@
         // boot.js itself did not arrive: reload this frame, up to 3 times.
         (function () {
           var n = +((/extRetry=(\d+)/.exec(location.hash) || [0, 0])[1]);
-          if (n < 3) { location.hash = 'extRetry=' + (n + 1); location.reload(); }
+          if (n < 3 && !window.__tableauDesktopDispatcher) { location.hash = 'extRetry=' + (n + 1); location.reload(); }
           else document.getElementById('hint').textContent = 'Could not load the Narrative Card files. Refresh the page to try again.';
         })();
       }
