@@ -12,7 +12,7 @@
  *   Settings        isMap, merge
  *   Numbers         SCALES, pickScale, fixed, formatScaled, toNumber
  *   Columns         isMN, isNumericCol, norm, nameParts, cleanName, findColumn
- *   Tableau data    readSummary (row limit), rowNotice
+ *   Tableau data    readSummary (row limit, "Updating…" on slow refreshes), rowNotice, setUpdating
  *   Tableau marks   select, clearSelection, hoverTooltip
  */
 (function (root) {
@@ -233,6 +233,92 @@
     return Math.floor(n);
   }
 
+  // ---------------------------------------------------------------------------
+  // "Updating…": a refresh that takes a moment (Tableau Server applying a filter)
+  // fades the drawn chart and shows a small pill in the top-right corner, so the
+  // chart does not look frozen or wrong. Never on the first load (boot.js shows
+  // "Loading…" then) and never for quick answers (under UPDATING_DELAY ms), so
+  // Tableau Desktop and fast servers look exactly as before.
+  // ---------------------------------------------------------------------------
+  const UPDATING_DELAY = 450;
+  const updating = { reads: 0, drawn: false, timer: 0 };
+
+  function hasDom () { return typeof document !== 'undefined' && !!document.body; }
+
+  /** Shows or hides the pill and the fade. Safe to call any time, outside a browser too. */
+  function setUpdating (on) {
+    if (!hasDom()) return;
+    let pill = document.getElementById('ext-updating');
+    if (on && !pill) {
+      if (!document.getElementById('ext-updating-style')) {
+        const st = document.createElement('style');
+        st.id = 'ext-updating-style';
+        st.textContent =
+          'body.ext-is-updating>*:not(#ext-updating):not(#ext-row-notice):not(#ext-error-badge):not(#ext-error-panel):not(script):not(style)' +
+          '{opacity:.5;transition:opacity .2s}' +
+          '#ext-updating{position:fixed;top:6px;right:8px;z-index:9990;display:none;align-items:center;gap:6px;padding:3px 9px;' +
+          'border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(11,11,11,.12);box-shadow:0 2px 8px rgba(0,0,0,.08);' +
+          'font:500 11px/1.4 ' + FONT_STACK_FALLBACK + ';color:#52514e;pointer-events:none;white-space:nowrap}' +
+          'body.ext-is-updating #ext-updating{display:inline-flex}' +
+          '#ext-updating i{width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid #d9d8d2;border-top-color:#2a78d6;' +
+          'animation:ext-updating-spin .8s linear infinite}' +
+          '@keyframes ext-updating-spin{to{transform:rotate(360deg)}}';
+        (document.head || document.body).appendChild(st);
+      }
+      pill = document.createElement('div');
+      pill.id = 'ext-updating';
+      pill.setAttribute('role', 'status');
+      pill.innerHTML = '<i></i>Updating…';
+      document.body.appendChild(pill);
+    }
+    document.body.classList.toggle('ext-is-updating', !!on);
+  }
+
+  function readStarted () {
+    updating.reads++;
+    if (updating.reads === 1 && updating.drawn && hasDom()) {
+      clearTimeout(updating.timer);
+      updating.timer = setTimeout(function () { if (updating.reads > 0) setUpdating(true); }, UPDATING_DELAY);
+    }
+  }
+
+  function readEnded (ok) {
+    updating.reads = Math.max(0, updating.reads - 1);
+    if (ok) updating.drawn = true;
+    if (!updating.reads) {
+      clearTimeout(updating.timer);
+      setUpdating(false);
+    }
+  }
+
+  /** Dev preview only: `?slow` (1500 ms) or `?slow=3000` delays every data read, to see "Updating…". */
+  function devDelay () {
+    try {
+      const m = typeof location !== 'undefined' && /[?&]slow(?:=(\d+))?(?:&|$)/.exec(location.search);
+      if (!m) return null;
+      const ms = m[1] ? Number(m[1]) : 1500;
+      return new Promise(function (r) { setTimeout(r, ms); });
+    } catch (e) { return null; }
+  }
+
+  /**
+   * Summary data with the row limit (see readSummaryNow). While a refresh after
+   * the first load takes longer than UPDATING_DELAY, the chart shows "Updating…".
+   */
+  async function readSummary (worksheet, opts) {
+    readStarted();
+    let ok = false;
+    try {
+      const wait = devDelay();
+      if (wait) await wait;
+      const t = await readSummaryNow(worksheet, opts);
+      ok = true;
+      return t;
+    } finally {
+      readEnded(ok);
+    }
+  }
+
   /**
    * Reads the worksheet's summary data, at most `opts.limit` rows (0 = all).
    * Returns { columns, data, truncated, limit }. `truncated` is true when the
@@ -243,7 +329,7 @@
    * a time for the whole dashboard, so fewer calls load faster); above that
    * the paged reader is used and always released.
    */
-  async function readSummary (worksheet, opts) {
+  async function readSummaryNow (worksheet, opts) {
     const o = opts || {};
     const limit = rowLimit(o.limit);
     const base = { ignoreSelection: true };
@@ -359,7 +445,7 @@
     isMap: isMap, merge: merge,
     SCALES: SCALES, pickScale: pickScale, fixed: fixed, formatScaled: formatScaled, toNumber: toNumber,
     isMN: isMN, isNumericCol: isNumericCol, norm: norm, nameParts: nameParts, DATE_PARTS: DATE_PARTS, cleanName: cleanName, findColumn: findColumn,
-    DEFAULT_MAX_ROWS: DEFAULT_MAX_ROWS, rowLimit: rowLimit, readSummary: readSummary, rowNotice: rowNotice,
+    DEFAULT_MAX_ROWS: DEFAULT_MAX_ROWS, rowLimit: rowLimit, readSummary: readSummary, rowNotice: rowNotice, setUpdating: setUpdating,
     select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip
   };
 

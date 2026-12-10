@@ -223,6 +223,41 @@ test('readSummary: a sheet with no rows (no pages) → empty table, reader relea
   }
 });
 
+test('readSummary: outside a browser the "Updating…" logic is a no-op and errors still propagate', async function () {
+  core.setUpdating(true); core.setUpdating(false); // no document: must not throw
+  const bad = { getSummaryDataAsync: function () { return Promise.reject(new Error('boom')); } };
+  await assert.rejects(core.readSummary(bad, { limit: 10 }), /boom/);
+  const t = await core.readSummary(fakeWorksheet(5), { limit: 10 }); // the failed read did not leave a read "in flight"
+  assert.equal(t.data.length, 5);
+});
+
+test('readSummary: "Updating…" shows only for a slow refresh after the first load', async function () {
+  // A tiny fake DOM: enough for setUpdating (classList on body, getElementById, createElement).
+  const els = {};
+  const cls = new Set();
+  const body = { classList: { toggle: function (c, on) { if (on) cls.add(c); else cls.delete(c); } }, appendChild: function (e) { if (e.id) els[e.id] = e; } };
+  const doc = { body: body, head: body, getElementById: function (id) { return els[id] || null; }, createElement: function () { return { setAttribute: function () {} }; } };
+  const saved = globalThis.document;
+  globalThis.document = doc;
+  try {
+    const fresh = require('../shared/core.js'); // same module instance; state is shared, so do the first load here
+    const slowWs = function (ms) { return { getSummaryDataAsync: function () { return new Promise(function (r) { setTimeout(function () { r({ columns: [], data: [] }); }, ms); }); } }; };
+    let seen = false;
+    const watch = setInterval(function () { if (cls.has('ext-is-updating')) seen = true; }, 20);
+    await fresh.readSummary(fakeWorksheet(3), { limit: 10 });   // first load (or an earlier test): no pill
+    seen = false;
+    await fresh.readSummary(slowWs(50), { limit: 10 });        // quick refresh: no pill
+    assert.equal(seen, false);
+    await fresh.readSummary(slowWs(700), { limit: 10 });       // slow refresh: pill shown, then hidden
+    clearInterval(watch);
+    assert.equal(seen, true);
+    assert.equal(cls.has('ext-is-updating'), false);
+    assert.ok(els['ext-updating']);
+  } finally {
+    globalThis.document = saved;
+  }
+});
+
 test('readSummary: large limits page through the reader and stop early', async function () {
   const ws = fakeWorksheet(45000);
   const t = await core.readSummary(ws, { limit: 15000 });

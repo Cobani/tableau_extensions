@@ -57,6 +57,8 @@ elegance.
 ```
 shared/        core.js    ExtCore   escaping, colours, settings merge, number format, column matching,
                                     summary data with row limit, selection, Tableau tooltip   (tests/core.test.js)
+                                    + "Updating…" pill and fade when a refresh after the first load takes >450 ms
+                                      (inside readSummary, so every extension gets it; dev preview: ?mock&slow=1500)
                boot.js    ExtBoot   loads the API library + dev mock, reload recovery, error mark with details
                                     (never reload in Tableau Desktop: it loses the bridge; see canReload/retryHint, tests/boot.test.js)
                dialog.js  ExtDialog Format dialog control builders (+ dialog.css base styles) (tests/dialog.test.js)
@@ -120,6 +122,8 @@ over SVG links).
 - Tuple ids (for `hoverTupleAsync`) are the 1-based row position in the summary data as sent.
 - After any `.trex` change the extension must be removed and re-added in the workbook.
 - The dialog cannot read the worksheet: the chart sends what it needs in the dialog payload.
+- Every data read goes through `ExtCore.readSummary`, which also shows "Updating…" on slow refreshes;
+  read data any other way and the extension loses that.
 - Rows are capped by `data.maxRows` (default 1,000; 0 = all) via `ExtCore.readSummary`; a truncated
   read shows the corner note through `ExtCore.rowNotice`.
   Exception: **calendar-filter** has no row limit (decided Nov 2026).
