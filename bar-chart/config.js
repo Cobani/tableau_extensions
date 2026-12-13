@@ -403,6 +403,7 @@
       titleWeight: 600,
       titleColor: '#17202B',
       titleAlign: 'left',
+      titleGap: 4, // px between a panel's title and its chart
       gap: 14,
       minWidth: 0, // grid, automatic columns: 0 = from the chart's shape (the original rule); e.g. 220 = as many columns as fit panels at least that wide
       edgeAxes: false, // shared value axis: value labels only on the outer panels (first column / last row), dimension labels only on the last row

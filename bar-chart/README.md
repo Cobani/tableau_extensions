@@ -128,7 +128,7 @@ each with its own title. Options: arrange (grid, one under another, side by side
 *Minimum panel width* (with automatic columns: as many columns as fit panels at least that wide, e.g. 220 px; 0 = the
 older rule based on the chart's shape), space between panels, *Same value axis in every panel*, *Axis labels on the
 outer panels only* (value labels on the first column, dimension labels on the last row, when the axis is shared),
-panel title size, weight, colour and alignment, and *Show at most (panels)*, which keeps the first N panels and adds
+panel title size, weight, colour and alignment, *Space below title* (px between a title and its panel, default 4), and *Show at most (panels)*, which keeps the first N panels and adds
 the note “Showing N of M panels” (0 = all). Every new option defaults to the previous behaviour.
 
 ## Format dialog

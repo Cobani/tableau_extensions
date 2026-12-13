@@ -297,6 +297,7 @@
         var t = document.createElement('div'); t.className = 'pane-title'; t.textContent = p.m;
         t.style.fontSize = PN.titleSize + 'px'; t.style.fontWeight = String(PN.titleWeight); t.style.color = PN.titleColor;
         t.style.fontFamily = Bc.fontStack(S.cfg.numbers.font); t.style.textAlign = PN.titleAlign;
+        var tg = Number(PN.titleGap); t.style.paddingBottom = (isFinite(tg) && tg >= 0 ? tg : 4) + 'px';
         d.appendChild(t);
       }
       var box = document.createElement('div'); box.className = 'pane-plot';

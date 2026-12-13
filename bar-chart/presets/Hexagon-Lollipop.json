@@ -285,6 +285,7 @@
       "titleWeight": 600,
       "titleColor": "#17202B",
       "titleAlign": "left",
+      "titleGap": 4,
       "gap": 14,
       "minWidth": 0,
       "edgeAxes": false,

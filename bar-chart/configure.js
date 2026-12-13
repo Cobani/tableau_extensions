@@ -2564,6 +2564,7 @@
         gp.appendChild(numberRow('Title size (px)', 'panels.titleSize', 6, 36, 1));
         gp.appendChild(selectRow('Title weight', 'panels.titleWeight', WEIGHTS));
         gp.appendChild(colorRow('Title color', 'panels.titleColor'));
+        gp.appendChild(numberRow('Space below title (px)', 'panels.titleGap', 0, 60, 1));
       }
     }
 
