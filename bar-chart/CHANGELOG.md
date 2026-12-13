@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.7.1 — 2026-12-13
+- Fix: Value Text → Stacked bars → "Total at the end of each stack" now works for the left-right / up-down (diverging) layout: each side gets its own total at its outer end, shown as a positive number like the axis and the segment labels. The end segment's label moves inside the bar to make room, as in stacked layouts.
+
 ## 1.7.0 — 2026-12-10
 - When new data takes a moment to arrive (for example Tableau Server applying a filter), the chart fades and a small "Updating…" pill shows in the top-right corner until the new data is drawn. Quick refreshes and the first load look as before.
 

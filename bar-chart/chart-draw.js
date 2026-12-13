@@ -173,7 +173,7 @@
     var lblPad = B.badgePad(LB.badge, LB.size);
     var sampleTexts = [];
     nodes.forEach(function (n) { n.bars.forEach(function (b) { sampleTexts.push(B.labelText(v, b)); }); });
-    if (stacked && LB.totals) nodes.forEach(function (n) { sampleTexts.push(B.totalText(v, n)); });
+    if (stacked && LB.totals) nodes.forEach(function (n) { sampleTexts.push(lay === 'diverging' ? Bc.formatNumber(Math.max(n.stackPos, -n.stackNeg), B.fmtOf(LB.totalFmt)) : B.totalText(v, n)); });
     var lblW = LB.show ? Math.max(0, Math.max.apply(null, sampleTexts.map(function (t) { return B.textWidth(t, LB.size, LB.weight, family); }).concat([0])) + lblPad.x * 2) : 0;
     var lblH = LB.show ? LB.size * 1.25 + lblPad.y * 2 : 0;
     if (LB.badge === 'circle' || LB.badge === 'ring' || LB.badge === 'hexagon' || LB.badge === 'diamond') { lblW = lblH = Math.max(lblW, lblH) * (LB.badge === 'diamond' ? 1.25 : 1); }
@@ -519,7 +519,7 @@
         // value label
         if (LB.show && B.wantLabel(v, n, b) && !(stacked && !LB.segments) && !(style === 'lollipop' && B.S.cfg.lollipop.valueInHead)) {
           var place = LB.position;
-          if (stacked && (place === 'outsideEnd' || place === 'column') && (!isLast || (LB.totals && lay !== 'diverging') || lay === 'stacked100')) place = 'center'; // diverging draws no totals, so its end bars keep the outside label
+          if (stacked && (place === 'outsideEnd' || place === 'column') && (!isLast || LB.totals || lay === 'stacked100')) place = 'center'; // the stack total takes the outside end
           if (stacked && place === 'column') place = 'center';
           labels.push(B.barLabel(v, b, F, place, item, family, stacked && !isLast));
         }
@@ -532,13 +532,14 @@
       });
 
       // stacked totals
-      if (stacked && LB.show && LB.totals && lay !== 'diverging') {
+      // (diverging: one total at the outer end of each side, shown unsigned like its axis and segments)
+      if (stacked && LB.show && LB.totals) {
         ['pos', 'neg'].forEach(function (side) {
           var tot = side === 'pos' ? n.stackPos : n.stackNeg;
-          if (!tot || (side === 'neg' && !n.stackNeg)) return;
+          if (!tot) return;
           var cs = cStart[i] + (slot - barW) / 2;
           var F2 = frame(cs, cs + barW, vbase(tot), vpxc(tot), (vHi > vLo ? 1 : -1) * (tot < 0 ? -1 : 1));
-          var txt = lay === 'stacked100' ? B.totalText(v, n) : Bc.formatNumber(side === 'pos' ? B.sumSide(n, 1) : B.sumSide(n, -1), B.fmtOf(LB.totalFmt));
+          var txt = lay === 'stacked100' ? B.totalText(v, n) : lay === 'diverging' ? Bc.formatNumber(Math.abs(tot), B.fmtOf(LB.totalFmt)) : Bc.formatNumber(side === 'pos' ? B.sumSide(n, 1) : B.sumSide(n, -1), B.fmtOf(LB.totalFmt));
           var lbl = B.boxLabel(txt, LB.totalSize, LB.totalWeight, family, 'none');
           lbl.fill = LB.totalColor;
           lbl.prio = 1e15;
