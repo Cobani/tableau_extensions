@@ -443,7 +443,7 @@ A filter, not a chart: a **text box** with the dates chosen; a click opens a **c
 
 **Tableau Server / Cloud:** add `https://cobani.github.io/tableau_extensions/` to the extension safe list. That one entry covers every extension in this repo.
 
-> After a `.trex` file changes (new version), remove and re-add the extension in the workbook.
+> A new version needs no re-add: push, and the workbook loads the new code. Remove and re-add the extension only when the manifest's *content* changes: URL, id, Marks card tiles (encodings), permissions, name or min API version.
 
 ## Repository layout
 

@@ -126,8 +126,10 @@ over SVG links).
 - `selectMarksByValueAsync` wants the column's `fieldName` exactly as in the summary data and the raw
   cell `value` in a list: `[{ fieldName, value: [raw] }]`. Use `ExtCore.select`.
 - Tuple ids (for `hoverTupleAsync`) are the 1-based row position in the summary data as sent.
-- After any `.trex` change the extension must be removed and re-added in the workbook. The `.trex` is
-  written from `extension.json`: change tiles, name, description or version there.
+- A workbook keeps its own copy of the manifest from when the extension was added, and loads the code from
+  the manifest's URL. So a version bump (only `extension-version` changes) needs **no re-add**: the push is
+  enough. Re-add only when the manifest's content changes: URL, id, Marks card tiles (encodings),
+  permissions, name or min API version. The `.trex` is written from `extension.json`: change those there.
 - The dialog cannot read the worksheet: the chart sends what it needs in the dialog payload.
 - Every data read goes through `ExtCore.readSummary`, which also shows "Updating…" on slow refreshes;
   read data any other way and the extension loses that.
@@ -169,7 +171,7 @@ python3 release.py note <slug> "…"                                            
 python3 release.py            # must end with "All checks passed."
 git add -A && git commit -m "<slug>: what changed" && git push origin main
 ```
-Then tell the owner which extensions to remove and re-add (only when a `.trex` changed).
+Then tell the owner which extensions to remove and re-add — only when the manifest's content changed (tiles, URL, id, permissions, name, min API version), never for a version bump alone.
 
 ## 6. Definition of done
 

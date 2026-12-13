@@ -131,8 +131,8 @@ The title and the explanation can show parameter values (`<Parameter name>`) and
 
 All settings are saved in the workbook under one key (`matrixTable1`). The extension is served from GitHub Pages
 (`Cobani/tableau_extensions`) at `https://cobani.github.io/tableau_extensions/matrix-table/` (`matrix-table.trex`). Before every commit run
-`python3 stamp-versions.py` (repo root) so browsers never mix old and new files. After a `.trex` change, remove and re-add the
-extension in the workbook.
+`python3 stamp-versions.py` (repo root) so browsers never mix old and new files. A version bump needs no re-add; re-add the
+extension only when its manifest content changes (tiles, URL, id, permissions, name).
 
 ## Fast reload
 
