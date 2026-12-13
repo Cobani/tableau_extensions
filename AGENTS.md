@@ -30,7 +30,7 @@ never leave him a script to run or a decision he did not ask to make.
    (selection accepted, tooltips shown, dialog on top) is reported as "not verified in Tableau: …" so
    the owner knows exactly what to click.
 9. **Record it**: changelog line, version bump when user-visible, README where behaviour is described,
-   presets when settings change shape, this file when a rule changes. Then commit and push.
+   presets when settings change shape, this file when a rule changes. Then commit — never push: the owner pushes himself.
 
 When two rules conflict, the earlier one in this list wins: existing workbooks > the request's letter >
 elegance.
@@ -169,8 +169,10 @@ differ between any two runs: compare those by eye.
 python3 release.py bump <slug> patch|minor "What changed, for a dashboard builder"   # user-visible changes
 python3 release.py note <slug> "…"                                                  # more lines, no bump
 python3 release.py            # must end with "All checks passed."
-git add -A && git commit -m "<slug>: what changed" && git push origin main
+git add -A && git commit -m "<slug>: what changed"     # commit only — never push
 ```
+The owner pushes himself with `cd ~/Work/AI\ Projects/tableau-extensions/tableau_extensions && git push origin main`.
+End your report with that command so he can paste it.
 Then tell the owner which extensions to remove and re-add — only when the manifest's content changed (tiles, URL, id, permissions, name, min API version), never for a version bump alone.
 
 ## 6. Definition of done
