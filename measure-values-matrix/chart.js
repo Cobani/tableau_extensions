@@ -420,18 +420,23 @@
   // Model: two axis trees (dimension members, measure groups, measures, totals)
   // ---------------------------------------------------------------------------
   var M = {}; // measure key → { label, roll, num, den, w, fmt, mixed, virtual, leaves, agg }
+  var twoDNow = false; // row and column groups both in use (see buildModel)
   var statCache = {};
   var MAX_LEAVES = 4000; // per axis: beyond this the matrix would be unreadable (and slow)
 
   /** The levels of each axis: dimension indexes and MEAS, outer first. */
-  function axisLevels () {
+  function axisLevels (twoD) {
     var rows = raw.axes.rows.slice();
     var cols = raw.axes.cols.slice();
-    if (!raw.hasMN && raw.measures.length) {
-      var t = cfg.layout.measuresOn === 'rows' ? rows : cols;
-      if (cfg.layout.measuresPos === 'outer') t.unshift(MEAS); else t.push(MEAS);
+    var add = function (t) { if (cfg.layout.measuresPos === 'outer') t.unshift(MEAS); else t.push(MEAS); };
+    if (!raw.hasMN && raw.measures.length && !twoD) add(cfg.layout.measuresOn === 'rows' ? rows : cols);
+    var out = cfg.layout.transpose ? { rows: cols, cols: rows } : { rows: rows, cols: cols };
+    // Row and column groups: measures on both axes (Measure Names keeps its place on its own tile).
+    if (twoD && raw.measures.length) {
+      if (out.rows.indexOf(MEAS) < 0) add(out.rows);
+      if (out.cols.indexOf(MEAS) < 0) add(out.cols);
     }
-    return cfg.layout.transpose ? { rows: cols, cols: rows } : { rows: rows, cols: cols };
+    return out;
   }
 
   /** Per-measure settings for this paint: roll-up rule, number format, label. */
@@ -507,20 +512,51 @@
   }
 
   /** A group's aggregate as a measure of its own (key 'G:<id>'), formatted like its measures when they agree. */
-  function groupMeasure (g) {
-    var a = g.show.slice(4);
-    var key = 'G:' + g.id;
-    var fmts = g.leaves.map(function (k) { return JSON.stringify(M[k].fmt); });
+  function groupMeasure (g) { return aggMeasure('G:' + g.id, g.show.slice(4), g.leaves, g.name); }
+
+  /** An aggregate (sum, average …) of several measures, cell by cell, registered as a measure of its own. */
+  function aggMeasure (key, a, leaves, name) {
+    if (M[key]) return key;
+    var fmts = leaves.map(function (k) { return JSON.stringify(M[k].fmt); });
     var same = fmts.every(function (x) { return x === fmts[0]; });
     var aggName = (Mv.GROUP_AGGS.find(function (o) { return o[0] === a; }) || [a, a])[1];
     M[key] = {
-      key: key, virtual: true, agg: a, leaves: g.leaves, aggName: aggName,
-      label: aggName + ' of ' + g.name,
-      fmt: a === 'count' ? Mv.fmtCopy({ scale: 'none', decimals: 0 }) : same ? M[g.leaves[0]].fmt : null,
+      key: key, virtual: true, agg: a, leaves: leaves, aggName: aggName,
+      label: aggName + ' of ' + (name || leaves.map(function (k) { return M[k].label; }).join(', ')),
+      fmt: a === 'count' ? Mv.fmtCopy({ scale: 'none', decimals: 0 }) : same ? M[leaves[0]].fmt : null,
       mixed: !same && a !== 'count',
-      roll: aggName + ' of ' + g.leaves.length + ' measures (' + g.leaves.map(function (k) { return M[k].label; }).join(', ') + ')'
+      roll: aggName + ' of ' + leaves.length + ' measures (' + leaves.map(function (k) { return M[k].label; }).join(', ') + ')'
     };
     return key;
+  }
+
+  /**
+   * Row and column groups: what a row (or column) header stands for — a set of measures, plus what
+   * its group shows when a cell holds several of them (see cellMeasure).
+   */
+  function measureSet (g, leaves) {
+    var a = /^agg:/.test(g.show) ? g.show.slice(4) : '';
+    return { ms: leaves, agg: a, pick: !a && g.show !== 'none' ? g.show : '', none: g.show === 'none', name: g.name };
+  }
+
+  /**
+   * The measure a cell shows: with row and column groups, the measure that is in both its row's and
+   * its column's set. Several: the group's choice (an aggregate, or one measure), else their sum.
+   * Returns a measure key, or null (nothing in common).
+   */
+  function cellMeasure (a, b) {
+    if (!a && !b) return null;
+    if (!twoDNow) return typeof a === 'string' ? a : b; // one set of groups: the measure axis decides
+    var A = typeof a === 'string' ? { ms: [a] } : a;
+    var B = typeof b === 'string' ? { ms: [b] } : b;
+    var I = !A ? B.ms : !B ? A.ms : A.ms.filter(function (k) { return B.ms.indexOf(k) >= 0; });
+    if (!I.length) return null;
+    if (I.length === 1) return I[0];
+    var side = [A, B].filter(Boolean);
+    for (var i = 0; i < side.length; i++) if (side[i].pick && I.indexOf(side[i].pick) >= 0) return side[i].pick;
+    for (var j = 0; j < side.length; j++) if (side[j].agg) return aggMeasure('X:' + side[j].agg + ':' + I.join('\u0001'), side[j].agg, I, side[j].name);
+    if (side.some(function (x) { return x.none; })) return null;
+    return aggMeasure('X:sum:' + I.join('\u0001'), 'sum', I, '');
   }
 
   /** What a group shows when collapsed: a measure key, a group aggregate key, or null (nothing). */
@@ -578,7 +614,7 @@
    * A collapsed dimension member keeps the measure levels under it (so its totals still break down
    * by measure); a collapsed group shows what it is set to show.
    */
-  function buildAxis (axis, levels, tree, allOpen) {
+  function buildAxis (axis, levels, tree, allOpen, twoD) {
     var T = cfg.totals;
     var grandOn = axis === 'rows' ? T.grandRows : T.grandCols;
     var grandFirst = axis === 'rows' ? T.grandRowPos === 'top' : T.grandColPos === 'left';
@@ -624,6 +660,24 @@
     function buildMeas (list, li, f, key, depth, skip, dimAnc, inTot) {
       var out = [];
       list.forEach(function (it) {
+        if (it.kind === 'group' && twoD) {
+          // Row and column groups: a group stands for its measures. The lowest groups are the
+          // rows / columns; a group of groups expands to them and collapses to all its measures.
+          var k2 = key + '/G:' + it.id;
+          var set = measureSet(it, it.leaves);
+          var parent = it.children.some(function (x) { return x.kind === 'group'; });
+          count++;
+          var n2 = { kind: 'group', gid: it.id, label: it.name, key: k2, depth: depth, f: f, measure: set, inTot: inTot, expandable: parent, startOpen: it.start !== 'collapsed', group: it };
+          var below2 = build(li + 1, f, k2 + '~c', depth + 1, skip, set, dimAnc, inTot);
+          n2.children = parent ? buildMeas(it.children, li, f, k2, depth + 1, skip, dimAnc, inTot) : below2;
+          n2.cchildren = below2;
+          if (!parent && !skip && levels.slice(li + 1).length) {
+            n2.expandable = true;
+            n2.children = build(li + 1, f, k2, depth + 1, false, set, dimAnc, inTot);
+          }
+          out.push(n2);
+          return;
+        }
         if (it.kind === 'group') {
           var k = key + '/G:' + it.id;
           var head = groupHeadline(it);
@@ -688,7 +742,7 @@
   function mergeF (a, b) { return a.map(function (v, i) { return v != null ? v : b[i]; }); }
 
   function cellOf (r, c) {
-    var mk = r.measure || c.measure;
+    var mk = cellMeasure(r.measure, c.measure);
     var tot = r.inTot === 'g' || c.inTot === 'g' ? 'g' : r.inTot === 't' || c.inTot === 't' ? 't' : r.inTot === 's' || c.inTot === 's' ? 's' : '';
     if (!mk) return { mk: null, v: null, tot: tot, none: true };
     var x = valueAt(mk, mergeF(r.f, c.f));
@@ -702,9 +756,17 @@
     var keys = raw.measures.map(function (m) { return m.key; });
     var norm = Mv.normalizeTree(cfg.groups.tree, keys);
     var tree = Mv.measureTree(norm.items, keys, cfg.groups.hideEmpty);
-    var lv = axisLevels();
-    var Rt = buildAxis('rows', lv.rows, tree, allOpen);
-    var Ct = buildAxis('cols', lv.cols, tree, allOpen);
+    // Column groups (Format → Column groups): once one group exists, row groups go down the side
+    // and column groups across; each cell shows the measure that is in both (cellMeasure).
+    var shown = [];
+    (function walk (l) { l.forEach(function (x) { if (x.kind === 'measure') shown.push(x.key); else walk(x.children); }); })(tree);
+    var cnorm = Mv.normalizeTree(cfg.colGroups.tree, keys);
+    var twoD = cnorm.items.some(function (x) { return x.t === 'g'; });
+    twoDNow = twoD;
+    var ctree = twoD ? Mv.measureTree(cnorm.items, shown, true) : tree;
+    var lv = axisLevels(twoD);
+    var Rt = buildAxis('rows', lv.rows, tree, allOpen, twoD);
+    var Ct = buildAxis('cols', lv.cols, ctree, allOpen, twoD);
     var R = layoutAxis('rows', Rt.roots, allOpen);
     var C = layoutAxis('cols', Ct.roots, allOpen);
     var cells = R.leaves.map(function (r) { return C.leaves.map(function (c) { return cellOf(r, c); }); });
@@ -751,7 +813,7 @@
         });
       });
     }
-    return { R: R, C: C, cells: cells, levels: lv, tree: tree, missing: norm.missing, range: range, scaleKey: scaleKey, capped: Rt.capped || Ct.capped, allOpen: !!allOpen };
+    return { R: R, C: C, cells: cells, levels: lv, tree: tree, twoD: twoD, missing: norm.missing, range: range, scaleKey: scaleKey, capped: Rt.capped || Ct.capped, allOpen: !!allOpen };
   }
 
   /** Stepped rows: one table row per visible node; a parent shows its merged subtotal. */

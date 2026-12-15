@@ -183,6 +183,13 @@
       hideEmpty: true // groups whose measures are all hidden are left out
     },
 
+    // ---- Column groups: a second outline of the same measures, across the top. Empty (no group) =
+    // the row groups above go wherever Measure Names is, as before. With a group, row groups go
+    // down the side, column groups across, and a cell shows the measure that is in both.
+    colGroups: {
+      tree: [] // like groups.tree; visibility comes from groups.tree
+    },
+
     // ---- Measures (per measure name, see MEASURE) -------------------------------
     measures: {},
 

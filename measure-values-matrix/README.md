@@ -18,14 +18,15 @@ A Tableau viz extension that shows **Measure Names / Measure Values** as a matri
 3. Put **Measure Names** on **Rows** or **Columns**, and any dimensions on Rows or Columns, outermost
    first. Measure Names can sit anywhere among them: *Order Year › Measure Names* puts every group under
    each year.
-4. Format Extension → **Measure groups**: build the groups.
+4. Format Extension → **Row groups** (and **Column groups**): build the groups.
 
 Without Measure Names on a tile, the measures go on Columns (Format → Layout lets you pick Rows, and
 inside or outside the dimensions).
 
-## Measure groups
+## Row groups (measure groups)
 
-Format → Measure groups is an outline of the measures on Measure Values:
+Format → **Row groups** is an outline of the measures on Measure Values. Until Column groups has a
+group, these groups go wherever Measure Names is (usually down the side):
 
 - **+ Group**, **Group ticked measures**, **Group by name prefix** (“Revenue - Fees”, “Revenue - Interest”
   → group *Revenue*), **Remove all groups**.
@@ -42,6 +43,23 @@ Format → Measure groups is an outline of the measures on Measure Values:
 
 Groups and per-measure settings are stored by measure name, so presets (Everything) carry them to other
 workbooks with the same measure names.
+
+## Column groups
+
+Format → **Column groups** groups the same measures a second time, across the top. As soon as it has one
+group, row groups go down the side and column groups across, and each cell shows the measure that is in
+both its row's group and its column's group. A measure can be in one row group and one column group.
+
+Example: measures Sales Actual, Sales Plan, Profit Actual, Profit Plan. Row groups *Sales* and *Profit*,
+column groups *Actual* and *Plan*: the cell Sales × Plan shows Sales Plan. With dimensions on the tiles
+(e.g. Category on Rows, Order Year on Columns) every member gets the same layout.
+
+- Measures not in a column group get a column of their own, and only meet their own row.
+- When a row and a column share several measures (or a group is collapsed), the group's **Several in a
+  cell** choice decides: an aggregate (Sum, Average …), one of the measures, or nothing; without a choice
+  they are summed.
+- Measures hidden on Row groups stay hidden. **Remove all groups** on Column groups goes back to one set of
+  groups.
 
 ## Expand and collapse
 

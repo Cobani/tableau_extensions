@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.4.0 — 2026-12-15
+- Measure groups tab renamed Row groups (old workbooks keep their groups).
+- New Column groups tab: group the same measures across the top. With column groups, rows show row groups and columns show column groups, and each cell shows the measure that is in both (e.g. Sales / Profit down, Actual / Plan across).
+
 ## 1.3.1 — 2026-12-15
 - Row groups and Column groups (groups of a dimension's members) removed again. Dragging in the Measure groups list stays as it is.
 

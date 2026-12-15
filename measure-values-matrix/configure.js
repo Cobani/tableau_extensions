@@ -43,7 +43,8 @@
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['layout'] },
-    { id: 'groups', label: 'Measure groups', build: buildGroupsTab, keys: ['groups'] },
+    { id: 'groups', label: 'Row groups', build: buildGroupsTab, keys: ['groups'] }, // settings key stays "groups" (old workbooks)
+    { id: 'colgroups', label: 'Column groups', build: buildColGroupsTab, keys: ['colGroups'] },
     { id: 'measures', label: 'Measures', build: buildMeasuresTab, keys: ['measures'] },
     { id: 'expand', label: 'Expand & collapse', build: buildExpandTab, keys: ['expand'] },
     { id: 'cells', label: 'Cells', build: buildCellsTab, keys: ['cells'] },
@@ -253,7 +254,9 @@
   // ---------------------------------------------------------------------------
   // Outline editor (Measure groups tab)
   // ---------------------------------------------------------------------------
-  var gUi = { sel: -1, checked: {} }; // Measure groups tab
+  var gUi = { sel: -1, checked: {} }; // Row groups tab
+  var cUi = { sel: -1, checked: {} }; // Column groups tab
+  function hasColGroups () { return (cfg.colGroups.tree || []).some(function (x) { return x && x.t === 'g'; }); }
 
   function treeItems () { return Mv.normalizeTree(cfg.groups.tree, measureKeys()); }
   function storeTree (items) { cfg.groups.tree = items; changed(); }
@@ -551,10 +554,12 @@
   // Measure groups tab
   // ---------------------------------------------------------------------------
   function buildGroupsTab (p) {
-    var g = group(p, 'Measure groups');
+    var g = group(p, 'Row groups');
     noData(g);
     var norm = treeItems();
-    g.appendChild(help('Groups of measures, and groups of groups, on whichever axis Measure Names is. ' + DRAG_HELP));
+    g.appendChild(help(hasColGroups()
+      ? 'Groups of measures down the side. Column groups has groups too, so each cell shows the measure that is in both its row’s group and its column’s group. ' + DRAG_HELP
+      : 'Groups of measures, and groups of groups. They go wherever Measure Names is (usually down the side). Add groups on the Column groups tab to also group the same measures across the top. ' + DRAG_HELP));
     outlineEditor(g, {
       items: norm.items,
       missing: norm.missing,
@@ -571,7 +576,7 @@
       },
       save: saveTree,
       store: storeTree,
-      card: buildGroupCard
+      card: function (parent, it, i, store) { buildGroupCard(parent, it, i, store, hasColGroups()); }
     });
 
     var g2 = group(p, 'All groups');
@@ -580,7 +585,40 @@
     note(p, 'Groups and measure settings are kept by measure name, so they stay when filters change and can be moved to another workbook with a preset (Everything).');
   }
 
-  function buildGroupCard (parent, it, i, store) {
+  /** twoD: row and column groups are both in use (Column groups has a group). */
+  // ---------------------------------------------------------------------------
+  // Column groups tab: the same measures, grouped across the top
+  // ---------------------------------------------------------------------------
+  function buildColGroupsTab (p) {
+    var g = group(p, 'Column groups');
+    if (noData(g)) return;
+    var keys = measureKeys();
+    var norm = Mv.normalizeTree(cfg.colGroups.tree, keys);
+    g.appendChild(help('Group the same measures again, across the top. As soon as there is one group here, row groups go down the side and these across, and each cell shows the measure that is in both — e.g. rows Sales, Profit; columns Actual, Plan; the cell Sales × Plan shows “Sales Plan”. A measure can be in one row group and one column group. Measures hidden on Row groups stay hidden. ' + DRAG_HELP));
+    var store = function (items) {
+      // Only groups need saving: with none, column groups are off.
+      cfg.colGroups.tree = items.some(function (x) { return x.t === 'g'; }) ? items : [];
+      changed();
+    };
+    outlineEditor(g, {
+      items: norm.items,
+      missing: norm.missing,
+      ui: cUi,
+      what: 'measures',
+      eye: false,
+      label: measureLabel,
+      sub: function (k) { var mi = measureInfo(k); return mi && mi.agg ? mi.agg + '(…)' : ''; },
+      badges: function (x, i, it) { var n = leavesOf(it, i).length; return [h('span', { className: 'badge', textContent: n + (n === 1 ? ' measure' : ' measures') })]; },
+      save: function (items) { store(Mv.normalizeTree(items, keys).items); rebuild(); },
+      store: store,
+      card: function (parent, it, i, st) { buildGroupCard(parent, it, i, st, true); }
+    });
+    tabLink(note(p, hasColGroups()
+      ? 'Column groups are on. Remove all groups here to go back to one set of groups (the <a href="#" data-tab="groups">Row groups</a>) wherever Measure Names is.'
+      : 'Column groups are off until you add a group here.'));
+  }
+
+  function buildGroupCard (parent, it, i, store, twoD) {
     var g = it[i];
     var ms = leavesOf(it, i);
     var card = h('div', { className: 'subcard' });
@@ -594,7 +632,7 @@
     rName.appendChild(name);
     card.appendChild(rName);
 
-    var rShow = row('When collapsed');
+    var rShow = row(twoD ? 'Several in a cell' : 'When collapsed');
     var sel = h('select');
     var og1 = h('optgroup'); og1.label = 'Aggregate the group’s measure values';
     Mv.GROUP_AGGS.forEach(function (o) { og1.appendChild(h('option', { value: 'agg:' + o[0], textContent: o[1] + ' of measures' })); });
@@ -606,11 +644,14 @@
     sel.addEventListener('change', function () { put('show', sel.value, true); });
     rShow.appendChild(sel);
     card.appendChild(rShow);
-    card.appendChild(help('Aggregates are worked out cell by cell from the group’s visible measures (sub-groups included).'));
-    if (mixedUnits(it, i)) {
+    card.appendChild(help(twoD
+      ? 'When a cell’s row and column share several of this group’s measures (or the group is collapsed): their aggregate, one of them, or nothing. Without a choice they are summed.'
+      : 'Aggregates are worked out cell by cell from the group’s visible measures (sub-groups included).'));
+    if (!twoD && mixedUnits(it, i)) {
       card.appendChild(h('div', { className: 'callout', textContent: '⚠ The measures in this group have different units (e.g. $ and %), so a ' + labelOf(Mv.GROUP_AGGS, g.show.slice(4)).toLowerCase() + ' mixes them. It is shown as a plain number.' }));
     }
     var agg = /^agg:/.test(g.show);
+    if (twoD) { card.appendChild(startRow(g, put)); parent.appendChild(card); return; }
     var rTot = row('Σ total when expanded');
     var seg = h('div', { className: 'seg' });
     [['off', 'Off'], ['first', 'First'], ['last', 'Last']].forEach(function (o) {
@@ -962,6 +1003,7 @@
    */
   var FIELD_PATHS = ['title.text', 'explanation.text', 'export.fileName',
     'groups.tree', // measure groups name this sheet's measures: Everything presets carry them
+    'colGroups.tree', // column groups name this sheet's measures too
     'measures', // per measure settings, by measure name
     'expand.levels', // per Rows / Columns field
     'sort.rowsBy' // a measure name

@@ -7,13 +7,14 @@
  * - Settings live in localStorage, so the matrix and the Format dialog (two
  *   frames) see each other's changes, like they do inside Tableau. With nothing
  *   saved yet, the preview starts with sample measure groups (initialSettings).
- * - Sample data (made up): ?data=across | down | yearover | pills | single | big
+ * - Sample data (made up): ?data=across | down | yearover | pills | single | big | actplan
  *     across    Category › Sub-Category on Rows, Measure Names on Columns (Measure Values, 7 measures)
  *     down      Measure Names on Rows, Order Year › Order Quarter on Columns
  *     yearover  Region › Segment on Rows, Order Year › Measure Names on Columns
  *     pills     three measures dropped one by one (no Measure Names), Region on Rows
  *     single    one measure, Category on Rows, Order Year on Columns
  *     big       four row levels × years, quarters and measures (row limit note)
+ *     actplan   Actual and Plan measures: row groups Sales / Profit / Quantity, column groups Actual / Plan
  * - Like Tableau, Measure Names / Measure Values arrive as one row per measure, last row first.
  */
 (function () {
@@ -50,7 +51,8 @@
               var disc = lines * (0.08 + rnd() * 0.12 + (margin < 0 ? 0.08 : 0));
               BASE.push({
                 Category: c[0], 'Sub-Category': sub, Region: r, Segment: s, 'Order Year': y, 'Order Quarter': q,
-                sales: sales, qty: qty, lines: lines, profit: sales * (margin + (rnd() - 0.5) * 0.1), disc: disc, ship: lines * (3.2 + rnd() * 1.4 + ri * 0.1)
+                sales: sales, qty: qty, lines: lines, profit: sales * (margin + (rnd() - 0.5) * 0.1), disc: disc, ship: lines * (3.2 + rnd() * 1.4 + ri * 0.1),
+                pf: 0.9 + ((ci * 7 + si * 3 + ri * 5 + gi * 11 + yi * 13 + qi * 17) % 21) / 100 // plan ÷ actual (no rnd(): other data sets keep their numbers)
               });
             });
           });
@@ -71,7 +73,13 @@
     profit: ['SUM(Profit)', function (b) { return b.profit; }, money],
     ratio: ['AGG(Profit ratio)', function (b) { return b.sales ? b.profit / b.sales : null; }, pct],
     disc: ['AVG(Discount)', function (b) { return b.lines ? b.disc / b.lines : null; }, pct],
-    ship: ['AVG(Days to ship)', function (b) { return b.lines ? b.ship / b.lines : null; }, function (v) { return v.toFixed(1); }]
+    ship: ['AVG(Days to ship)', function (b) { return b.lines ? b.ship / b.lines : null; }, function (v) { return v.toFixed(1); }],
+    salesA: ['SUM(Sales Actual)', function (b) { return b.sales; }, money],
+    salesP: ['SUM(Sales Plan)', function (b) { return b.salesP; }, money],
+    profitA: ['SUM(Profit Actual)', function (b) { return b.profit; }, money],
+    profitP: ['SUM(Profit Plan)', function (b) { return b.profitP; }, money],
+    qtyA: ['SUM(Quantity Actual)', function (b) { return b.qty; }, num],
+    qtyP: ['SUM(Quantity Plan)', function (b) { return b.qtyP; }, num]
   };
   var ALL = ['sales', 'qty', 'lines', 'profit', 'ratio', 'disc', 'ship'];
 
@@ -83,6 +91,9 @@
       var o = by[k];
       if (!o) { o = by[k] = { dims: dims.map(function (d) { return b[d]; }), sales: 0, qty: 0, lines: 0, profit: 0, disc: 0, ship: 0 }; out.push(o); }
       ['sales', 'qty', 'lines', 'profit', 'disc', 'ship'].forEach(function (x) { o[x] += b[x]; });
+      o.salesP = (o.salesP || 0) + b.sales * b.pf;
+      o.profitP = (o.profitP || 0) + b.profit * (2 - b.pf);
+      o.qtyP = (o.qtyP || 0) + b.qty * b.pf;
     });
     return out;
   }
@@ -93,7 +104,8 @@
     yearover: { rows: ['Region', 'Segment'], cols: ['Order Year', 'MN'], measures: ALL, long: true },
     pills: { rows: ['Region'], cols: [], measures: ['sales', 'profit', 'ratio'], long: false },
     single: { rows: ['Category'], cols: ['Order Year'], measures: ['sales'], long: false },
-    big: { rows: ['Region', 'Segment', 'Category', 'Sub-Category'], cols: ['Order Year', 'Order Quarter', 'MN'], measures: ALL, long: true }
+    big: { rows: ['Region', 'Segment', 'Category', 'Sub-Category'], cols: ['Order Year', 'Order Quarter', 'MN'], measures: ALL, long: true },
+    actplan: { rows: ['Category', 'MN'], cols: ['Order Year'], measures: ['salesA', 'salesP', 'profitA', 'profitP', 'qtyA', 'qtyP'], long: true, sample: 'actplan' }
   };
 
   var dsName = params.get('data') || localStorage.getItem(DS_KEY) || 'across';
@@ -145,6 +157,17 @@
   /** Sample measure groups, so the preview shows groups before anything is saved. */
   function initialSettings () {
     if (!DS.long) return {};
+    if (DS.sample === 'actplan') {
+      // Row groups Sales / Profit / Quantity, column groups Actual / Plan: each cell is the measure in both.
+      var m = function (k, d) { return { t: 'm', key: k, depth: d, show: true }; };
+      var g = function (id, name) { return { t: 'g', id: id, name: name, depth: 0, show: 'agg:sum', total: 'off', start: 'expanded', label: '' }; };
+      return {
+        measureValuesMatrix1: JSON.stringify({
+          groups: { tree: [g('s', 'Sales'), m('Sales Actual', 1), m('Sales Plan', 1), g('p', 'Profit'), m('Profit Actual', 1), m('Profit Plan', 1), g('q', 'Quantity'), m('Quantity Actual', 1), m('Quantity Plan', 1)] },
+          colGroups: { tree: [g('a', 'Actual'), m('Sales Actual', 1), m('Profit Actual', 1), m('Quantity Actual', 1), g('pl', 'Plan'), m('Sales Plan', 1), m('Profit Plan', 1), m('Quantity Plan', 1)] }
+        })
+      };
+    }
     return {
       measureValuesMatrix1: JSON.stringify({
         groups: {
