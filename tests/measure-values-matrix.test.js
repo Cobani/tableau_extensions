@@ -118,3 +118,28 @@ test('measureCfg: per measure settings over the defaults, custom format merged',
   assert.equal(s.fmt.scale, Mv.FORMAT.scale);
   assert.equal(Mv.measureCfg(cfg, 'Other').roll, '');
 });
+
+test('depthRange / outlineInsert: where a dragged item can go and at which level', function () {
+  const P = function (x) { return JSON.parse(JSON.stringify(x)); };
+  const g = function (id, d) { return { t: 'g', id: id, name: id, depth: d }; };
+  const m = function (k, d) { return { t: 'm', key: k, depth: d }; };
+  // A ( a1 a2 ) B ( b1 ) c
+  const rest = [g('A', 0), m('a1', 1), m('a2', 1), g('B', 0), m('b1', 1), m('c', 0)];
+  const x = [m('x', 0)];
+  assert.deepEqual(P(Mv.depthRange(rest, 0, x)), { min: 0, max: 0 }, 'at the very top: top level');
+  assert.deepEqual(P(Mv.depthRange(rest, 1, x)), { min: 1, max: 1 }, 'right under a group header, before its first item: inside it');
+  assert.deepEqual(P(Mv.depthRange(rest, 3, x)), { min: 0, max: 1 }, 'after the last item of A: in A or out of it');
+  assert.deepEqual(P(Mv.depthRange(rest, 6, x)), { min: 0, max: 0 }, 'at the end, after a top-level measure');
+  // A group with a child, dragged right under A's header: its child keeps one level below it.
+  const blk = [g('G', 0), m('g1', 1)];
+  assert.deepEqual(P(Mv.depthRange(rest, 1, blk)), { min: 1, max: 1 });
+  const out = P(Mv.outlineInsert(rest, 1, blk, 1));
+  assert.deepEqual(out.map(function (y) { return (y.key || y.id) + ':' + y.depth; }), ['A:0', 'G:1', 'g1:2', 'a1:1', 'a2:1', 'B:0', 'b1:1', 'c:0']);
+  // Ticked measures from different levels land side by side at one level.
+  const flat = [m('p', 2), m('q', 0)];
+  assert.equal(Mv.isFlatBlock(flat), true);
+  assert.equal(Mv.isFlatBlock([m('p', 2)]), false);
+  const out2 = P(Mv.outlineInsert(rest, 5, flat, 1));
+  assert.deepEqual(out2.slice(5, 7).map(function (y) { return y.key + ':' + y.depth; }), ['p:1', 'q:1']);
+  assert.equal(rest.length, 6, 'the original outline is not changed');
+});

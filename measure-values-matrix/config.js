@@ -186,6 +186,9 @@
     // ---- Measures (per measure name, see MEASURE) -------------------------------
     measures: {},
 
+    // ---- Member groups: a dimension's members in groups (Format → Row groups / Column groups) --
+    memberGroups: {}, // dimension name → outline like groups.tree, members as { t: 'm', key: '<member>' }
+
     // ---- Expand and collapse -----------------------------------------------------
     expand: {
       rows: true, // members on rows can be expanded and collapsed
@@ -570,6 +573,43 @@
     return parse(0);
   }
 
+  // -------------------------------------------------------------------------
+  // Dragging in an outline (Format → Measure groups / Row groups / Column groups)
+  // -------------------------------------------------------------------------
+
+  /** Ticked measures dragged together: several plain items, all put at one level. */
+  function isFlatBlock (block) {
+    return block.length > 1 && block.every(function (x) { return x.t === 'm'; });
+  }
+
+  /**
+   * The levels the dragged block's first item can take when it goes in at index `at` of `rest`
+   * (the outline without the block): at most one below a group above it, and never higher than
+   * the item below it — so a drop never takes over items that belong to another group.
+   */
+  function depthRange (rest, at, block) {
+    var prev = rest[at - 1];
+    var next = rest[at];
+    var max = prev ? prev.depth + (prev.t === 'g' ? 1 : 0) : 0;
+    var min = next ? next.depth : 0;
+    if (min > max) min = max;
+    return { min: min, max: max };
+  }
+
+  /** `rest` with the block put in at index `at`, its first item at `depth` (inner levels kept). */
+  function outlineInsert (rest, at, block, depth) {
+    var flat = isFlatBlock(block);
+    var base = block[0].depth;
+    var moved = block.map(function (x) {
+      var y = clone(x);
+      y.depth = flat ? depth : x.depth - base + depth;
+      return y;
+    });
+    var out = rest.slice();
+    out.splice.apply(out, [Math.max(0, Math.min(at, out.length)), 0].concat(moved));
+    return out;
+  }
+
   /** Aggregate of a list of numbers (group aggregates). */
   function aggregate (a, vs) {
     if (!vs.length) return null;
@@ -756,6 +796,9 @@
     normalizeTree: normalizeTree,
     measureTree: measureTree,
     aggregate: aggregate,
+    isFlatBlock: isFlatBlock,
+    depthRange: depthRange,
+    outlineInsert: outlineInsert,
     rollValue: rollValue
   };
 })();

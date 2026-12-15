@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.3.0 — 2026-12-15
+- Row groups and Column groups tabs: group the members of a dimension (groups of groups), shown in the matrix with expand / collapse and subtotals; clicking a group selects all its members.
+- Dragging in the Measure / Row / Column groups lists now works like a sortable list: the row follows the mouse and the others make room; drag right or left to move it into or out of a group; Esc cancels.
+
 ## 1.2.0 — 2026-12-15
 - Right-click now shows only Format Extension… (the standard for every extension); the old right-click menu and its shortcuts are gone.
 

@@ -141,13 +141,11 @@
 .member .mslot { font-size: 11px; color: var(--muted); }
 .mini:disabled { opacity: 0.3; cursor: default; }
 
-/* Drag and drop in the measure-group outline */
+/* Live sorting in the outlines (Measure groups, Row groups, Column groups) */
+.ol { position: relative; }
+.orow { touch-action: none; }
 .orow .grip { color: #b8bec7; cursor: grab; font-size: 12px; letter-spacing: -2px; flex: none; user-select: none; }
-.orow[draggable="true"] { cursor: default; }
-.orow.ghost { opacity: 0.4; }
-.orow.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
-.orow.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
-.orow.drop-into { background: #fff1ee; outline: 2px dashed var(--accent); outline-offset: -2px; }
-.ol-end { display: none; padding: 6px 10px; font-size: 11px; color: var(--muted); border-top: 1px dashed var(--line); }
-.ol.dragging .ol-end { display: block; }
-.ol-end.drop-end { background: #fff1ee; color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+.orow .mn, .orow .gname { cursor: grab; }
+.ol.sorting, .ol.sorting * { cursor: grabbing !important; user-select: none; }
+.drag-holder { position: relative; z-index: 5; background: #fff; border-radius: 4px; box-shadow: 0 8px 22px rgba(38, 50, 68, 0.22), 0 0 0 1px var(--accent); pointer-events: none; }
+.drag-holder .orow { border-bottom-color: transparent; }

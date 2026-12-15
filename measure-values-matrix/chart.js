@@ -185,8 +185,15 @@
     info.cols = lv.cols.map(levelName);
     info.hasMN = raw.hasMN;
     info.long = raw.long;
+    // Members of every dimension, for Format → Row groups / Column groups (capped: the payload is one string).
+    info.members = {};
+    raw.dims.forEach(function (d) { info.members[d.name] = d.members.slice(0, MEMBER_PAYLOAD_MAX); });
+    info.memberMore = {};
+    raw.dims.forEach(function (d) { if (d.members.length > MEMBER_PAYLOAD_MAX) info.memberMore[d.name] = d.members.length; });
     return info;
   }
+
+  var MEMBER_PAYLOAD_MAX = 600;
 
   function fieldsSig (fields) {
     var out = {};
@@ -420,6 +427,7 @@
   // Model: two axis trees (dimension members, measure groups, measures, totals)
   // ---------------------------------------------------------------------------
   var M = {}; // measure key → { label, roll, num, den, w, fmt, mixed, virtual, leaves, agg }
+  var memberTrees = []; // per dimension: its member groups as a tree (null when it has none)
   var statCache = {};
   var MAX_LEAVES = 4000; // per axis: beyond this the matrix would be unreadable (and slow)
 
@@ -446,17 +454,33 @@
     });
   }
 
-  /** Statistics of every measure over the records that match filter f (member index per dim, or null). */
+  /**
+   * A filter has one entry per dimension: null (all), a member index, or a list of member
+   * indexes (a member group). conds() turns it into tests; hit() checks one record.
+   */
+  function conds (f) {
+    var c = [];
+    f.forEach(function (v, i) { if (v != null) c.push([i, Array.isArray(v) ? new Set(v) : v]); });
+    return c;
+  }
+  function hit (r, c) {
+    for (var k = 0; k < c.length; k++) {
+      var want = c[k][1]; var x = r.c[c[k][0]];
+      if (want instanceof Set ? !want.has(x) : x !== want) return false;
+    }
+    return true;
+  }
+
+  /** Statistics of every measure over the records that match filter f (see conds). */
   function stats (f) {
-    var key = f.join(',');
+    var key = JSON.stringify(f);
     var st = statCache[key];
     if (st) return st;
     st = {};
     raw.measures.forEach(function (m) { st[m.key] = { n: 0, s: 0, mn: Infinity, mx: -Infinity, one: null, ix: null, wv: 0, ws: 0 }; });
-    var conds = [];
-    f.forEach(function (v, i) { if (v != null) conds.push([i, v]); });
+    var cs = conds(f);
     raw.recs.forEach(function (r) {
-      for (var k = 0; k < conds.length; k++) if (r.c[conds[k][0]] !== conds[k][1]) return;
+      if (!hit(r, cs)) return;
       raw.measures.forEach(function (m) {
         var v = r.m[m.key];
         if (v === undefined) return;
@@ -536,12 +560,8 @@
   /** Members of dimension di under filter f, in the chosen order. */
   function members (axis, di, f) {
     var seen = {};
-    var conds = [];
-    f.forEach(function (v, i) { if (v != null) conds.push([i, v]); });
-    raw.recs.forEach(function (r) {
-      for (var k = 0; k < conds.length; k++) if (r.c[conds[k][0]] !== conds[k][1]) return;
-      seen[r.c[di]] = true;
-    });
+    var cs = conds(f);
+    raw.recs.forEach(function (r) { if (hit(r, cs)) seen[r.c[di]] = true; });
     var list = [];
     raw.dims[di].members.forEach(function (t, i) { if (seen[i]) list.push(i); });
     var order = axis === 'rows' ? cfg.sort.rows : cfg.sort.cols;
@@ -581,27 +601,58 @@
       var dimBelow = levels.slice(li + 1).some(function (x) { return x !== MEAS; });
       var dimName = raw.dims[L].name;
       var lvlStart = cfg.expand.levels[axis + ':' + dimName] || cfg.expand.start;
-      var nodes = members(axis, L, f).map(function (code) {
+      var member = function (code, d) {
         count++;
         var g = f.slice(); g[L] = code;
         var k = key + '/' + L + '=' + code;
-        var n = { kind: 'dim', level: L, label: raw.dims[L].members[code], key: k, depth: depth, f: g, measure: measure, inTot: inTot, expandable: dimBelow, startOpen: lvlStart !== 'collapsed' };
-        n.children = build(li + 1, g, k, depth + 1, false, measure, true, inTot);
-        n.cchildren = dimBelow ? build(li + 1, g, k + '~c', depth + 1, true, measure, true, inTot) : n.children;
+        var n = { kind: 'dim', level: L, label: raw.dims[L].members[code], key: k, depth: d, f: g, measure: measure, inTot: inTot, expandable: dimBelow, startOpen: lvlStart !== 'collapsed' };
+        n.children = build(li + 1, g, k, d + 1, false, measure, true, inTot);
+        n.cchildren = dimBelow ? build(li + 1, g, k + '~c', d + 1, true, measure, true, inTot) : n.children;
         return n;
-      });
+      };
+      var present = members(axis, L, f);
+      var mt = memberTrees[L];
+      var nodes = mt ? memberGroupNodes(mt, present, depth, key) : present.map(function (code) { return member(code, depth); });
+      addTotal(nodes, li, L, f, key, depth, measure, dimAnc, inTot);
+      return nodes;
+
+      /**
+       * A dimension's members in their groups (Format → Row / Column groups). A group filters on
+       * all its members; expanded it lists them (and its subtotal), collapsed it is one member.
+       */
+      function memberGroupNodes (list, have, d, pkey) {
+        var idx = raw.dims[L].index;
+        var on = new Set(have);
+        var out = [];
+        list.forEach(function (it) {
+          if (it.kind === 'measure') { var c = idx[it.key]; if (c !== undefined && on.has(c)) out.push(member(c, d)); return; }
+          var codes = it.leaves.map(function (k) { return idx[k]; }).filter(function (c) { return c !== undefined && on.has(c); });
+          if (!codes.length) return;
+          count++;
+          var g = f.slice(); g[L] = codes;
+          var k = pkey + '/MG:' + it.id;
+          var n = { kind: 'mgroup', level: L, label: it.name, key: k, depth: d, f: g, measure: measure, inTot: inTot, expandable: true, startOpen: it.start !== 'collapsed' };
+          n.children = memberGroupNodes(it.children, codes, d + 1, k);
+          addTotal(n.children, li, L, g, k, d + 1, measure, true, inTot);
+          n.cchildren = dimBelow ? build(li + 1, g, k + '~c', d + 1, true, measure, true, inTot) : [];
+          out.push(n);
+        });
+        return out;
+      }
+    }
+
+    /** A subtotal (or, with no dimension above, the grand total) of the members in `nodes`. */
+    function addTotal (nodes, li, L, f, key, depth, measure, dimAnc, inTot) {
       var want = dimAnc ? T.subtotals : grandOn;
       // Stepped rows show a member's subtotal on its own row, so there a single child gets one too.
       var single = axis === 'rows' && dimAnc && cfg.layout.rowHeaders === 'stepped' && T.onParent;
-      if (want && (nodes.length > 1 || (single && nodes.length === 1))) {
-        var tk = key + '/' + L + '=*';
-        var tt = dimAnc ? 't' : 'g';
-        var t = { kind: 'total', grand: !dimAnc, level: L, label: dimAnc ? T.subLabel : T.grandLabel, key: tk, depth: depth, f: f, measure: measure, inTot: inTot === 'g' ? 'g' : tt, expandable: false };
-        t.children = t.cchildren = build(li + 1, f, tk, depth + 1, true, measure, dimAnc, t.inTot);
-        var first = dimAnc ? T.subPos === 'before' : grandFirst;
-        if (first) nodes.unshift(t); else nodes.push(t);
-      }
-      return nodes;
+      if (!want || !(nodes.length > 1 || (single && nodes.length === 1))) return;
+      var tk = key + '/' + L + '=*';
+      var tt = dimAnc ? 't' : 'g';
+      var t = { kind: 'total', grand: !dimAnc, level: L, label: dimAnc ? T.subLabel : T.grandLabel, key: tk, depth: depth, f: f, measure: measure, inTot: inTot === 'g' ? 'g' : tt, expandable: false };
+      t.children = t.cchildren = build(li + 1, f, tk, depth + 1, true, measure, dimAnc, t.inTot);
+      var first = dimAnc ? T.subPos === 'before' : grandFirst;
+      if (first) nodes.unshift(t); else nodes.push(t);
     }
 
     function buildMeas (list, li, f, key, depth, skip, dimAnc, inTot) {
@@ -682,6 +733,12 @@
   function buildModel (allOpen) {
     statCache = {};
     prepareMeasures();
+    memberTrees = raw.dims.map(function (d) {
+      var saved = cfg.memberGroups && cfg.memberGroups[d.name];
+      if (!Array.isArray(saved) || !saved.some(function (x) { return x && x.t === 'g'; })) return null;
+      var t = Mv.measureTree(Mv.normalizeTree(saved, d.members).items, d.members, true);
+      return t.some(function (x) { return x.kind === 'group'; }) ? t : null;
+    });
     var keys = raw.measures.map(function (m) { return m.key; });
     var norm = Mv.normalizeTree(cfg.groups.tree, keys);
     var tree = Mv.measureTree(norm.items, keys, cfg.groups.hideEmpty);
@@ -929,7 +986,7 @@
 
   function hClass (n, axis) {
     var leaf = !n.vis.length;
-    return (axis === 'cols' ? 'ch' : 'rh') + (n.kind === 'group' ? ' gr' : !leaf && n.kind !== 'none' ? ' o' : '') + (n.kind === 'total' || n.gtotal ? ' tot' : '');
+    return (axis === 'cols' ? 'ch' : 'rh') + (n.kind === 'group' ? ' gr' : !leaf && n.kind !== 'none' ? ' o' : '') + (n.kind === 'mgroup' ? ' mg' : '') + (n.kind === 'total' || n.gtotal ? ' tot' : '');
   }
 
   function drawMatrix (m) {
@@ -1114,6 +1171,7 @@
       if (n.kind === 'dim') out.push([raw.dims[n.level].name, n.label]);
       else if (n.kind === 'total') out.push([raw.dims[n.level].name, n.label]);
       else if (n.kind === 'group') out.push(['Group', n.label]);
+      else if (n.kind === 'mgroup') out.push([raw.dims[n.level].name + ' group', n.label + ' (' + n.f[n.level].length + ')']);
     });
     return out;
   }
@@ -1160,7 +1218,7 @@
     var hd = headFromEvent(e);
     if (hd) {
       if (cfg.expand.click === 'header' && hd.n.expandable && cfg.expand[hd.axis]) { toggle(hd.axis, hd.n.key); return; }
-      if (cfg.interaction.selectInTableau && hd.n.kind === 'dim') selectInTableau(hd.n.f);
+      if (cfg.interaction.selectInTableau && (hd.n.kind === 'dim' || hd.n.kind === 'mgroup')) selectInTableau(hd.n.f);
       return;
     }
     var d = cellFromEvent(e);
@@ -1181,7 +1239,8 @@
     f.forEach(function (code, i) {
       var d = raw.dims[i];
       if (code == null || !d.fieldName) return;
-      sel.push({ fieldName: d.fieldName, value: [d.raws[code]] });
+      var codes = Array.isArray(code) ? code : [code]; // a member group selects all its members
+      sel.push({ fieldName: d.fieldName, value: codes.map(function (c) { return d.raws[c]; }) });
     });
     if (sel.length) ExtCore.select(worksheet, sel, 'Measure Values Matrix');
   }

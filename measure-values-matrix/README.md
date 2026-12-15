@@ -29,10 +29,10 @@ Format → Measure groups is an outline of the measures on Measure Values:
 
 - **+ Group**, **Group ticked measures**, **Group by name prefix** (“Revenue - Fees”, “Revenue - Interest”
   → group *Revenue*), **Remove all groups**.
-- **Drag** an item by its ⋮⋮ handle: drop it on the top or bottom edge of a row to place it above or below,
-  on the middle of a group to put it inside, or on *Drop here: top level, at the end*. A group moves with
-  everything in it; tick several measures to drag them together. ▲ ▼ ◀ ▶ move one step at a time.
-  Groups can hold groups.
+- **Drag** a row by its ⋮⋮ handle (or its name): it follows the mouse and the other rows make room as
+  you go. Drag right while moving to put it into the group above, left to take it out of its group. A
+  group moves with everything in it; tick several measures to drag them together; Esc cancels; the list
+  scrolls at its edges. ▲ ▼ ◀ ▶ move one step at a time. Groups can hold groups.
 - The eye hides a measure. New measures added to Measure Values appear at the top level; measures removed
   from it keep their place (marked *not in the data*).
 - Per group: **When collapsed** shows *Sum / Average / Min / Max / Median / Count of measures* (worked out
@@ -42,6 +42,20 @@ Format → Measure groups is an outline of the measures on Measure Values:
 
 Groups and per-measure settings are stored by measure name, so presets (Everything) carry them to other
 workbooks with the same measure names.
+
+## Row groups and column groups
+
+Format → **Row groups** / **Column groups** group the members of a dimension on that axis, e.g. Regions
+into *North & East* and *South & West*, or quarters into *H1* and *H2* — with groups of groups, the same
+editor and dragging as measure groups. Pick the dimension at the top when there are several (a • marks
+the ones with groups).
+
+- In the matrix a group expands to its members (with its subtotal) and collapses to their total, worked
+  out with each measure's roll-up. Members not in a group stay as they are.
+- Clicking a group's header selects all its members in Tableau.
+- Groups are kept per dimension and member name, so they follow the dimension between Rows and Columns,
+  and members that disappear with a filter keep their place. The dialog lists up to 600 members per
+  dimension.
 
 ## Expand and collapse
 

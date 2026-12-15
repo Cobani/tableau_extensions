@@ -20,7 +20,7 @@
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'groups';
   var shapeIndex = null;
-  var info = { measures: [], rows: [], cols: [], hasMN: false, long: false, focus: null };
+  var info = { measures: [], rows: [], cols: [], hasMN: false, long: false, focus: null, members: {}, memberMore: {} };
 
 
 
@@ -44,6 +44,8 @@
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['layout'] },
     { id: 'groups', label: 'Measure groups', build: buildGroupsTab, keys: ['groups'] },
+    { id: 'rowgroups', label: 'Row groups', build: buildRowGroupsTab, keys: [] }, // "Remove all groups" there; Reset tab would also clear the other axis
+    { id: 'colgroups', label: 'Column groups', build: buildColGroupsTab, keys: [] },
     { id: 'measures', label: 'Measures', build: buildMeasuresTab, keys: ['measures'] },
     { id: 'expand', label: 'Expand & collapse', build: buildExpandTab, keys: ['expand'] },
     { id: 'cells', label: 'Cells', build: buildCellsTab, keys: ['cells'] },
@@ -251,12 +253,14 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Measure groups tab: the outline editor
+  // Outlines: Measure groups, Row groups and Column groups tabs share one editor
   // ---------------------------------------------------------------------------
-  var gUi = { sel: -1, checked: {} };
+  var gUi = { sel: -1, checked: {} }; // Measure groups tab
+  var mgUi = { rows: { dim: '', sel: -1, checked: {} }, cols: { dim: '', sel: -1, checked: {} } }; // Row / Column groups
 
   function treeItems () { return Mv.normalizeTree(cfg.groups.tree, measureKeys()); }
-  function saveTree (items) { cfg.groups.tree = items; changed(); rebuild(); }
+  function storeTree (items) { cfg.groups.tree = items; changed(); }
+  function saveTree (items) { storeTree(Mv.normalizeTree(items, measureKeys()).items); rebuild(); }
 
   function subEnd (it, i) { var j = i + 1; while (j < it.length && it[j].depth > it[i].depth) j++; return j; }
   function prevSib (it, i) { var d = it[i].depth; for (var k = i - 1; k >= 0; k--) { if (it[k].depth === d) return k; if (it[k].depth < d) return -1; } return -1; }
@@ -277,108 +281,6 @@
     },
     del: function (it, i) { var e = subEnd(it, i); for (var j = i + 1; j < e; j++) it[j].depth--; it.splice(i, 1); return -1; }
   };
-
-  // ---- Drag and drop in the outline -----------------------------------------
-  /**
-   * What a drop moves: the dragged item with everything under it, or — when the dragged item is
-   * a ticked measure and more are ticked — all ticked measures (in outline order).
-   */
-  function dragBlock (it, i) {
-    var x = it[i];
-    if (x.t === 'm' && gUi.checked[x.key] && Object.keys(gUi.checked).length > 1) {
-      return it.filter(function (y) { return y.t === 'm' && gUi.checked[y.key]; });
-    }
-    return it.slice(i, subEnd(it, i));
-  }
-
-  /**
-   * Moves `block` next to `target`: mode before | after (at the target's level; after = below
-   * everything under it) | into (last item of the group) | end (top level, at the end).
-   * Returns the new outline, or null when the drop makes no sense (onto itself or into itself).
-   */
-  function dropMove (it, block, target, mode) {
-    if (target && block.indexOf(target) >= 0) return null;
-    var rest = it.filter(function (y) { return block.indexOf(y) < 0; });
-    var at; var d;
-    if (mode === 'end' || !target) { at = rest.length; d = 0; } else {
-      var t = rest.indexOf(target);
-      if (t < 0) return null;
-      if (mode === 'before') { at = t; d = target.depth; }
-      else if (mode === 'into' && target.t === 'g') { at = subEnd(rest, t); d = target.depth + 1; }
-      else { at = subEnd(rest, t); d = target.depth; }
-    }
-    if (block.every(function (y) { return y.t === 'm'; })) block.forEach(function (y) { y.depth = d; }); // measures: all at the drop level
-    else { var delta = d - block[0].depth; block.forEach(function (y) { y.depth += delta; }); } // a group keeps its inner levels
-    rest.splice.apply(rest, [at, 0].concat(block));
-    return Mv.normalizeTree(rest, measureKeys()).items;
-  }
-
-  function dragOutline (ol, it) {
-    var drag = null; // { block, from }
-    var marked = null;
-    var clear = function () {
-      if (marked) marked.classList.remove('drop-before', 'drop-after', 'drop-into');
-      ol.querySelector('.ol-end').classList.remove('drop-end');
-      marked = null;
-    };
-    var where = function (e) {
-      var end = e.target.closest && e.target.closest('.ol-end');
-      if (end) return { mode: 'end', row: null, target: null };
-      var row = e.target.closest && e.target.closest('.orow');
-      if (!row) return null;
-      var target = it[Number(row.getAttribute('data-i'))];
-      var b = row.getBoundingClientRect();
-      var f = (e.clientY - b.top) / Math.max(1, b.height);
-      var mode = target.t === 'g' ? (f < 0.28 ? 'before' : f > 0.72 ? 'after' : 'into') : (f < 0.5 ? 'before' : 'after');
-      return { mode: mode, row: row, target: target };
-    };
-    ol.addEventListener('dragstart', function (e) {
-      var row = e.target.closest && e.target.closest('.orow');
-      if (!row) return;
-      var i = Number(row.getAttribute('data-i'));
-      drag = { block: dragBlock(it, i), from: i };
-      try { e.dataTransfer.setData('text/plain', 'measure-groups'); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* older engines */ }
-      ol.classList.add('dragging');
-      setTimeout(function () {
-        Array.prototype.forEach.call(ol.querySelectorAll('.orow'), function (r) {
-          if (drag && drag.block.indexOf(it[Number(r.getAttribute('data-i'))]) >= 0) r.classList.add('ghost');
-        });
-      }, 0);
-    });
-    ol.addEventListener('dragover', function (e) {
-      if (!drag) return;
-      var w = where(e);
-      if (!w || (w.target && drag.block.indexOf(w.target) >= 0)) { clear(); return; }
-      e.preventDefault();
-      try { e.dataTransfer.dropEffect = 'move'; } catch (x) { /* ignore */ }
-      clear();
-      if (w.mode === 'end') { ol.querySelector('.ol-end').classList.add('drop-end'); return; }
-      marked = w.row;
-      marked.classList.add('drop-' + w.mode);
-    });
-    ol.addEventListener('dragleave', function (e) { if (!ol.contains(e.relatedTarget)) clear(); });
-    ol.addEventListener('drop', function (e) {
-      if (!drag) return;
-      e.preventDefault();
-      var w = where(e);
-      var block = drag.block;
-      drag = null;
-      clear();
-      if (!w) return;
-      var next = dropMove(it, block, w.target, w.mode);
-      if (!next) return;
-      var moved = block[0];
-      if (moved.t === 'g') gUi.sel = next.findIndex(function (y) { return y.t === 'g' && y.id === moved.id; });
-      if (block.length > 1 && block.every(function (y) { return y.t === 'm'; })) gUi.checked = {};
-      saveTree(next);
-    });
-    ol.addEventListener('dragend', function () {
-      drag = null;
-      clear();
-      ol.classList.remove('dragging');
-      Array.prototype.forEach.call(ol.querySelectorAll('.ghost'), function (r) { r.classList.remove('ghost'); });
-    });
-  }
 
   function newGroup (depth, show) {
     var g = Mv.clone(Mv.GROUP);
@@ -404,39 +306,185 @@
     return Object.keys(s).length > 1;
   }
 
-  function buildGroupsTab (p) {
-    var g = group(p, 'Measure groups');
-    noData(g);
-    var norm = treeItems();
-    var it = norm.items;
-    if (gUi.sel >= it.length || (gUi.sel >= 0 && it[gUi.sel].t !== 'g')) gUi.sel = -1;
-    if (gUi.sel < 0) gUi.sel = it.findIndex(function (x) { return x.t === 'g'; });
-    g.appendChild(help('Groups can hold measures and other groups. Drag an item by its ⋮⋮ handle: drop it on the top or bottom edge of a row to place it above or below, or on the middle of a group to put it inside. Tick several measures to drag them together. ▲ ▼ ◀ ▶ do the same one step at a time. Click a group to edit it.'));
+  /** "Revenue - Fees", "Revenue: Interest" → group Revenue (top-level items only). */
+  function groupByPrefix (it, label) {
+    var SEP = /\s*(?:-|–|:|\|)\s*/;
+    var top = it.filter(function (x) { return x.t === 'm' && x.depth === 0; });
+    var by = {};
+    top.forEach(function (x) {
+      var parts = String(label(x.key)).split(SEP);
+      if (parts.length > 1 && parts[0]) (by[parts[0]] = by[parts[0]] || []).push(x);
+    });
+    var out = it.slice();
+    Object.keys(by).forEach(function (pre) {
+      var list = by[pre];
+      if (list.length < 2) return;
+      out = out.filter(function (x) { return list.indexOf(x) < 0; });
+      var g = newGroup(0);
+      g.name = pre;
+      list.forEach(function (x) { x.depth = 1; });
+      out.splice.apply(out, [out.length, 0, g].concat(list));
+    });
+    return out;
+  }
 
+  /** The dragged item with everything under it, or — dragging a ticked item while more are ticked — all ticked items. */
+  function dragBlock (it, i, ui) {
+    var x = it[i];
+    if (x.t === 'm' && ui.checked[x.key] && Object.keys(ui.checked).length > 1) {
+      return it.filter(function (y) { return y.t === 'm' && ui.checked[y.key]; });
+    }
+    return it.slice(i, subEnd(it, i));
+  }
+
+  /** After a drag, the click that ends it must not also select or toggle what is under the mouse. */
+  function swallowClick () {
+    var kill = function (e) { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener('click', kill, true);
+    setTimeout(function () { window.removeEventListener('click', kill, true); }, 0);
+  }
+
+  /**
+   * Live sorting: the dragged rows follow the mouse and the other rows move out of the way as it
+   * passes their middle (like a sortable list). Dragging right / left while moving puts the item
+   * one level deeper (into the group above) / higher, within what the outline allows
+   * (Mv.depthRange). The list scrolls when the mouse nears its top or bottom. Esc cancels.
+   */
+  function liveSort (ol, it, ui, save) {
+    ol.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || !e.target.closest) return;
+      if (e.target.closest('button, input, select, textarea, a')) return;
+      var row = e.target.closest('.orow');
+      if (!row || row.parentNode !== ol) return;
+      var i = Number(row.getAttribute('data-i'));
+      var sx = e.clientX; var sy = e.clientY;
+      var d = null;
+      if (e.target.closest('.grip')) e.preventDefault();
+      var onMove = function (ev) {
+        if (!d) {
+          if (Math.abs(ev.clientX - sx) < 5 && Math.abs(ev.clientY - sy) < 5) return;
+          d = startDrag(ol, it, i, ui, sx, sy);
+        }
+        ev.preventDefault();
+        d.move(ev);
+      };
+      var stop = function (cancel) {
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        document.removeEventListener('keydown', onKey);
+        if (!d) return;
+        var res = d.end(cancel);
+        d = null;
+        swallowClick();
+        if (res) save(res); else rebuild();
+      };
+      var onUp = function () { stop(false); };
+      var onCancel = function () { stop(true); };
+      var onKey = function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); stop(true); } };
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onCancel);
+      document.addEventListener('keydown', onKey);
+    });
+  }
+
+  function startDrag (ol, it, i, ui, sx, sy) {
+    var block = dragBlock(it, i, ui);
+    var rows = Array.prototype.slice.call(ol.querySelectorAll(':scope > .orow'));
+    var rowOf = function (x) { return rows[it.indexOf(x)]; };
+    var rest = it.filter(function (x) { return block.indexOf(x) < 0; });
+    var restRows = rest.map(rowOf);
+    var blockRows = block.map(rowOf);
+    var grabbed = rows[i];
+    var offInRow = sy - grabbed.getBoundingClientRect().top;
+    var at = it.slice(0, it.indexOf(block[0])).filter(function (x) { return block.indexOf(x) < 0; }).length;
+    var holder = h('div', { className: 'drag-holder' });
+    ol.insertBefore(holder, blockRows[0]);
+    blockRows.forEach(function (r) { holder.appendChild(r); });
+    ol.classList.add('sorting');
+    var grab = grabbed.getBoundingClientRect().top - holder.getBoundingClientRect().top + offInRow;
+    var base = block[0].depth;
+    var flat = Mv.isFlatBlock(block);
+    var depth = base;
+    var paintDepth = function (dp) {
+      blockRows.forEach(function (r, k) { r.style.paddingLeft = (6 + (flat ? dp : block[k].depth - base + dp) * 20) + 'px'; });
+    };
+    if (flat) paintDepth(depth);
+    var panels = document.getElementById('panels');
+    var last = { clientX: sx, clientY: sy };
+    var place = function () {
+      var y = last.clientY - ol.getBoundingClientRect().top;
+      var n = 0;
+      restRows.forEach(function (r) { if (r.offsetTop + r.offsetHeight / 2 < y) n++; });
+      if (n !== at) {
+        at = n;
+        if (at < restRows.length) ol.insertBefore(holder, restRows[at]); else ol.appendChild(holder);
+      }
+      var rg = Mv.depthRange(rest, at, block);
+      var dp = Math.max(rg.min, Math.min(rg.max, base + Math.round((last.clientX - sx) / 20)));
+      if (dp !== depth) { depth = dp; paintDepth(dp); }
+      holder.style.transform = 'translateY(' + Math.round(y - grab - holder.offsetTop) + 'px)';
+    };
+    var timer = null;
+    var tick = function () {
+      if (panels) {
+        var pr = panels.getBoundingClientRect();
+        var dy = last.clientY < pr.top + 36 ? -12 : last.clientY > pr.bottom - 36 ? 12 : 0;
+        if (dy) { var before = panels.scrollTop; panels.scrollTop += dy; if (panels.scrollTop !== before) place(); }
+      }
+      timer = requestAnimationFrame(tick);
+    };
+    timer = requestAnimationFrame(tick);
+    return {
+      move: function (e) { last = e; place(); },
+      end: function (cancel) {
+        cancelAnimationFrame(timer);
+        ol.classList.remove('sorting');
+        if (cancel) return null;
+        var next = Mv.outlineInsert(rest, at, block, depth);
+        if (block[0].t === 'g') ui.sel = next.findIndex(function (y) { return y.t === 'g' && y.id === block[0].id; });
+        if (flat) ui.checked = {};
+        return next;
+      }
+    };
+  }
+
+  /**
+   * One outline editor. o: { items, missing, ui: { sel, checked }, label(key), sub(key) → text,
+   * eye (items can be hidden), badges(group, i, items) → [nodes], save(items) (store + redraw),
+   * store(items) (store only), card(parent, items, i, store), what ('measures' | 'members') }.
+   */
+  function outlineEditor (g, o) {
+    var it = o.items;
+    var ui = o.ui;
+    if (ui.sel >= it.length || (ui.sel >= 0 && it[ui.sel].t !== 'g')) ui.sel = -1;
+    if (ui.sel < 0) ui.sel = it.findIndex(function (x) { return x.t === 'g'; });
     var ol = h('div', { className: 'ol' });
     it.forEach(function (x, i) {
-      var r = h('div', { className: 'orow' + (x.t === 'g' ? ' g' : '') + (i === gUi.sel ? ' sel' : '') + (x.t === 'm' && !x.show ? ' hid' : '') });
+      var r = h('div', { className: 'orow' + (x.t === 'g' ? ' g' : '') + (i === ui.sel ? ' sel' : '') + (x.t === 'm' && !x.show ? ' hid' : '') });
       r.style.paddingLeft = (6 + x.depth * 20) + 'px';
-      r.draggable = true;
       r.setAttribute('data-i', String(i));
       var nm = h('span', { className: 'nm' });
       if (x.t === 'g') {
         nm.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5v8h13v-7h-6.5l-1.5-1.5h-5z" fill="#fff1ee" stroke="#eb644c"/></svg>';
         nm.appendChild(h('span', { className: 'gname', textContent: x.name || 'Group' }));
-        nm.appendChild(h('span', { className: 'badge' + (/^agg:/.test(x.show) ? ' agg' : ''), textContent: showText(x, leavesOf(it, i)), title: 'Shown when collapsed' }));
-        if (x.total !== 'off' && /^agg:/.test(x.show)) nm.appendChild(h('span', { className: 'badge agg', textContent: 'Σ', title: 'Total while expanded' }));
-        if (mixedUnits(it, i)) nm.appendChild(h('span', { className: 'warn', textContent: '⚠', title: 'The measures in this group have different units' }));
-        nm.addEventListener('click', function () { gUi.sel = i; rebuild(); });
+        (o.badges ? o.badges(x, i, it) : []).forEach(function (b) { nm.appendChild(b); });
+        nm.addEventListener('click', function () { ui.sel = i; rebuild(); });
       } else {
-        var ck = h('input', { type: 'checkbox', title: 'Tick to group with “Group ticked measures”' });
-        ck.checked = !!gUi.checked[x.key];
-        ck.addEventListener('change', function () { if (ck.checked) gUi.checked[x.key] = true; else delete gUi.checked[x.key]; });
-        var eye = h('button', { type: 'button', className: 'eye', title: x.show ? 'Hide this measure' : 'Show this measure', textContent: x.show ? '◉' : '◌' });
-        eye.addEventListener('click', function () { x.show = !x.show; saveTree(it); });
-        nm.append(ck, eye, h('span', { className: 'mn', textContent: measureLabel(x.key) }));
-        var mi = measureInfo(x.key);
-        if (mi && mi.agg) nm.appendChild(h('span', { className: 'src', textContent: mi.agg + '(…)' }));
-        if (norm.missing.indexOf(x.key) >= 0) nm.appendChild(h('span', { className: 'badge', textContent: 'not in the data' }));
+        var ck = h('input', { type: 'checkbox', title: 'Tick to drag together, or to group with “Group ticked”' });
+        ck.checked = !!ui.checked[x.key];
+        ck.addEventListener('change', function () { if (ck.checked) ui.checked[x.key] = true; else delete ui.checked[x.key]; });
+        nm.appendChild(ck);
+        if (o.eye) {
+          var eye = h('button', { type: 'button', className: 'eye', title: x.show ? 'Hide' : 'Show', textContent: x.show ? '◉' : '◌' });
+          eye.addEventListener('click', function () { x.show = !x.show; o.save(it); });
+          nm.appendChild(eye);
+        }
+        nm.appendChild(h('span', { className: 'mn', textContent: o.label(x.key) }));
+        var sub = o.sub ? o.sub(x.key) : '';
+        if (sub) nm.appendChild(h('span', { className: 'src', textContent: sub }));
+        if (o.missing.indexOf(x.key) >= 0) nm.appendChild(h('span', { className: 'badge', textContent: 'not in the data' }));
       }
       var ps = prevSib(it, i); var e = subEnd(it, i);
       var btn = function (op, title, on, txt) {
@@ -444,8 +492,8 @@
         b.disabled = !on;
         b.addEventListener('click', function () {
           var at = OPS[op](it, i);
-          if (x.t === 'g') gUi.sel = at;
-          saveTree(it);
+          if (x.t === 'g') ui.sel = at;
+          o.save(it);
         });
         return b;
       };
@@ -455,87 +503,92 @@
         btn('out', 'Out of the group', x.depth > 0, '◀'),
         btn('in', 'Into the group above', ps >= 0 && it[ps].t === 'g', '▶')
       ]);
-      if (x.t === 'g') bs.appendChild(btn('del', 'Delete the group (keeps its measures)', true, '✕'));
-      else if (norm.missing.indexOf(x.key) >= 0) {
-        var rm = h('button', { type: 'button', className: 'mini', title: 'Forget this measure', textContent: '✕' });
-        rm.addEventListener('click', function () { it.splice(i, 1); saveTree(it); });
+      if (x.t === 'g') bs.appendChild(btn('del', 'Delete the group (keeps what is in it)', true, '✕'));
+      else if (o.missing.indexOf(x.key) >= 0) {
+        var rm = h('button', { type: 'button', className: 'mini', title: 'Forget it', textContent: '✕' });
+        rm.addEventListener('click', function () { it.splice(i, 1); o.save(it); });
         bs.appendChild(rm);
       } else bs.appendChild(h('span', { className: 'mini-gap' }));
       r.append(h('span', { className: 'grip', textContent: '⋮⋮', title: 'Drag to move' }), nm, bs);
       ol.appendChild(r);
     });
-    ol.appendChild(h('div', { className: 'ol-end', textContent: 'Drop here: top level, at the end' }));
-    dragOutline(ol, it);
+    liveSort(ol, it, ui, o.save);
     g.appendChild(ol);
 
     var tb = h('div', { className: 'inline preset-btns tb' });
     var bAdd = h('button', { type: 'button', className: 'btn btn--small', textContent: '+ Group' });
-    bAdd.addEventListener('click', function () { it.push(newGroup(0)); gUi.sel = it.length - 1; saveTree(it); });
-    var bSel = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Group ticked measures' });
+    bAdd.addEventListener('click', function () { it.push(newGroup(0)); ui.sel = it.length - 1; o.save(it); });
+    var bSel = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Group ticked' });
+    bSel.title = 'Puts the ticked ' + o.what + ' into a new group';
     bSel.addEventListener('click', function () {
-      var keys = Object.keys(gUi.checked);
-      if (!keys.length) { setStatus('Tick the measures to group first.'); return; }
-      var isPicked = function (x) { return x.t === 'm' && gUi.checked[x.key]; };
+      if (!Object.keys(ui.checked).length) { setStatus('Tick the ' + o.what + ' to group first.'); return; }
+      var isPicked = function (x) { return x.t === 'm' && ui.checked[x.key]; };
       var first = it.findIndex(isPicked);
+      if (first < 0) return;
       var d = it[first].depth;
       var picked = it.filter(isPicked);
       var before = it.slice(0, first).filter(function (x) { return !isPicked(x); }).length;
       var rest = it.filter(function (x) { return !isPicked(x); });
       picked.forEach(function (x) { x.depth = d + 1; });
-      var ng = newGroup(d);
-      rest.splice.apply(rest, [before, 0, ng].concat(picked));
-      gUi.checked = {};
-      gUi.sel = before;
-      saveTree(rest);
+      rest.splice.apply(rest, [before, 0, newGroup(d)].concat(picked));
+      ui.checked = {};
+      ui.sel = before;
+      o.save(rest);
     });
     var bPre = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Group by name prefix' });
-    bPre.title = 'Measures named like “Revenue - Fees” and “Revenue - Interest” go into a group “Revenue”.';
-    bPre.addEventListener('click', function () { saveTree(groupByPrefix(it)); });
+    bPre.title = 'Names like “Revenue - Fees” and “Revenue - Interest” go into a group “Revenue”.';
+    bPre.addEventListener('click', function () { o.save(groupByPrefix(it, o.label)); });
     var bFlat = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Remove all groups' });
     bFlat.addEventListener('click', function () {
       if (!bFlat.dataset.sure) { bFlat.dataset.sure = '1'; bFlat.textContent = 'Sure?'; setTimeout(function () { delete bFlat.dataset.sure; bFlat.textContent = 'Remove all groups'; }, 2500); return; }
-      saveTree(it.filter(function (x) { return x.t === 'm'; }).map(function (x) { x.depth = 0; return x; }));
+      o.save(it.filter(function (x) { return x.t === 'm'; }).map(function (x) { x.depth = 0; return x; }));
     });
     tb.append(bAdd, bSel, bPre, bFlat);
     g.appendChild(tb);
+    if (ui.sel >= 0 && o.card) o.card(g, it, ui.sel, o.store);
+  }
 
-    if (gUi.sel >= 0) buildGroupCard(g, it, gUi.sel);
+  var DRAG_HELP = 'Drag a row by its ⋮⋮ handle (or its name) to move it: the other rows make room as you go. Drag right to put it into the group above, left to take it out of its group. Tick several to drag them together; Esc cancels. ▲ ▼ ◀ ▶ move one step. Click a group to edit it.';
+
+  // ---------------------------------------------------------------------------
+  // Measure groups tab
+  // ---------------------------------------------------------------------------
+  function buildGroupsTab (p) {
+    var g = group(p, 'Measure groups');
+    noData(g);
+    var norm = treeItems();
+    g.appendChild(help('Groups of measures, and groups of groups, on whichever axis Measure Names is. ' + DRAG_HELP));
+    outlineEditor(g, {
+      items: norm.items,
+      missing: norm.missing,
+      ui: gUi,
+      what: 'measures',
+      eye: true,
+      label: measureLabel,
+      sub: function (k) { var mi = measureInfo(k); return mi && mi.agg ? mi.agg + '(…)' : ''; },
+      badges: function (x, i, it) {
+        var out = [h('span', { className: 'badge' + (/^agg:/.test(x.show) ? ' agg' : ''), textContent: showText(x, leavesOf(it, i)), title: 'Shown when collapsed' })];
+        if (x.total !== 'off' && /^agg:/.test(x.show)) out.push(h('span', { className: 'badge agg', textContent: 'Σ', title: 'Total while expanded' }));
+        if (mixedUnits(it, i)) out.push(h('span', { className: 'warn', textContent: '⚠', title: 'The measures in this group have different units' }));
+        return out;
+      },
+      save: saveTree,
+      store: storeTree,
+      card: buildGroupCard
+    });
 
     var g2 = group(p, 'All groups');
     g2.appendChild(checkboxRow('Hide empty groups', 'groups.hideEmpty'));
     g2.appendChild(help('Leaves out groups whose measures are all hidden.'));
-    note(p, 'Groups and measure settings are kept by measure name, so they stay when filters change and can be moved to another workbook with a preset (Everything).');
+    tabLink(note(p, 'Groups and measure settings are kept by measure name, so they stay when filters change and can be moved to another workbook with a preset (Everything). To group the members of a dimension, see <a href="#" data-tab="rowgroups">Row groups</a> and <a href="#" data-tab="colgroups">Column groups</a>.'));
   }
 
-  /** "Revenue - Fees", "Revenue: Interest" → group Revenue (top-level measures only). */
-  function groupByPrefix (it) {
-    var SEP = /\s*(?:-|–|:|\|)\s*/;
-    var top = it.filter(function (x) { return x.t === 'm' && x.depth === 0; });
-    var by = {};
-    top.forEach(function (x) {
-      var parts = measureLabel(x.key).split(SEP);
-      if (parts.length > 1) (by[parts[0]] = by[parts[0]] || []).push(x);
-    });
-    var out = it.slice();
-    Object.keys(by).forEach(function (pre) {
-      var list = by[pre];
-      if (list.length < 2) return;
-      out = out.filter(function (x) { return list.indexOf(x) < 0; });
-      var at = out.length;
-      var g = newGroup(0);
-      g.name = pre;
-      list.forEach(function (x) { x.depth = 1; });
-      out.splice.apply(out, [at, 0, g].concat(list));
-    });
-    return out;
-  }
-
-  function buildGroupCard (parent, it, i) {
+  function buildGroupCard (parent, it, i, store) {
     var g = it[i];
     var ms = leavesOf(it, i);
     var card = h('div', { className: 'subcard' });
     card.appendChild(h('h4', { textContent: 'Group: ' + (g.name || 'Group') }));
-    var put = function (k, v, re) { g[k] = v; cfg.groups.tree = it; changed(); if (re) rebuild(); };
+    var put = function (k, v, re) { g[k] = v; store(it); if (re) rebuild(); };
 
     var rName = row('Name');
     var name = h('input', { type: 'text', value: g.name });
@@ -580,6 +633,11 @@
       rLab.appendChild(lab);
       card.appendChild(rLab);
     }
+    card.appendChild(startRow(g, put));
+    parent.appendChild(card);
+  }
+
+  function startRow (g, put) {
     var rStart = row('Starts');
     var seg2 = h('div', { className: 'seg' });
     [['expanded', 'Expanded'], ['collapsed', 'Collapsed']].forEach(function (o) {
@@ -589,8 +647,83 @@
       seg2.appendChild(b);
     });
     rStart.appendChild(seg2);
-    card.appendChild(rStart);
-    parent.appendChild(card);
+    return rStart;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Row groups / Column groups tabs: members of a dimension in groups
+  // ---------------------------------------------------------------------------
+  function buildRowGroupsTab (p) { buildMemberGroupsTab(p, 'rows'); }
+  function buildColGroupsTab (p) { buildMemberGroupsTab(p, 'cols'); }
+
+  function buildMemberGroupsTab (p, axis) {
+    var axisName = axis === 'rows' ? 'Rows' : 'Columns';
+    var g = group(p, (axis === 'rows' ? 'Row' : 'Column') + ' groups');
+    var names = (axis === 'rows' ? info.rows : info.cols).filter(function (n) { return n !== 'Measure Names'; });
+    if (!names.length) {
+      note(g, info.measures.length
+        ? 'There is no dimension on <b>' + axisName + '</b>. Put one there in Tableau (or use Layout → Transpose) to group its members.'
+        : 'Open Format Extension from the worksheet to see its dimensions and their members here.');
+      return;
+    }
+    var ui = mgUi[axis];
+    if (names.indexOf(ui.dim) < 0) { ui.dim = names[0]; ui.sel = -1; ui.checked = {}; }
+    if (names.length > 1) {
+      var r = row('Dimension');
+      var seg = h('div', { className: 'seg' });
+      names.forEach(function (n) {
+        var b = h('button', { type: 'button', textContent: n + (hasMemberGroups(n) ? ' •' : '') });
+        b.setAttribute('aria-pressed', String(n === ui.dim));
+        b.addEventListener('click', function () { ui.dim = n; ui.sel = -1; ui.checked = {}; rebuild(); });
+        seg.appendChild(b);
+      });
+      r.appendChild(seg);
+      g.appendChild(r);
+    }
+    var dim = ui.dim;
+    var mem = (info.members && info.members[dim]) || [];
+    if (!mem.length) { note(g, 'Open Format Extension from the worksheet to see the members of <b>' + escapeHtml(dim) + '</b>.'); return; }
+    g.appendChild(help('Groups of ' + dim + ' members, and groups of groups. In the matrix a group expands to its members and collapses to their total (worked out with each measure’s roll-up); members not in a group stay as they are. ' + DRAG_HELP));
+    if (info.memberMore && info.memberMore[dim]) g.appendChild(h('div', { className: 'callout', textContent: 'Showing the first ' + mem.length + ' of ' + info.memberMore[dim] + ' members. The rest stay outside groups.' }));
+    var norm = Mv.normalizeTree(cfg.memberGroups && cfg.memberGroups[dim], mem);
+    var store = function (items) {
+      if (!cfg.memberGroups) cfg.memberGroups = {};
+      // Only groups need saving: with none, the members simply keep the order of the data.
+      if (items.some(function (x) { return x.t === 'g'; })) cfg.memberGroups[dim] = items; else delete cfg.memberGroups[dim];
+      changed();
+    };
+    outlineEditor(g, {
+      items: norm.items,
+      missing: norm.missing,
+      ui: ui,
+      what: 'members',
+      eye: false,
+      label: function (k) { return k; },
+      badges: function (x, i, it) { var n = leavesOf(it, i).length; return [h('span', { className: 'badge', textContent: n + (n === 1 ? ' member' : ' members') })]; },
+      save: function (items) { store(Mv.normalizeTree(items, mem).items); rebuild(); },
+      store: store,
+      card: function (parent, it, i, st) {
+        var grp = it[i];
+        var card = h('div', { className: 'subcard' });
+        card.appendChild(h('h4', { textContent: 'Group: ' + (grp.name || 'Group') }));
+        var put = function (k, v, re) { grp[k] = v; st(it); if (re) rebuild(); };
+        var rName = row('Name');
+        var name = h('input', { type: 'text', value: grp.name });
+        name.addEventListener('input', function () { put('name', name.value); });
+        name.addEventListener('change', rebuild);
+        rName.appendChild(name);
+        card.appendChild(rName);
+        card.appendChild(startRow(grp, put));
+        card.appendChild(help('Collapsed, the group shows the total of its members. Clicking its header in the matrix selects all of them in Tableau.'));
+        parent.appendChild(card);
+      }
+    });
+    tabLink(note(p, 'Groups are kept by member name in this workbook, per dimension (' + escapeHtml(dim) + '), so they follow the dimension if you move it between Rows and Columns. Members that disappear with a filter keep their place.'));
+  }
+
+  function hasMemberGroups (dim) {
+    var t = cfg.memberGroups && cfg.memberGroups[dim];
+    return Array.isArray(t) && t.some(function (x) { return x && x.t === 'g'; });
   }
 
   // ---------------------------------------------------------------------------
@@ -908,6 +1041,7 @@
   var FIELD_PATHS = ['title.text', 'explanation.text', 'export.fileName',
     'groups.tree', // measure groups name this sheet's measures: Everything presets carry them
     'measures', // per measure settings, by measure name
+    'memberGroups', // groups of a dimension's members, by dimension and member name
     'expand.levels', // per Rows / Columns field
     'sort.rowsBy' // a measure name
   ];
