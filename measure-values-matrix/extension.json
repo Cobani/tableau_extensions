@@ -1,7 +1,7 @@
 {
   "file": "measure-values-matrix.trex",
   "id": "com.ilyascoban.vizext.measurevaluesmatrix",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "Measure Values Matrix",
   "description": "Matrix of Measure Names / Measure Values: group measures (groups of groups), put the groups on rows or columns, mix in dimensions, expand and collapse any level, with subtotals, group aggregates and roll-up rules per measure.",
   "author": {

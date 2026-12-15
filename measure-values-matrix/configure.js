@@ -99,7 +99,19 @@
     });
   }
 
+  /**
+   * Redraws the tabs and the open panel. Clearing the panel can make a text box that still has the
+   * focus fire "change", whose handler asks for a redraw while this one is running; that redraw
+   * waits until this one is done (else the tab bar is drawn twice).
+   */
+  var building = false;
   function buildTabs () {
+    if (building) { setTimeout(buildTabs, 0); return; }
+    building = true;
+    try { drawTabs(); } finally { building = false; }
+  }
+
+  function drawTabs () {
     var nav = document.getElementById('tabs');
     var panels = document.getElementById('panels');
     var scroll = panels.scrollTop;
@@ -690,67 +702,184 @@
 
 
   // ---------------------------------------------------------------------------
-  // Measures tab: roll-up rule, name and number format per measure
+  // Measures tab: roll-up rule, name and number format per measure — for one or several at once
   // ---------------------------------------------------------------------------
-  var mUi = { sel: null };
+  var mUi = { sel: [], anchor: null };
+
+  function mcfg (k) {
+    if (!cfg.measures[k] || typeof cfg.measures[k] !== 'object') cfg.measures[k] = {};
+    return cfg.measures[k];
+  }
+
+  /** The value all selected measures share, or undefined when they differ. */
+  function common (keys, fn) {
+    var v = fn(keys[0]);
+    for (var i = 1; i < keys.length; i++) if (JSON.stringify(fn(keys[i])) !== JSON.stringify(v)) return undefined;
+    return v;
+  }
 
   function buildMeasuresTab (p) {
     var g = group(p, 'Measures');
     if (noData(g)) return;
-    if (info.focus && info.focus.item && !mUi.sel) mUi.sel = info.focus.item;
-    if (!mUi.sel || !measureInfo(mUi.sel)) mUi.sel = info.measures[0].key;
-    g.appendChild(help('Tableau sends the values at the worksheet’s level of detail, so totals, collapsed members and group aggregates are worked out here with each measure’s roll-up.'));
+    var all = measureKeys();
+    if (info.focus && info.focus.item && !mUi.sel.length) mUi.sel = [info.focus.item];
+    mUi.sel = mUi.sel.filter(function (k) { return all.indexOf(k) >= 0; });
+    if (!mUi.sel.length) mUi.sel = [all[0]];
+    g.appendChild(help('Tableau sends the values at the worksheet’s level of detail, so totals, collapsed members and group aggregates are worked out here with each measure’s roll-up. Click a measure to edit it; tick several (or Ctrl / ⌘-click, Shift-click for a range) to change them together.'));
+
+    var bar = h('div', { className: 'inline preset-btns' });
+    var bAll = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Select all' });
+    bAll.addEventListener('click', function () { mUi.sel = all.slice(); rebuild(); });
+    var bNone = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Clear' });
+    bNone.addEventListener('click', function () { mUi.sel = [mUi.sel[0]]; rebuild(); });
+    bar.append(bAll, bNone, h('span', { className: 'help', textContent: mUi.sel.length + ' of ' + all.length + ' selected' }));
+    g.appendChild(bar);
+
     var list = h('div', { className: 'memberlist' });
     info.measures.forEach(function (m) {
       var s = Mv.measureCfg(cfg, m.key);
       var roll = s.roll || m.roll;
-      var r = h('div', { className: 'member' + (m.key === mUi.sel ? ' is-sel' : '') });
-      r.style.cursor = 'pointer';
-      r.appendChild(h('span', { className: 'mslot', textContent: m.sample ? m.sample.replace(/[\d.,\s−-]+/g, '#').replace(/#+/g, '#') : '#' }));
+      var on = mUi.sel.indexOf(m.key) >= 0;
+      var r = h('div', { className: 'member mrow' + (on ? ' is-sel' : '') });
+      r.setAttribute('data-key', m.key);
+      var ck = h('input', { type: 'checkbox', title: 'Select (to change several measures together)' });
+      ck.checked = on;
+      ck.addEventListener('click', function (e) { e.stopPropagation(); });
+      ck.addEventListener('change', function () { toggleSel(m.key); });
+      r.appendChild(h('span', { className: 'mslot' }, [ck]));
       r.appendChild(h('span', { className: 'mname' }, [h('span', { textContent: measureLabel(m.key) }), h('span', { className: 'src', textContent: '  ' + (m.agg ? m.agg + '(' + m.label + ')' : m.label) })]));
-      var badge = h('span', { className: 'badge', textContent: labelOf(Mv.ROLLUPS, roll).replace('…', '') + (s.roll ? '' : ' (auto)') });
-      var right = h('span', { className: 'inline' }, [badge]);
+      var fmtName = s.format === 'custom' ? 'Custom' : s.format === 'auto' ? 'Like Tableau' : 'Numbers tab';
+      var right = h('span', { className: 'inline' }, [
+        h('span', { className: 'badge', textContent: fmtName, title: 'Number format' }),
+        h('span', { className: 'badge', textContent: labelOf(Mv.ROLLUPS, roll).replace('…', '') + (s.roll ? '' : ' (auto)'), title: 'Roll-up' })
+      ]);
       if (!s.roll && m.warn) right.appendChild(h('span', { className: 'warn', textContent: '⚠', title: m.agg === 'AGG' ? 'A calculation: its totals stay empty until you pick how it adds up (often a ratio of two measures)' : /AVG|MEDIAN/.test(m.agg) ? 'An average of averages: pick Weighted average for an exact total' : 'Distinct counts can’t be added up exactly' }));
       r.appendChild(right);
-      r.addEventListener('click', function () { mUi.sel = m.key; rebuild(); });
+      r.addEventListener('click', function (e) {
+        if (e.shiftKey && mUi.anchor) {
+          var a = all.indexOf(mUi.anchor); var b = all.indexOf(m.key);
+          mUi.sel = all.slice(Math.min(a, b), Math.max(a, b) + 1);
+        } else if (e.ctrlKey || e.metaKey) {
+          toggleSel(m.key); return;
+        } else {
+          mUi.sel = [m.key];
+          mUi.anchor = m.key;
+        }
+        rebuild();
+      });
       list.appendChild(r);
     });
     g.appendChild(list);
+    p.appendChild(measureCard(mUi.sel));
+  }
 
-    var k = mUi.sel;
-    var mi = measureInfo(k);
-    var base = ['measures', k];
-    if (!cfg.measures[k]) cfg.measures[k] = {};
-    var s = Mv.measureCfg(cfg, k);
+  function toggleSel (k) {
+    var i = mUi.sel.indexOf(k);
+    if (i >= 0) { if (mUi.sel.length > 1) mUi.sel.splice(i, 1); } else mUi.sel.push(k);
+    mUi.anchor = k;
+    rebuild();
+  }
+
+  /** The editor for the selected measures: a change applies to every one of them. */
+  function measureCard (keys) {
+    var many = keys.length > 1;
     var card = h('div', { className: 'subcard' });
-    card.appendChild(h('h4', { textContent: measureLabel(k) }));
-    card.appendChild(textRow('Display name', base.concat('label'), mi.label));
-    var others = info.measures.filter(function (x) { return x.key !== k; }).map(function (x) { return [x.key, measureLabel(x.key)]; });
-    var rolls = [['', 'Automatic: ' + labelOf(Mv.ROLLUPS, mi.roll).replace('…', '') + (mi.agg ? ' (from ' + mi.agg + ')' : '')]].concat(Mv.ROLLUPS);
-    card.appendChild(selectRow('Roll-up', base.concat('roll'), rolls, null, function () {
-      var c = cfg.measures[k];
-      if (c.roll === 'ratio' && !c.num) { c.num = (others[0] || [''])[0]; c.den = (others[1] || others[0] || [''])[0]; }
-      if (c.roll === 'wavg' && !c.w) c.w = (others[0] || [''])[0];
+    card.appendChild(h('h4', { textContent: many ? keys.length + ' measures' : measureLabel(keys[0]) }));
+    var setAll = function (k, v) { keys.forEach(function (x) { mcfg(x)[k] = v; }); changed(); };
+
+    // Display names: one box per selected measure.
+    keys.forEach(function (k) {
+      var mi = measureInfo(k);
+      var r = row(many ? mi.label : 'Display name');
+      var input = h('input', { type: 'text', value: (cfg.measures[k] && cfg.measures[k].label) || '', placeholder: mi.label });
+      input.addEventListener('input', function () {
+        mcfg(k).label = input.value;
+        changed();
+        var nameEl = document.querySelector('.mrow[data-key="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"] .mname > span');
+        if (nameEl) nameEl.textContent = measureLabel(k); // the list follows without a redraw
+      });
+      r.appendChild(input);
+      card.appendChild(r);
+    });
+    if (many) card.appendChild(help('Display names: empty = the name from Tableau.'));
+
+    // Roll-up
+    var others = info.measures.map(function (x) { return [x.key, measureLabel(x.key)]; });
+    var autoText = many ? 'Automatic (from each measure’s aggregation)' : 'Automatic: ' + labelOf(Mv.ROLLUPS, measureInfo(keys[0]).roll).replace('…', '') + (measureInfo(keys[0]).agg ? ' (from ' + measureInfo(keys[0]).agg + ')' : '');
+    var curRoll = common(keys, function (k) { return Mv.measureCfg(cfg, k).roll; });
+    var rRoll = row('Roll-up');
+    var sel = h('select');
+    if (curRoll === undefined) sel.appendChild(h('option', { value: '__mixed', textContent: '— different —' }));
+    [['', autoText]].concat(Mv.ROLLUPS).forEach(function (o) { sel.appendChild(h('option', { value: o[0], textContent: o[1] })); });
+    sel.value = curRoll === undefined ? '__mixed' : curRoll;
+    sel.addEventListener('change', function () {
+      if (sel.value === '__mixed') return;
+      setAll('roll', sel.value);
+      keys.forEach(function (k) {
+        var c = mcfg(k);
+        var rest = others.filter(function (o) { return o[0] !== k; });
+        if (c.roll === 'ratio' && !c.num) { c.num = (rest[0] || [''])[0]; c.den = (rest[1] || rest[0] || [''])[0]; }
+        if (c.roll === 'wavg' && !c.w) c.w = (rest[0] || [''])[0];
+      });
       changed(); rebuild();
-    }));
+    });
+    rRoll.appendChild(sel);
+    card.appendChild(rRoll);
     card.appendChild(help('How totals, collapsed members and group aggregates are worked out. A cell that holds one value from Tableau always shows that value.'));
-    var roll = s.roll || mi.roll;
+    var roll = common(keys, function (k) { return Mv.measureCfg(cfg, k).roll || measureInfo(k).roll; });
+    var pick = function (label, field) {
+      var cur = common(keys, function (k) { return Mv.measureCfg(cfg, k)[field]; });
+      var r = row(label);
+      var s2 = h('select');
+      if (cur === undefined) s2.appendChild(h('option', { value: '__mixed', textContent: '— different —' }));
+      others.forEach(function (o) { s2.appendChild(h('option', { value: o[0], textContent: o[1] })); });
+      s2.value = cur === undefined ? '__mixed' : cur;
+      if (s2.selectedIndex < 0) s2.selectedIndex = 0;
+      s2.addEventListener('change', function () { if (s2.value !== '__mixed') setAll(field, s2.value); });
+      r.appendChild(s2);
+      return r;
+    };
     if (roll === 'ratio') {
-      card.appendChild(selectRow('Numerator', base.concat('num'), others));
-      card.appendChild(selectRow('Denominator', base.concat('den'), others));
+      card.appendChild(pick('Numerator', 'num'));
+      card.appendChild(pick('Denominator', 'den'));
       card.appendChild(help('Total = sum of the numerator ÷ sum of the denominator, e.g. Profit ratio = Σ Profit ÷ Σ Sales.'));
     }
     if (roll === 'wavg') {
-      card.appendChild(selectRow('Weight', base.concat('w'), others));
+      card.appendChild(pick('Weight', 'w'));
       card.appendChild(help('Total = Σ (value × weight) ÷ Σ weight, e.g. average discount weighted by order lines.'));
     }
-    card.appendChild(segRow('Number format', base.concat('format'), [['auto', 'Like Tableau'], ['numbers', 'Numbers tab'], ['custom', 'Custom']], function () {
-      if (cfg.measures[k].format === 'custom' && !cfg.measures[k].fmt) cfg.measures[k].fmt = Mv.clone(cfg.format);
-      changed(); rebuild();
-    }));
-    if (s.format === 'auto') card.appendChild(help('Copies the format Tableau uses for this measure' + (mi.sample ? ' (e.g. ' + mi.sample + ')' : '') + '.'));
-    if (s.format === 'custom') fmtRows(card, base.concat('fmt'));
-    p.appendChild(card);
+
+    // Number format
+    var curFmt = common(keys, function (k) { return Mv.measureCfg(cfg, k).format; });
+    var rFmt = row('Number format');
+    var seg = h('div', { className: 'seg' });
+    [['numbers', 'Numbers tab'], ['auto', 'Like Tableau'], ['custom', 'Custom']].forEach(function (o) {
+      var b = h('button', { type: 'button', textContent: o[1] });
+      b.setAttribute('aria-pressed', String(curFmt === o[0]));
+      b.addEventListener('click', function () {
+        // Custom: every selected measure gets the first one's custom format (or the Numbers tab's to start from).
+        var start = (o[0] === 'custom' && keys.map(function (k) { return cfg.measures[k] && cfg.measures[k].fmt; }).filter(Boolean)[0]) || cfg.format;
+        keys.forEach(function (k) { var c = mcfg(k); c.format = o[0]; if (o[0] === 'custom') c.fmt = Mv.clone(start); });
+        changed(); rebuild();
+      });
+      seg.appendChild(b);
+    });
+    rFmt.appendChild(seg);
+    card.appendChild(rFmt);
+    if (curFmt === undefined) card.appendChild(help('The selected measures use different formats. Pick one to set it for all of them.'));
+    if (curFmt === 'numbers') tabLink(card.appendChild(h('div', { className: 'help', innerHTML: 'Uses the format on the <a href="#" data-tab="numbers">Numbers tab</a>.' })));
+    if (curFmt === 'auto') card.appendChild(help('Copies the format Tableau uses for ' + (many ? 'each measure.' : 'this measure' + (measureInfo(keys[0]).sample ? ' (e.g. ' + measureInfo(keys[0]).sample + ').' : '.'))));
+    if (curFmt === 'custom') {
+      var box = h('div');
+      fmtRows(box, ['measures', keys[0], 'fmt']);
+      // The first measure's format is edited; the others follow it.
+      var sync = function () { keys.slice(1).forEach(function (k) { mcfg(k).fmt = Mv.clone(cfg.measures[keys[0]].fmt); }); changed(); };
+      box.addEventListener('input', sync);
+      box.addEventListener('change', sync);
+      box.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('button')) setTimeout(sync, 0); });
+      card.appendChild(box);
+    }
+    return card;
   }
 
   // ---------------------------------------------------------------------------
@@ -947,7 +1076,7 @@
   function buildNumbersTab (p) {
     var g1 = group(p, 'Number format');
     fmtRows(g1, 'format');
-    g1.appendChild(help('Used by measures set to “Numbers tab” on the Measures tab. Measures set to “Like Tableau” copy Tableau’s format; group aggregates follow their measures.'));
+    g1.appendChild(help('The format of every measure, unless the Measures tab sets “Like Tableau” or “Custom” for it. Group aggregates follow their measures.'));
     var g2 = group(p, 'Chart text');
     g2.appendChild(fontFamilyRow('Font', 'numbers.font'));
     g2.appendChild(help('Font of the matrix and the tooltip. Cell and header fonts are on their tabs.'));

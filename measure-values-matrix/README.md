@@ -94,8 +94,9 @@ Format → Totals.
 
 - **Layout**: stepped (indented) or tabular row headers, transpose, column width (by content, fill,
   fixed), row height, frozen headers, banding, hide empty rows / columns.
-- **Measures**: display name and number format per measure (*Like Tableau* copies the format Tableau
-  uses, *Numbers tab*, or *Custom*).
+- **Measures**: display name, roll-up and number format per measure — select several (tick them, Ctrl / ⌘-click,
+  Shift-click for a range, or Select all) to change them together. Number format: *Numbers tab* (the
+  default), *Like Tableau* (copies the format Tableau uses) or *Custom*.
 - **Cells**: tiles (like Matrix Table) or grid, fills for subtotals, grand totals and group Σ totals,
   negative colour, empty cells.
 - **Colors**: heat map or data bars, one scale per measure (default, since units differ), per top group

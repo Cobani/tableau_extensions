@@ -2,6 +2,11 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.5.0 — 2026-12-15
+- Measures tab: select several measures (tick, Ctrl / ⌘-click, Shift-click, Select all) to change their display names, roll-up and number format together.
+- Every measure now uses the Numbers tab format unless the Measures tab sets Like Tableau or Custom for it (before: Like Tableau). Percentages and currencies need their format set there or on the Numbers tab.
+- Fixed: the Format window could draw its tab bar twice after renaming something.
+
 ## 1.4.0 — 2026-12-15
 - Measure groups tab renamed Row groups (old workbooks keep their groups).
 - New Column groups tab: group the same measures across the top. With column groups, rows show row groups and columns show column groups, and each cell shows the measure that is in both (e.g. Sales / Profit down, Actual / Plan across).

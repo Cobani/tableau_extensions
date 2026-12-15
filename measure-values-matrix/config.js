@@ -104,7 +104,7 @@
     num: '', // ratio: numerator measure
     den: '', // ratio: denominator measure
     w: '', // weighted average: weight measure
-    format: 'auto', // auto (like Tableau's format) | numbers (Numbers tab) | custom (fmt below)
+    format: 'numbers', // numbers (Numbers tab) | auto (like Tableau's format) | custom (fmt below)
     fmt: null
   };
 

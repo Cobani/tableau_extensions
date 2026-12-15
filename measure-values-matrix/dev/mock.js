@@ -185,7 +185,13 @@
             { t: 'm', key: 'Days to ship', depth: 1, show: true }
           ]
         },
-        measures: { 'Profit ratio': { roll: 'ratio', num: 'Profit', den: 'Sales' }, Discount: { roll: 'wavg', w: 'Order lines' }, 'Days to ship': { roll: 'wavg', w: 'Order lines' } }
+        measures: {
+          Sales: { format: 'custom', fmt: { scale: 'none', decimals: 0, unit: '$', unitPosition: 'prefix', unitSpace: false } },
+          Profit: { format: 'custom', fmt: { scale: 'none', decimals: 0, unit: '$', unitPosition: 'prefix', unitSpace: false } },
+          'Profit ratio': { roll: 'ratio', num: 'Profit', den: 'Sales', format: 'custom', fmt: { scale: 'percent', decimals: 1, pctFromRatio: true } },
+          Discount: { roll: 'wavg', w: 'Order lines', format: 'custom', fmt: { scale: 'percent', decimals: 1, pctFromRatio: true } },
+          'Days to ship': { roll: 'wavg', w: 'Order lines', format: 'custom', fmt: { scale: 'none', decimals: 1 } }
+        }
       })
     };
   }

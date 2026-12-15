@@ -117,6 +117,7 @@ test('measureCfg: per measure settings over the defaults, custom format merged',
   assert.equal(s.fmt.decimals, 2);
   assert.equal(s.fmt.scale, Mv.FORMAT.scale);
   assert.equal(Mv.measureCfg(cfg, 'Other').roll, '');
+  assert.equal(Mv.measureCfg(cfg, 'Other').format, 'numbers', 'measures use the Numbers tab format unless set otherwise');
 });
 
 test('depthRange / outlineInsert: where a dragged item can go and at which level', function () {

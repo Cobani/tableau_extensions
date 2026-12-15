@@ -178,7 +178,8 @@
     info.measures = raw.measures.map(function (m) {
       var mc = M[m.key];
       var def = Mv.defaultRoll(m.agg);
-      return { key: m.key, label: m.label, agg: m.agg, roll: def.roll, warn: def.warn, sample: mc && mc.fmt ? Mv.formatNumber(1234.5, mc.fmt) : '' };
+      var tf = Mv.guessFormat(m.samples); // Tableau's own format: the dialog reads units ($, %) from it
+      return { key: m.key, label: m.label, agg: m.agg, roll: def.roll, warn: def.warn, sample: Mv.formatNumber(1234.5, tf || (mc && mc.fmt) || cfg.format) };
     });
     var lv = model ? model.levels : { rows: raw.axes.rows, cols: raw.axes.cols };
     info.rows = lv.rows.map(levelName);
