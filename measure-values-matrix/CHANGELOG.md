@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.6.1 — 2026-12-15
+- Fill the width / Fill the height no longer leave a scroll bar: long column headers (also names without spaces) wrap, rows shrink when the matrix is taller than the worksheet, and a few-pixel rounding overflow is trimmed.
+
 ## 1.6.0 — 2026-12-15
 - Layout → Row height: new Fill the height option (rows with values stretch so the matrix reaches the bottom of the worksheet); with Fill the width the matrix fills the whole canvas.
 - Group names can take several lines when their column is narrow (Headers → Group headers → Names can take several lines, on by default).

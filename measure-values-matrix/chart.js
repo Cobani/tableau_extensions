@@ -923,6 +923,8 @@
       // Group names may take several lines; the table only narrows them when it has to (fill width, small zone).
       s.push('.mv th.gr{white-space:normal}.mv th.gr .lab{align-items:flex-start}.mv th.gr .tx{white-space:normal;overflow:visible;overflow-wrap:break-word}.mv th.gr .tg{margin-top:1px}');
     }
+    // Fill the width: column headers may break anywhere (long names without spaces too), so the matrix fits the worksheet.
+    if (L.colWidth === 'fit') s.push('.mv th.ch,.mv th.gr .tx{white-space:normal;overflow-wrap:anywhere;word-break:break-word}');
     if (L.rowHeight === 'fill') s.push('.mv.fillh tbody .v{display:flex;align-items:center;justify-content:' + ({ left: 'flex-start', center: 'center', right: 'flex-end' }[C.align] || 'center') + '}');
     s.push('.mv th.tot .lb{font-weight:800}');
     s.push('.mv th.k{' + textCss(H.cornerStyle) + ';text-align:left;vertical-align:bottom}');
@@ -1079,6 +1081,7 @@
     if (!rows.length) rows = all;
     if (!rows.length) return;
     var spare = el.scroll.clientHeight - t.offsetHeight;
+    if (spare < -1) { shrinkRows(t, rows, spare); return; }
     if (spare <= 1) return;
     var add = spare / rows.length;
     var hs = rows.map(function (r) { return r.getBoundingClientRect().height; });
@@ -1088,6 +1091,29 @@
     rows.forEach(function (r) { Array.prototype.push.apply(tds, r.querySelectorAll('td')); });
     var th = tds.map(function (td) { return td.clientHeight; });
     tds.forEach(function (td, i) { var v = td.firstChild; if (v) v.style.height = Math.max(0, th[i] - pad) + 'px'; });
+    // Sub-pixel rounding can leave the table a few pixels too tall, which would show a scroll bar.
+    var over = Math.ceil(t.getBoundingClientRect().height) - el.scroll.clientHeight;
+    if (over > 0) shrinkRows(t, rows, -over);
+  }
+
+  /** Fill the height when the matrix is too tall: tiles lose their top / bottom padding and get shorter, down to one
+   *  line of text. If that is still not enough, the matrix scrolls. */
+  function shrinkRows (t, rows, spare) {
+    var pad = cfg.cells.style === 'grid' ? 0 : cfg.cells.gap;
+    var vs = [];
+    rows.forEach(function (r) { Array.prototype.forEach.call(r.querySelectorAll('td .v'), function (v) { vs.push(v); }); });
+    if (!vs.length) return;
+    var lineH = Math.ceil(parseFloat(getComputedStyle(vs[0]).fontSize) * 1.25) || 14;
+    var hs = rows.map(function (r) { return r.getBoundingClientRect().height; });
+    var cut = Math.ceil(-spare / rows.length);
+    rows.forEach(function (r, i) {
+      var h = Math.max(lineH + pad, hs[i] - cut);
+      Array.prototype.forEach.call(r.querySelectorAll('td .v'), function (v) {
+        v.style.paddingTop = '0'; v.style.paddingBottom = '0'; v.style.minHeight = '0';
+        v.style.height = Math.max(lineH, h - pad) + 'px';
+      });
+      // Row header text may wrap onto several lines; let it decide the row height only if it needs more.
+    });
   }
 
   /** Frozen headers: each header row sticks at its own offset, each row-header column at its own left. */
