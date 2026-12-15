@@ -278,6 +278,108 @@
     del: function (it, i) { var e = subEnd(it, i); for (var j = i + 1; j < e; j++) it[j].depth--; it.splice(i, 1); return -1; }
   };
 
+  // ---- Drag and drop in the outline -----------------------------------------
+  /**
+   * What a drop moves: the dragged item with everything under it, or — when the dragged item is
+   * a ticked measure and more are ticked — all ticked measures (in outline order).
+   */
+  function dragBlock (it, i) {
+    var x = it[i];
+    if (x.t === 'm' && gUi.checked[x.key] && Object.keys(gUi.checked).length > 1) {
+      return it.filter(function (y) { return y.t === 'm' && gUi.checked[y.key]; });
+    }
+    return it.slice(i, subEnd(it, i));
+  }
+
+  /**
+   * Moves `block` next to `target`: mode before | after (at the target's level; after = below
+   * everything under it) | into (last item of the group) | end (top level, at the end).
+   * Returns the new outline, or null when the drop makes no sense (onto itself or into itself).
+   */
+  function dropMove (it, block, target, mode) {
+    if (target && block.indexOf(target) >= 0) return null;
+    var rest = it.filter(function (y) { return block.indexOf(y) < 0; });
+    var at; var d;
+    if (mode === 'end' || !target) { at = rest.length; d = 0; } else {
+      var t = rest.indexOf(target);
+      if (t < 0) return null;
+      if (mode === 'before') { at = t; d = target.depth; }
+      else if (mode === 'into' && target.t === 'g') { at = subEnd(rest, t); d = target.depth + 1; }
+      else { at = subEnd(rest, t); d = target.depth; }
+    }
+    if (block.every(function (y) { return y.t === 'm'; })) block.forEach(function (y) { y.depth = d; }); // measures: all at the drop level
+    else { var delta = d - block[0].depth; block.forEach(function (y) { y.depth += delta; }); } // a group keeps its inner levels
+    rest.splice.apply(rest, [at, 0].concat(block));
+    return Mv.normalizeTree(rest, measureKeys()).items;
+  }
+
+  function dragOutline (ol, it) {
+    var drag = null; // { block, from }
+    var marked = null;
+    var clear = function () {
+      if (marked) marked.classList.remove('drop-before', 'drop-after', 'drop-into');
+      ol.querySelector('.ol-end').classList.remove('drop-end');
+      marked = null;
+    };
+    var where = function (e) {
+      var end = e.target.closest && e.target.closest('.ol-end');
+      if (end) return { mode: 'end', row: null, target: null };
+      var row = e.target.closest && e.target.closest('.orow');
+      if (!row) return null;
+      var target = it[Number(row.getAttribute('data-i'))];
+      var b = row.getBoundingClientRect();
+      var f = (e.clientY - b.top) / Math.max(1, b.height);
+      var mode = target.t === 'g' ? (f < 0.28 ? 'before' : f > 0.72 ? 'after' : 'into') : (f < 0.5 ? 'before' : 'after');
+      return { mode: mode, row: row, target: target };
+    };
+    ol.addEventListener('dragstart', function (e) {
+      var row = e.target.closest && e.target.closest('.orow');
+      if (!row) return;
+      var i = Number(row.getAttribute('data-i'));
+      drag = { block: dragBlock(it, i), from: i };
+      try { e.dataTransfer.setData('text/plain', 'measure-groups'); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* older engines */ }
+      ol.classList.add('dragging');
+      setTimeout(function () {
+        Array.prototype.forEach.call(ol.querySelectorAll('.orow'), function (r) {
+          if (drag && drag.block.indexOf(it[Number(r.getAttribute('data-i'))]) >= 0) r.classList.add('ghost');
+        });
+      }, 0);
+    });
+    ol.addEventListener('dragover', function (e) {
+      if (!drag) return;
+      var w = where(e);
+      if (!w || (w.target && drag.block.indexOf(w.target) >= 0)) { clear(); return; }
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'move'; } catch (x) { /* ignore */ }
+      clear();
+      if (w.mode === 'end') { ol.querySelector('.ol-end').classList.add('drop-end'); return; }
+      marked = w.row;
+      marked.classList.add('drop-' + w.mode);
+    });
+    ol.addEventListener('dragleave', function (e) { if (!ol.contains(e.relatedTarget)) clear(); });
+    ol.addEventListener('drop', function (e) {
+      if (!drag) return;
+      e.preventDefault();
+      var w = where(e);
+      var block = drag.block;
+      drag = null;
+      clear();
+      if (!w) return;
+      var next = dropMove(it, block, w.target, w.mode);
+      if (!next) return;
+      var moved = block[0];
+      if (moved.t === 'g') gUi.sel = next.findIndex(function (y) { return y.t === 'g' && y.id === moved.id; });
+      if (block.length > 1 && block.every(function (y) { return y.t === 'm'; })) gUi.checked = {};
+      saveTree(next);
+    });
+    ol.addEventListener('dragend', function () {
+      drag = null;
+      clear();
+      ol.classList.remove('dragging');
+      Array.prototype.forEach.call(ol.querySelectorAll('.ghost'), function (r) { r.classList.remove('ghost'); });
+    });
+  }
+
   function newGroup (depth, show) {
     var g = Mv.clone(Mv.GROUP);
     g.id = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
@@ -286,9 +388,11 @@
     return g;
   }
 
-  function showText (g) {
+  /** What a group shows when collapsed; a measure that left the group falls back to its first one (as the matrix does). */
+  function showText (g, leaves) {
     if (g.show === 'none') return 'Nothing';
     if (/^agg:/.test(g.show)) { var a = g.show.slice(4); return (labelOf(Mv.GROUP_AGGS, a)) + ' of measures'; }
+    if (leaves && leaves.indexOf(g.show) < 0) return leaves.length ? measureLabel(leaves[0]) : 'Nothing';
     return measureLabel(g.show);
   }
 
@@ -307,17 +411,19 @@
     var it = norm.items;
     if (gUi.sel >= it.length || (gUi.sel >= 0 && it[gUi.sel].t !== 'g')) gUi.sel = -1;
     if (gUi.sel < 0) gUi.sel = it.findIndex(function (x) { return x.t === 'g'; });
-    g.appendChild(help('Groups can hold measures and other groups. ▲ ▼ move an item within its level, ▶ puts it into the group above it, ◀ takes it out one level. Click a group to edit it.'));
+    g.appendChild(help('Groups can hold measures and other groups. Drag an item by its ⋮⋮ handle: drop it on the top or bottom edge of a row to place it above or below, or on the middle of a group to put it inside. Tick several measures to drag them together. ▲ ▼ ◀ ▶ do the same one step at a time. Click a group to edit it.'));
 
     var ol = h('div', { className: 'ol' });
     it.forEach(function (x, i) {
       var r = h('div', { className: 'orow' + (x.t === 'g' ? ' g' : '') + (i === gUi.sel ? ' sel' : '') + (x.t === 'm' && !x.show ? ' hid' : '') });
       r.style.paddingLeft = (6 + x.depth * 20) + 'px';
+      r.draggable = true;
+      r.setAttribute('data-i', String(i));
       var nm = h('span', { className: 'nm' });
       if (x.t === 'g') {
         nm.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5v8h13v-7h-6.5l-1.5-1.5h-5z" fill="#fff1ee" stroke="#eb644c"/></svg>';
         nm.appendChild(h('span', { className: 'gname', textContent: x.name || 'Group' }));
-        nm.appendChild(h('span', { className: 'badge' + (/^agg:/.test(x.show) ? ' agg' : ''), textContent: showText(x), title: 'Shown when collapsed' }));
+        nm.appendChild(h('span', { className: 'badge' + (/^agg:/.test(x.show) ? ' agg' : ''), textContent: showText(x, leavesOf(it, i)), title: 'Shown when collapsed' }));
         if (x.total !== 'off' && /^agg:/.test(x.show)) nm.appendChild(h('span', { className: 'badge agg', textContent: 'Σ', title: 'Total while expanded' }));
         if (mixedUnits(it, i)) nm.appendChild(h('span', { className: 'warn', textContent: '⚠', title: 'The measures in this group have different units' }));
         nm.addEventListener('click', function () { gUi.sel = i; rebuild(); });
@@ -355,9 +461,11 @@
         rm.addEventListener('click', function () { it.splice(i, 1); saveTree(it); });
         bs.appendChild(rm);
       } else bs.appendChild(h('span', { className: 'mini-gap' }));
-      r.append(nm, bs);
+      r.append(h('span', { className: 'grip', textContent: '⋮⋮', title: 'Drag to move' }), nm, bs);
       ol.appendChild(r);
     });
+    ol.appendChild(h('div', { className: 'ol-end', textContent: 'Drop here: top level, at the end' }));
+    dragOutline(ol, it);
     g.appendChild(ol);
 
     var tb = h('div', { className: 'inline preset-btns tb' });

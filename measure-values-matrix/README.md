@@ -29,8 +29,10 @@ Format → Measure groups is an outline of the measures on Measure Values:
 
 - **+ Group**, **Group ticked measures**, **Group by name prefix** (“Revenue - Fees”, “Revenue - Interest”
   → group *Revenue*), **Remove all groups**.
-- ▲ ▼ move an item within its level, ▶ puts it into the group above it, ◀ takes it out one level. Groups
-  can hold groups.
+- **Drag** an item by its ⋮⋮ handle: drop it on the top or bottom edge of a row to place it above or below,
+  on the middle of a group to put it inside, or on *Drop here: top level, at the end*. A group moves with
+  everything in it; tick several measures to drag them together. ▲ ▼ ◀ ▶ move one step at a time.
+  Groups can hold groups.
 - The eye hides a measure. New measures added to Measure Values appear at the top level; measures removed
   from it keep their place (marked *not in the data*).
 - Per group: **When collapsed** shows *Sum / Average / Min / Max / Median / Count of measures* (worked out

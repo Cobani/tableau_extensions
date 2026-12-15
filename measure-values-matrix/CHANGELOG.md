@@ -2,5 +2,8 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.1.0 — 2026-12-15
+- Measure groups tab: drag measures and groups by their ⋮⋮ handle to reorder them or drop them into a group; tick several measures to drag them together.
+
 ## 1.0.0 — 2026-12-15
 - First version: Measure Names / Measure Values as a matrix, measure groups (groups of groups) on rows or columns, dimensions as levels, expand / collapse, subtotals and grand totals, group aggregates (Sum, Average, Min, Max, Median, Count) with an optional Σ total, roll-up rule per measure, export to Excel / CSV, presets.
