@@ -44,6 +44,7 @@ elegance.
 | Chart data is never stored in the browser (`localStorage`, `sessionStorage`, IndexedDB) | Decided November 2026: privacy on shared machines and with row-level security. Only settings-like things (dialog presets, field-match hints) may be stored |
 | The Format dialog opens **on top of Tableau** (`DialogStyle.Modal`) | Owner's standing rule |
 | No `.trex` that points at localhost, ever | Owner's standing rule |
+| Whenever an extension's `<slug>/*.trex` changes (or a new extension gets one), the same `.trex` is copied to the parent folder `tableau-extensions/` (`python3 release.py` does it; its check fails if a copy is stale) | Owner's standing rule: he loads every `.trex` from that one folder |
 | No outside hosts, CDNs, analytics, or new runtime dependencies | The hosting network blocks them; one safe-list entry must cover everything |
 | Example, mock and screenshot data is made up: generic retail names, invented place names (Harbor St, Northland), no real companies, banks, products, systems, countries or cities | The repo is public |
 | Secrets never go in tracked files, remote URLs, logs or chat | — |

@@ -35,6 +35,10 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import manifest  # noqa: E402  (tools/manifest.py: extension.json → .trex)
 
 TOP = ROOT.parent
+# Claude's sessions mount the repo and its parent folder separately (~/mnt/tableau_extensions and
+# ~/mnt/tableau-extensions); the top-level .trex copies must still land in the parent folder.
+if not (TOP / 'CLAUDE.md').exists() and (pathlib.Path.home() / 'mnt' / 'tableau-extensions' / 'CLAUDE.md').exists():
+    TOP = pathlib.Path.home() / 'mnt' / 'tableau-extensions'
 VERSION = re.compile(r'(extension-version=")(\d+)\.(\d+)\.(\d+)(")')
 
 
