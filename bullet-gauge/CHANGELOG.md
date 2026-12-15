@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bullet-gauge.trex`.
 
+## 1.3.0 — 2026-12-15
+- Right-click now shows only Format Extension… (the standard for every extension); the old right-click menu and its shortcuts are gone.
+
 ## 1.2.0 — 2026-12-10
 - When new data takes a moment to arrive (for example Tableau Server applying a filter), the chart fades and a small "Updating…" pill shows in the top-right corner until the new data is drawn. Quick refreshes and the first load look as before.
 

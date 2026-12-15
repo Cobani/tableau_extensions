@@ -41,7 +41,6 @@
 
     el.scroll.addEventListener('mousemove', onHover);
     el.scroll.addEventListener('mouseleave', function () { hideTooltip(); setHover(null); });
-    el.scroll.addEventListener('contextmenu', onContextMenu);
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
     el.scroll.addEventListener('scroll', function () { hideTooltip(); });
@@ -71,6 +70,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.interaction.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -955,50 +957,6 @@
     return out;
   }
 
-  function check (on, text) { return (on ? '✓ ' : '  ') + text; }
-
-  /** Changes a saved setting from the chart (works while authoring; viewers keep it for the session). */
-  function setSaved (fn) {
-    var c = Cg.read();
-    fn(c);
-    fn(cfg);
-    paint();
-    try {
-      Cg.write(c).catch(function (err) { console.info('Cohort Grid: setting kept for this session only', err && err.message); });
-    } catch (e) { /* read-only */ }
-  }
-
-  function onContextMenu (e) {
-    if (!cfg || !cfg.interaction.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    var items = [];
-    var d = cellFromEvent(e);
-    var hd = d ? null : headFromEvent(e);
-    if (d && !d.c.summary) {
-      items.push({ head: d.c.g.label + '  ×  ' + periodLabel(d.c.idx) });
-      if (!d.c.empty) items.push(['Copy value', function () { copyPlain(d.c.text, 'Value copied'); }]);
-      items.push(['Format heat map…', function () { openDialog({ tab: 'heat' }); }]);
-    } else if (d) {
-      items.push({ head: cfg.layout.summaryLabel + '  ×  ' + periodLabel(d.c.idx) });
-      items.push(['Format summary row…', function () { openDialog({ tab: 'layout' }); }]);
-    } else if (hd) {
-      items.push(['Format headers…', function () { openDialog({ tab: 'headers' }); }]);
-    }
-    if (d || hd) items.push(null);
-    items.push({ head: 'Cells show' });
-    [['value', 'Value'], ['pct', '% of cohort size'], ['pctPrev', '% of previous period']].forEach(function (o) {
-      items.push([check(cfg.values.show === o[0], o[1]), function () { setSaved(function (x) { x.values.show = o[0]; }); }]);
-    });
-    items.push(null);
-    items.push([check(cfg.layout.summary !== 'none', 'Average row'), function () { setSaved(function (x) { x.layout.summary = x.layout.summary === 'none' ? 'bottom' : 'none'; }); }]);
-    items.push([check(cfg.sort.cohorts === 'desc', 'Newest cohort first'), function () { setSaved(function (x) { x.sort.cohorts = x.sort.cohorts === 'desc' ? 'asc' : 'desc'; }); }]);
-    items.push(null);
-    items = items.concat(exportItems().slice(1));
-    items.push(null, ['Layout…', function () { openDialog({ tab: 'layout' }); }], ['Format extension…', function () { openDialog(null); }]);
-    showMenu(items, e.clientX, e.clientY);
-  }
-
   function showMenu (items, x, y, alignRight) {
     var m = el.menu;
     m.innerHTML = '';
@@ -1246,8 +1204,6 @@
       toast('Couldn’t copy here. Use an export instead.', true);
     }
   }
-
-  function copyPlain (text, msg) { copyRich(esc(text), text, msg); }
 
   // ---------------------------------------------------------------------------
   function showEmpty (html) {

@@ -50,8 +50,6 @@
     el.plot.addEventListener('scroll', function () { hideTooltip(); hideMenu(); hoverTableau(null); });
     el.plot.addEventListener('click', onClick);
     el.plot.addEventListener('dblclick', onDblClick);
-    el.plot.addEventListener('contextmenu', onContextMenu);
-    el.card.addEventListener('contextmenu', function (e) { if (!el.plot.contains(e.target) && e.target !== el.search) onContextMenu(e); });
     document.addEventListener('mousedown', function (e) { if (!el.menu.contains(e.target)) hideMenu(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
@@ -81,6 +79,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.interaction.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -1243,54 +1244,6 @@
   // ---------------------------------------------------------------------------
   // Right-click menu
   // ---------------------------------------------------------------------------
-  function onContextMenu (e) {
-    if (!cfg || !cfg.interaction.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    var it = itemFromEvent(e);
-    var obj = itemOf(it);
-    var items = [];
-    if (obj) {
-      var isNode = it.t === 'n';
-      items.push({ head: isNode ? headerText(obj.L) + ' · ' + obj.label : obj.a.label + ' → ' + obj.b.label });
-      items.push(sameItem(it, state.sel) ? ['Clear selection', function () { select(null); }] : ['Select', function () { select(it); }]);
-      if (isNode) {
-        items.push(['Search for “' + (obj.label.length > 30 ? obj.label.slice(0, 29) + '…' : obj.label) + '”', function () {
-          el.search.value = obj.label; onSearch(true);
-        }]);
-        items.push(['Format level “' + headerText(obj.L) + '”…', function () { openDialog({ tab: 'levels', item: obj.L }); }]);
-      }
-      items.push(null);
-    } else if (state.sel) {
-      items.push(['Clear selection', function () { select(null); }], null);
-    }
-    if (state.query) items.push(['Clear search', function () { el.search.value = ''; onSearch(); }], null);
-    items.push(['Levels & data…', function () { openDialog({ tab: 'levels' }); }],
-      ['Nodes & labels…', function () { openDialog({ tab: 'nodes' }); }],
-      ['Links & highlight…', function () { openDialog({ tab: 'links' }); }],
-      ['Numbers…', function () { openDialog({ tab: 'numbers' }); }],
-      null,
-      ['Format extension…', function () { openDialog(null); }]);
-
-    var m = el.menu;
-    m.innerHTML = '';
-    var prevSep = true;
-    items.forEach(function (itm) {
-      if (!itm) { if (!prevSep) m.appendChild(document.createElement('hr')); prevSep = true; return; }
-      prevSep = false;
-      if (itm.head) { var h = document.createElement('div'); h.className = 'menu-head'; h.textContent = itm.head; m.appendChild(h); return; }
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = itm[0];
-      btn.addEventListener('click', function () { hideMenu(); itm[1](); });
-      m.appendChild(btn);
-    });
-    m.style.display = 'block';
-    var vw = document.documentElement.clientWidth;
-    var vh = document.documentElement.clientHeight;
-    m.style.left = Math.max(2, Math.min(e.clientX, vw - m.offsetWidth - 4)) + 'px';
-    m.style.top = Math.max(2, Math.min(e.clientY, vh - m.offsetHeight - 4)) + 'px';
-  }
 
   function hideMenu () { if (el.menu) el.menu.style.display = 'none'; }
 

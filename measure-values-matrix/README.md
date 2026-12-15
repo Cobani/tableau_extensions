@@ -48,7 +48,7 @@ workbooks with the same measure names.
 - Dimensions next to each other on a tile form a hierarchy: click ▸ to collapse a member (it then shows
   its subtotal) or a group (it shows what *When collapsed* says).
 - The toolbar (on hover by default) has ＋ / − one level, **Expand all**, **Collapse all** for rows and
-  columns; the right-click menu has them too.
+  columns.
 - Format → Expand & collapse: allow per axis, click the arrow or the whole header, start state (and per
   level), icon (chevron, + / −, triangle).
 - What a viewer opens or closes lasts while the dashboard is open; nothing is stored in the browser.

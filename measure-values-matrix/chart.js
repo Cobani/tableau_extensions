@@ -47,7 +47,6 @@
 
     el.scroll.addEventListener('mousemove', onHover);
     el.scroll.addEventListener('mouseleave', function () { hideTooltip(); setHover(null); });
-    el.scroll.addEventListener('contextmenu', onContextMenu);
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
     el.scroll.addEventListener('scroll', function () { hideTooltip(); });
@@ -78,6 +77,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.interaction.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -1315,39 +1317,6 @@
     ].concat(pictureItems());
   }
 
-  function onContextMenu (e) {
-    if (!cfg || !cfg.interaction.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    var items = [];
-    var hd = headFromEvent(e);
-    var d = hd ? null : cellFromEvent(e);
-    if (hd) {
-      items.push({ head: hd.n.label });
-      if (hd.n.expandable && cfg.expand[hd.axis]) {
-        var open = isOpen(hd.axis, hd.n, false);
-        items.push([open ? 'Collapse' : 'Expand', function () { toggle(hd.axis, hd.n.key); }]);
-      }
-      if (hd.n.kind === 'group' || hd.n.kind === 'measure') items.push(['Measure groups…', function () { openDialog({ tab: 'groups' }); }]);
-      else items.push(['Format headers…', function () { openDialog({ tab: 'headers' }); }]);
-    } else if (d) {
-      var mc = M[d.c.mk];
-      items.push({ head: mc ? mc.label : '' });
-      if (d.c.v != null) items.push(['Copy value', function () { copyPlain(fmtValue(d.c.mk, d.c.v), 'Value copied'); }]);
-      if (mc && !mc.virtual) items.push(['Format this measure…', function () { openDialog({ tab: 'measures', item: d.c.mk }); }]);
-    }
-    if (hd || d) items.push(null);
-    ['rows', 'cols'].filter(canExpand).forEach(function (a) {
-      var nm = a === 'rows' ? 'rows' : 'columns';
-      items.push(['Expand all ' + nm, function () { setAll(a, true); }]);
-      items.push(['Collapse all ' + nm, function () { setAll(a, false); }]);
-    });
-    items.push(null);
-    items = items.concat(exportItems().slice(1));
-    items.push(null, ['Measure groups…', function () { openDialog({ tab: 'groups' }); }], ['Format extension…', function () { openDialog(null); }]);
-    showMenu(items, e.clientX, e.clientY);
-  }
-
   // ---------------------------------------------------------------------------
   // Export: what is shown (CSV / XLSX), the data behind it, copy to clipboard
   // ---------------------------------------------------------------------------
@@ -1646,8 +1615,6 @@
       toast('Couldn’t copy here. Use an export instead.', true);
     }
   }
-
-  function copyPlain (text, msg) { copyRich(esc(text), text, msg); }
 
   // ---------------------------------------------------------------------------
   function showEmpty (html) {

@@ -13,7 +13,7 @@ title, explanation and card options are the same as **KPI Card 3**, and so is th
 ```
 waterfall.trex   manifest: Marks card tiles + "Format Extension" button
 index.html       chart page
-chart.css/js     header, data reading, chart drawing, tooltip, right-click menu
+chart.css/js     header, data reading, chart drawing, tooltip
 configure.*      Format dialog (every option below)
 config.js        shared defaults, number formatting
 icons.js, icons/extension/ the 14 Figma icons from *Icons for Extension* (same files as KPI Card)
@@ -69,7 +69,7 @@ Viz extensions can't add their own entries to Tableau's right-click menu. There 
   with a Breakdown, a segment shows the row of its member (Others: its first member). A calculated End bar and group brackets show no tooltip.
 - **Save as picture** (Format → Card → Export → *Save as picture button*, off by default) adds a button in the top-right corner
   (on hover) that saves the chart as a PNG picture.
-- **Right-click a bar** in the chart → *Format "Online Sales"…*, Groups…, Axes…, Lines…, Numbers…. **Double-click** a bar
+- **Right-click** anywhere → *Format Extension…* (the only item, as in every extension). **Double-click** a bar
   opens its settings directly.
 
 **Undo and search.** The **↶ / ↷** buttons in the footer (or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z) step back and forward through your changes in this dialog; a slider drag or a typed number counts as one step. The search box above the tabs finds a setting on any tab: type two or more letters, click a result, and the dialog opens that tab and highlights the setting.

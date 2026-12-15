@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.2.0 — 2026-12-15
+- Right-click now shows only Format Extension… (the standard for every extension); the old right-click menu and its shortcuts are gone.
+
 ## 1.1.0 — 2026-12-15
 - Measure groups tab: drag measures and groups by their ⋮⋮ handle to reorder them or drop them into a group; tick several measures to drag them together.
 

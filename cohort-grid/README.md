@@ -47,13 +47,13 @@ it opens the Format dialog next to the grid.
 - **Sort and limits**: cohorts oldest or newest first, last N cohorts only, first N periods only. Period headers from a template: `M{n}`, `Month {n}`, `+{n}`.
 - **Click** a cell to select its cohort and period in Tableau; click a cohort label to select the cohort. **Tooltip**: cohort, period, value,
   cohort size, % of cohort size, % of previous period and the change from the previous period.
-- **Export** (button on hover, right-click menu): Excel and CSV of the grid as shown, Excel and CSV of the data (one row per cohort and period),
+- **Export** (button on hover): Excel and CSV of the grid as shown, Excel and CSV of the data (one row per cohort and period),
   copy to the clipboard, and Save as picture (PNG).
 
 ## Format dialog
 
 Icon · Title & text · **Values** · **Heat map** · **Layout** · **Sort & limits** · **Headers** · Tooltip & actions · Export · Numbers · Card · Presets.
-Right-click or double-click a cell or header to jump to its settings. The window stays on top of Tableau and the grid updates live.
+Double-click a cell or header to jump to its settings; right-click shows *Format Extension…*. The window stays on top of Tableau and the grid updates live.
 
 ## Presets
 

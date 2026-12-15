@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCard.trex`.
 
+## 2.6.1 — 2026-12-15
+- Right-click shows only Format Extension… (the standard for every extension); the browser's own menu no longer appears.
+
 ## 2.6.0 — 2026-12-10
 - Calculated KPI (Format → Big number): show a formula of the Measure and Tooltip-tile measures, e.g. [Net Sales] / [Orders]. Month to date and last month add each field up first and divide once, like SUM(a) / SUM(b) in Tableau. Empty by default, so existing cards look the same.
 

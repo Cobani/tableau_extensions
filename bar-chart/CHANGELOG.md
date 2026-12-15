@@ -2,6 +2,12 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.9.1 — 2026-12-15
+- Format → Tooltip & Actions: Show hidden bars button for bars hidden with the old right-click menu.
+
+## 1.9.0 — 2026-12-15
+- Right-click now shows only Format Extension… (the standard for every extension); the old right-click menu and its shortcuts are gone.
+
 ## 1.8.0 — 2026-12-13
 - Panels: new “Space below title” setting (Grouping tab) sets the gap between each panel title and its chart; default 4 px keeps existing dashboards as they were.
 

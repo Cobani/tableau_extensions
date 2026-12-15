@@ -64,7 +64,7 @@
   const DEFAULT_MAX_PIXELS = 16e6;
   const MAX_SIDE = 16384;
   const MAX_NAME = 80;
-  const SKIP_IDS = ['ext-error-badge', 'ext-error-panel', 'ext-row-notice'];
+  const SKIP_IDS = ['ext-error-badge', 'ext-error-panel', 'ext-row-notice', 'ext-format-menu'];
   const DROP_TAGS = ['script', 'noscript', 'style', 'link', 'template', 'meta', 'iframe', 'video', 'audio', 'object', 'embed'];
   // SVG containers that are never drawn themselves: copied as they are.
   const SVG_RAW = ['defs', 'clippath', 'mask', 'marker', 'pattern', 'lineargradient', 'radialgradient', 'symbol', 'filter', 'title', 'desc', 'metadata'];

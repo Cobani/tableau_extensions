@@ -26,6 +26,14 @@ h.extensions().forEach(function (slug) {
     assert.match(t.version, /^\d+\.\d+\.\d+$/);
   });
 
+  test(slug + ': right-click shows only "Format Extension…" (ExtCore.formatMenu, no menu of its own)', function () {
+    const js = fs.readdirSync(path.join(h.ROOT, slug)).filter(function (f) { return f.endsWith('.js') && f !== 'icons.js'; })
+      .map(function (f) { return h.read(slug + '/' + f); }).join('\n');
+    assert.match(js, /ExtCore\.formatMenu\(\{/, 'call ExtCore.formatMenu at start-up');
+    assert.doesNotMatch(js, /addEventListener\(\s*'contextmenu'/, 'no own right-click menu: use ExtCore.formatMenu');
+    assert.doesNotMatch(js, /function onContextMenu\b/);
+  });
+
   test(slug + ': extension.json names this .trex, id and version (tools/manifest.py writes the .trex from it)', function () {
     const m = JSON.parse(h.read(slug + '/extension.json'));
     assert.equal(m.file, t.file);

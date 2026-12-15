@@ -15,7 +15,7 @@ and an interactive legend. The icon, title, explanation and card options are the
 ```
 line-chart.trex  manifest: Marks card tiles + "Format Extension" button
 index.html       chart page
-chart.css/js     header, legend, data reading, chart drawing, crosshair tooltip, right-click menu
+chart.css/js     header, legend, data reading, chart drawing, crosshair tooltip
 configure.*      Format dialog (every option below)
 config.js        shared defaults, palettes, number formatting
 icons.js, icons/extension/ the 14 Figma icons from *Icons for Extension* (same files as KPI Card)
@@ -69,9 +69,8 @@ show off a feature. **Reset settings** brings those back.
   fire. Click it again, click empty space or press Escape to clear.
 - **Legend**: click an item to hide or show that series, hover to highlight it, double-click to format it. Hiding
   is for this session only; to hide a series for everyone, set it to *Hidden* in Format → Series.
-- **Right-click** a line, an area or a legend item → *Format "Revenue"…*, *Hide "Revenue"*, Series…, Areas &
-  stacking…, Reference lines & band…, Axes…, Lines…, Legend & tooltip…, Numbers…. **Double-click** a line opens its
-  settings directly. (Viz extensions can't add entries to Tableau's own right-click menu.)
+- **Right-click** anywhere → *Format Extension…* (the only item, as in every extension). **Double-click** a line
+  opens its settings directly.
 - **Format Extension** button at the bottom of the Marks card opens the same dialog.
 
 In the dialog, the **↶ / ↷** buttons in the footer (or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z) step back and forward through your changes; a slider drag or a typed number counts as one step. The search box above the tabs finds a setting on any tab: type two or more letters, click a result, and the dialog opens that tab and highlights the setting.

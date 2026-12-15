@@ -39,7 +39,6 @@
 
     el.svg.addEventListener('mousemove', onHover);
     el.svg.addEventListener('mouseleave', onLeave);
-    el.svg.addEventListener('contextmenu', onContextMenu);
     el.svg.addEventListener('click', onMarkClick);
     document.addEventListener('click', function (e) {
       const path = e.composedPath ? e.composedPath() : [];
@@ -69,6 +68,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.chart.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -915,37 +917,6 @@
 
   function hideTooltip () {
     if (el.tooltip) el.tooltip.style.display = 'none';
-  }
-
-  function onContextMenu (e) {
-    if (!cfg || !cfg.chart.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    var items = [
-      ['Chart…', { tab: 'chart' }],
-      ['Scale…', { tab: 'scale' }],
-      ['Ranges…', { tab: 'ranges' }],
-      ['Actual, target…', { tab: 'actual' }],
-      ['Labels…', { tab: 'labels' }],
-      ['Numbers…', { tab: 'numbers' }],
-      null,
-      ['Format extension…', null]
-    ];
-    var m = el.menu;
-    m.innerHTML = '';
-    items.forEach(function (it) {
-      if (!it) { m.appendChild(document.createElement('hr')); return; }
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = it[0];
-      btn.addEventListener('click', function () { openDialog(it[1]); });
-      m.appendChild(btn);
-    });
-    m.style.display = 'block';
-    var vw = document.documentElement.clientWidth;
-    var vh = document.documentElement.clientHeight;
-    m.style.left = Math.min(e.clientX, vw - m.offsetWidth - 4) + 'px';
-    m.style.top = Math.min(e.clientY, vh - m.offsetHeight - 4) + 'px';
   }
 
   function hideMenu () {

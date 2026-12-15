@@ -15,7 +15,7 @@ are the same as **KPI Card**; the card options and presets are the same as **Bar
 ```
 data-lineage.trex  manifest: Marks card tiles + "Format Extension" button
 index.html         chart page
-chart.css/js       header, legend, search, data reading, layout, links, highlight, tooltip, right-click menu
+chart.css/js       header, legend, search, data reading, layout, links, highlight, tooltip
 configure.*        Format dialog (every option below)
 config.js          shared defaults, settings read / write, colours
 icons.js, icons/   the Figma icons from *Icons for Extension* (same files as KPI Card)
@@ -67,11 +67,10 @@ level) and opens the Format dialog next to the chart.
 - **+/− button** on the right of a node: hides or shows its relations in the next columns. Nodes reached only through
   it disappear and the columns close up; a collapsed node shows how many items it hides (`+4`). Search shows matches
   even inside collapsed nodes. *Start collapsed* (Search & actions) opens the sheet with only the first column.
-- **+/− in a column header** (or right-click a node → *Expand all / Collapse all “level”*): expands or collapses every
+- **+/− in a column header**: expands or collapses every
   node of that level. Expanding a level also expands the levels before it, so its relations show.
 - **Double-click** a node: opens Format → Levels & details on its level.
-- **Right-click**: select lineage, expand / collapse, expand all / collapse all, search for this node, format its
-  level, and quick links to the Format tabs.
+- **Right-click** anywhere → *Format Extension…* (the only item, as in every extension).
 - **Save as picture** (off by default; Format → Card → Export): a button in the top-right corner, shown on hover, saves the
   chart as a PNG. The whole lineage is saved, also the part you would have to scroll to; the search box is left out.
 - **Tableau's tooltip** (off by default; Format → Search & actions → Tooltip): hovering a node shows the tooltip you design

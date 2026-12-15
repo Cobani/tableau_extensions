@@ -41,7 +41,6 @@
     // on the plot, not the svg: with small multiples every panel has its own svg
     S.el.plot.addEventListener('mousemove', B.onHoverEvent);
     S.el.plot.addEventListener('mouseleave', function () { B.clearHoverNow(); });
-    S.el.plot.addEventListener('contextmenu', B.onContextMenu);
     S.el.plot.addEventListener('click', B.onClick);
     S.el.plot.addEventListener('dblclick', B.onDblClick);
     S.el.plot.addEventListener('wheel', B.onScrollWheel, { passive: false }); // only acts when the chart scrolls
@@ -69,6 +68,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!S.cfg && S.cfg.interaction.rightClickMenu !== false; }, before: function () { B.hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {

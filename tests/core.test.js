@@ -307,3 +307,45 @@ test('hoverTooltip: tuple ids are 1-based, 0 hides, false when unsupported', fun
   assert.deepEqual(got[1], [0, null]);
   assert.equal(core.hoverTooltip({}, 1, { x: 1, y: 1 }), false);
 });
+
+test('formatMenu: right-click shows one "Format Extension…" item, never the browser menu', function () {
+  assert.equal(core.FORMAT_MENU_LABEL, 'Format Extension…');
+  // A tiny fake DOM with listeners, enough for formatMenu.
+  function node (tag) {
+    const n = { tag: tag, style: {}, attrs: {}, kids: [], ls: {}, offsetWidth: 150, offsetHeight: 30 };
+    n.setAttribute = function (k, v) { n.attrs[k] = v; };
+    n.appendChild = function (c) { n.kids.push(c); c.parent = n; return c; };
+    n.addEventListener = function (t, f) { (n.ls[t] = n.ls[t] || []).push(f); };
+    n.contains = function (x) { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+    n.fire = function (t, e) { (n.ls[t] || []).forEach(function (f) { f(e); }); };
+    return n;
+  }
+  const body = node('body');
+  const doc = node('document');
+  doc.body = body; doc.documentElement = { clientWidth: 400, clientHeight: 300 };
+  doc.createElement = node;
+  const win = node('window');
+  const saved = { d: globalThis.document, w: globalThis.window };
+  globalThis.document = doc; globalThis.window = win;
+  try {
+    let enabled = true; let opened = 0; let before = 0;
+    const fm = core.formatMenu({ open: function () { opened++; }, enabled: function () { return enabled; }, before: function () { before++; } });
+    assert.ok(fm && fm.el);
+    assert.equal(core.formatMenu({}), fm, 'installs once');
+    assert.equal(fm.el.kids.length, 1, 'exactly one item');
+    assert.equal(fm.el.kids[0].textContent, 'Format Extension…');
+    let prevented = 0; let stopped = 0;
+    const ev = { clientX: 390, clientY: 10, preventDefault: function () { prevented++; }, stopPropagation: function () { stopped++; } };
+    win.fire('contextmenu', ev);
+    assert.equal(prevented, 1); assert.equal(stopped, 1); assert.equal(before, 1);
+    assert.equal(fm.el.style.display, 'block');
+    assert.equal(fm.el.style.left, (400 - 150 - 4) + 'px', 'kept inside the frame');
+    fm.el.kids[0].fire('click');
+    assert.equal(opened, 1); assert.equal(fm.el.style.display, 'none');
+    enabled = false; // "Right-click menu" off, or not loaded yet: no menu, and no browser menu either
+    win.fire('contextmenu', ev);
+    assert.equal(prevented, 2); assert.equal(fm.el.style.display, 'none');
+  } finally {
+    globalThis.document = saved.d; globalThis.window = saved.w;
+  }
+});

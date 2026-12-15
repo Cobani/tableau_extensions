@@ -14,7 +14,7 @@ extensions, and so is the number formatting.
 ```
 bullet-gauge.trex   manifest: Marks card tiles + "Format Extension" button
 index.html          chart page
-chart.css/js        header, data reading, drawing, tooltip, right-click menu
+chart.css/js        header, data reading, drawing, tooltip
 configure.*         Format dialog (every option below)
 config.js           shared defaults, number formatting
 icons.js, icons/    the Figma icon set (same files as the other extensions)
@@ -50,7 +50,7 @@ Measures are summed over the rows of a category. Rows are shown in the order of 
 
 ## Formatting
 
-Two ways in: the **Format Extension** button at the bottom of the Marks card, or **right-click / double-click** a row or gauge.
+Two ways in: the **Format Extension** button at the bottom of the Marks card, **right-click** (*Format Extension…*), or **double-click** a row or gauge.
 The Format window opens on top of Tableau, and the chart behind it updates live. **Cancel** undoes everything since it opened;
 **Reset tab** restores that tab's defaults. The **↶ / ↷** buttons (or Ctrl/Cmd+Z) undo and redo; the search box finds a setting on any tab.
 

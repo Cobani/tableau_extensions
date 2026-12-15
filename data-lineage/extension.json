@@ -1,7 +1,7 @@
 {
   "file": "data-lineage.trex",
   "id": "com.ilyascoban.vizext.datalineage",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Data Lineage",
   "description": "Data lineage flow: every row is a path (e.g. table → data source → workbook → view). Each dimension on Levels becomes a column of nodes linked to the next; Details add subtitles. Click a node to highlight its lineage and select it in Tableau.",
   "author": {

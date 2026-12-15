@@ -48,8 +48,8 @@ the title empty, the card uses the Measure field name.
 
 ## The "context menu" → Format Extension
 
-Viz extensions don't get a right-click menu of their own. Tableau shows the manifest's `<context-menu>` as a
-**Format Extension** button at the bottom of the Marks card instead. It opens a modeless dialog with six tabs, and every
+Right-click the card → **Format Extension…** (the only item, as in every extension), or use the **Format Extension**
+button at the bottom of the Marks card (the manifest's `<context-menu>`). It opens a modeless dialog with six tabs, and every
 change shows on the card right away. **Cancel** undoes everything since the dialog opened. **Reset tab** restores the
 Figma defaults for that tab.
 

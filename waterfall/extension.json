@@ -1,7 +1,7 @@
 {
   "file": "waterfall.trex",
   "id": "com.ilyascoban.vizext.waterfall",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Waterfall",
   "description": "Waterfall chart: a Start value, any number of changes and an End value, each dropped on the Marks card separately; optional breakdown dimension, groups, clipped-bar markers and header and number formatting.",
   "author": {

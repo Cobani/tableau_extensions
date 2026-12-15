@@ -1,7 +1,7 @@
 {
   "file": "cohort-grid.trex",
   "id": "com.ilyascoban.vizext.cohortgrid",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Cohort Grid",
   "description": "Cohort grid: a retention triangle. Cohorts down the side, periods since the start across the top, every cell shaded by its value, as a number or as a percentage of the cohort size.",
   "author": {

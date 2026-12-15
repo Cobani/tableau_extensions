@@ -1644,7 +1644,14 @@
     }
     var g2 = group(p, 'Actions');
     g2.appendChild(checkboxRow('Right-click menu', 'interaction.rightClickMenu'));
-    g2.appendChild(help('Format, comments, drill, keep only / hide, highlight and quick links to the Format tabs.'));
+    g2.appendChild(help('Right-click shows one item, Format Extension…, the same in every extension.'));
+    var nHidden = (cfg.interaction.hidden || []).length;
+    if (nHidden) {
+      // Bars hidden with the old right-click menu (before Dec 2026) can be shown again here.
+      var unhide = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Show hidden bars (' + nHidden + ')' });
+      unhide.addEventListener('click', function () { cfg.interaction.hidden = []; changed(); rebuild(); });
+      g2.appendChild(h('div', { className: 'inline' }, [h('span', { className: 'help', textContent: nHidden === 1 ? 'One bar is hidden.' : nHidden + ' bars are hidden.' }), unhide]));
+    }
     g2.appendChild(selectRow('Double-click a bar', 'interaction.dblclick', [['drill', 'Drill down (next Dimension field)'], ['format', 'Open its colour settings'], ['none', 'Nothing']]));
     g2.appendChild(checkboxRow('Click selects the bar in Tableau', 'interaction.selectInTableau'));
     g2.appendChild(segRow('Format window', 'interaction.dialog', [['onTop', 'Always on top'], ['floating', 'Floating']]));
@@ -1664,7 +1671,7 @@
     var C = cfg.comments;
     var g1 = group(p, 'Comments on bars');
     g1.appendChild(checkboxRow('Show comments', 'comments.show', rebuild));
-    g1.appendChild(help('Right-click a bar → Add comment, or add one below. Comments are saved in the workbook (while editing it) and show in the tooltip.'));
+    g1.appendChild(help('Add a comment below. Comments are saved in the workbook (while editing it) and show in the tooltip.'));
     g1.appendChild(segRow('Show as', 'comments.display', [['marker', 'Marker (hover to read)'], ['callout', 'Callout with the text']]));
     g1.appendChild(segRow('Marker', 'comments.marker', [['dot', 'Dot'], ['flag', 'Flag'], ['pin', 'Pin'], ['bubble', 'Bubble']]));
     g1.appendChild(colorRow('Color', 'comments.color'));

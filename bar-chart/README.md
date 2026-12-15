@@ -26,7 +26,7 @@ chart-data.js    reading Tableau data, Top N, sorting, drill, colours (the view 
 chart-layout.js  scales, axis ticks, text measuring, label placement, legend items
 chart-card.js    card style, header, drill breadcrumb, legend
 chart-draw.js    the svg plot: bars, lollipops, segments, lines, labels, comments
-chart-interact.js tooltip, hover, click/select, drill, right-click menu, comment editor, live preview
+chart-interact.js tooltip, hover, click/select, drill, comment editor, live preview
 chart.js         start-up, refresh, paint, resize, opening the Format dialog (loaded last)
 configure.*      Format dialog (every option below)
 config.js        shared defaults, number and date formatting, colour palettes
@@ -100,15 +100,14 @@ card too; every field there becomes a `name: value` tooltip row.
 - **Double-click** a bar: drill down into the next Dimension field. Three modes (Breakdown & drill tab):
   *expand that bar and keep the others*, *show only that bar's detail*, or *expand every bar*. A Back / Reset bar
   appears above the chart.
-- **Right-click** a bar: format its colour, add a comment, drill down / up / collapse, keep only, hide, highlight,
-  and quick links to the Format tabs. Viz extensions can't add to Tableau's own right-click menu, so this is the
-  extension's own menu.
+- **Right-click** anywhere → *Format Extension…* (the only item, as in every extension). Bars hidden with the old
+  right-click menu can be shown again in Format → Tooltip & Actions → *Show hidden bars*.
 - **Legend**: click an item to hide / show it, hover to highlight it.
 - **Scroll** (Bars → Width and spacing → *Enable scroll*, off by default): with more bars than *Bars shown at once*,
   a scroll bar appears under the chart (beside it with horizontal bars). Scroll with the mouse wheel or trackpad, drag
   the bar, or click its track. The value axis keeps one range for all bars, so it doesn't jump while scrolling.
   Grouped bars of one member count as one; panels (small multiples) don't scroll.
-- **Comments**: right-click → *Add comment*. They're saved in the workbook (while authoring), shown as a marker (dot,
+- **Comments**: Format → Comments → *Add comment*. They're saved in the workbook (while authoring), shown as a marker (dot,
   flag, pin, bubble) or a callout, and listed in the tooltip and on the Comments tab.
 
 ### Dated event markers

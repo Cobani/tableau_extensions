@@ -50,6 +50,7 @@ elegance.
 | `shared/` changes need a test and a check of every extension | One file, seventeen extensions |
 | Bundled presets hold **every** setting of their chart (field-specific paths excepted) | `tests/presets.test.js` enforces it |
 | Do not edit `shared/lib/`, `**/icons.js` by hand, or anything third-party | Generated / vendored |
+| Right-click shows **only "Format Extension…"**: every extension calls `ExtCore.formatMenu({ open, enabled, before })` once at start-up and adds no `contextmenu` listener or menu of its own (`tests/repo.test.js` enforces it) | Owner's standard, Dec 2026 |
 | The licence situation, the author's contact details in `.trex`, and the push-token setup stay as they are | Owner's decisions |
 
 ## 3. Map
@@ -67,6 +68,7 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                theme.js   ExtTheme  brand themes: apply / save, the Presets-tab section, themes/*.json  (tests/theme.test.js)
                formula.js ExtFormula calculated KPIs: safe formula parser, roll fields up first, dialog editor (tests/formula.test.js)
                timing.js  ExtTiming load timings (?debug)
+               core.js also has formatMenu: the one right-click menu ("Format Extension…" only) for every extension
                dev/mock-tableau.js ExtMock  the one Tableau stand-in behind every dev preview: settings, dialog,
                                     summary data + reader, events, ?cfg= / ?viewing / ?failInit (tests/mock.test.js)
                lib/, fonts/         Tableau Extensions API 1.17, Lato

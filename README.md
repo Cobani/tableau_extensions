@@ -53,7 +53,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 
 ## What every extension can do
 
-- **Format dialog for everything.** Open it with **Format Extension** on the Marks card (or right-click the chart). The chart updates live behind it; **Cancel** undoes everything since it opened and **Reset tab** restores that tab's defaults. It stays on top of Tableau.
+- **Format dialog for everything.** Open it with **Format Extension** on the Marks card (or right-click → **Format Extension…**, the only right-click item in every extension). The chart updates live behind it; **Cancel** undoes everything since it opened and **Reset tab** restores that tab's defaults. It stays on top of Tableau.
 - **Card header** shared by all extensions: an icon (built-in icon set, Tableau shape palettes or your own upload), a title and an explanation line, each with full font control. Titles and explanations can show parameter values and worksheet fields: `<Parameter name>`, `{Sales}`, `{Region.count}` (see [below](#fields-and-parameters-in-titles)).
 - **One number formatter** across the family: K / M / B / Dynamic / full / Percentage / workbook format, decimals, unit text, `+` sign, and negatives as `−201.4`, `-201.4` or `(201.4)`. Tooltips show full, unabbreviated values.
 - **Settings live in the workbook.** They travel with it when you publish to Tableau Server, and new options always come with defaults so older workbooks keep working.
@@ -152,7 +152,7 @@ A bridge chart from a **Start** value through any number of **changes** to an **
 - **Groups:** automatic runs of increases / decreases or custom named groups, with brackets and group totals.
 - **Clipped-bar markers** when the axis doesn't start at zero.
 - Connector lines, gridlines, zero line; one number format for all labels or each label its own.
-- Right-click or double-click a bar to jump straight to its settings.
+- Double-click a bar to jump straight to its settings.
 
 [Full documentation →](waterfall/README.md)
 
@@ -202,8 +202,8 @@ A bar chart for every common bar design, with 22 one-click **Quick looks**.
 - **Drill-down** on double-click (expand one bar, show only its detail, or expand all) with Back / Reset.
 - **Member icons** per bar, from the built-in set, Tableau shape palettes (bundled for GitHub Pages) or uploads.
 - **Targets**, reference lines and bands; **Top N with Others**; sorting by any measure.
-- **Comments:** right-click → *Add comment*, shown as a marker or callout and saved in the workbook.
-- Rich tooltips (% of total, change vs previous bar, % of target), clickable legend, own right-click menu.
+- **Comments:** Format → Comments → *Add comment*, shown as a marker or callout and saved in the workbook.
+- Rich tooltips (% of total, change vs previous bar, % of target), clickable legend.
 - **Data export** (Excel, CSV, copy) and **presets** (export, import, *My presets*).
 
 [Full documentation →](bar-chart/README.md)

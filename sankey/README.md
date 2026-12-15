@@ -16,7 +16,7 @@ presets are the same as **Bar Chart**.
 ```
 sankey.trex        manifest: Marks card tiles + "Format Extension" button
 index.html         chart page
-chart.css/js       header, legend, search, data reading, graph, layout, SVG drawing, highlight, tooltip, right-click menu
+chart.css/js       header, legend, search, data reading, graph, layout, SVG drawing, highlight, tooltip
 configure.*        Format dialog (every option below)
 config.js          shared defaults, settings read / write, number format, colours
 icons.js, icons/   the Figma icons from *Icons for Extension* (same files as KPI Card)
@@ -61,7 +61,7 @@ renamed pills) and opens the Format dialog next to the chart.
 - **Labels** sit beside the nodes (right, left in the last column; or forced to one side) with the name, the formatted
   value and optionally the share of the column total. Long names get an ellipsis; labels that would overlap are left out.
 - **Top N per level**: keep the N largest members of each level and merge the rest into one “Others” node (off by default).
-- **Double-click** a node: opens Format → Levels & data on its level. **Right-click**: select, search, format, quick links.
+- **Double-click** a node: opens Format → Levels & data on its level. **Right-click**: *Format Extension…* (the only item, as in every extension).
 - **Save as picture** (Format → Card → Export): a button in the top-right corner, shown on hover, saves a PNG.
 - **Tableau's tooltip** (off by default; Search & actions → Tooltip): shows the tooltip you design in Tableau instead of
   this extension's own. A node or link stands for many rows; Tableau's tooltip uses the first of them. Needs Tableau

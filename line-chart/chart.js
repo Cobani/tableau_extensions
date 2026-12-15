@@ -44,7 +44,6 @@
 
     el.svg.addEventListener('mousemove', onHover);
     el.svg.addEventListener('mouseleave', function () { hideTooltip(); clearCrosshair(); tableauHover(null); });
-    el.svg.addEventListener('contextmenu', onContextMenu);
     el.svg.addEventListener('click', onPlotClick);
     document.addEventListener('click', function (e) {
       if (selected && !el.svg.contains(e.target) && !el.legend.contains(e.target) && !el.menu.contains(e.target)) clearPick();
@@ -61,7 +60,6 @@
     });
     el.legend.addEventListener('mouseover', function (e) { setHover(legendKey(e)); });
     el.legend.addEventListener('mouseleave', function () { setHover(null); });
-    el.legend.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('mousedown', function (e) {
       if (!el.menu.contains(e.target)) hideMenu();
     });
@@ -82,6 +80,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.chart.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -2045,57 +2046,6 @@
   // ---------------------------------------------------------------------------
   // Right-click menu (viz extensions can't add to Tableau's own menu)
   // ---------------------------------------------------------------------------
-  function onContextMenu (e) {
-    if (!cfg || !cfg.chart.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    clearCrosshair();
-    var key = legendKey(e);
-    var s = null;
-    if (key === '__band') s = { key: '__band', name: cfg.band.label || 'Range' };
-    else if (key && model) s = resolveSeries().find(function (x) { return x.key === key; }) || null;
-    else s = seriesFromEvent(e);
-
-    var items = [];
-    if (s && s.key === '__band') {
-      items.push(['Format band…', { tab: 'refs' }], null);
-    } else if (s) {
-      items.push(['Format “' + s.name + '”…', { tab: 'series', item: s.key }]);
-      items.push([(hidden[s.key] ? 'Show “' : 'Hide “') + s.name + '”', function () { hidden[s.key] = !hidden[s.key]; paint(); }], null);
-    }
-    items.push(
-      ['Series…', { tab: 'series' }],
-      ['Areas & stacking…', { tab: 'areas' }],
-      ['Reference lines & band…', { tab: 'refs' }],
-      ['Axes…', { tab: 'axes' }],
-      ['Lines…', { tab: 'lines' }],
-      ['Legend & tooltip…', { tab: 'legend' }],
-      ['Numbers…', { tab: 'numbers' }],
-      null
-    );
-    if (Object.keys(hidden).some(function (k) { return hidden[k]; })) {
-      items.push(['Show all series', function () { hidden = {}; paint(); }]);
-    }
-    items.push(['Format extension…', null]);
-
-    var m = el.menu;
-    m.innerHTML = '';
-    items.forEach(function (it) {
-      if (!it) { m.appendChild(document.createElement('hr')); return; }
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = it[0];
-      btn.addEventListener('click', function () {
-        if (typeof it[1] === 'function') { hideMenu(); it[1](); } else openDialog(it[1]);
-      });
-      m.appendChild(btn);
-    });
-    m.style.display = 'block';
-    var vw = document.documentElement.clientWidth;
-    var vh = document.documentElement.clientHeight;
-    m.style.left = Math.max(4, Math.min(e.clientX, vw - m.offsetWidth - 4)) + 'px';
-    m.style.top = Math.max(4, Math.min(e.clientY, vh - m.offsetHeight - 4)) + 'px';
-  }
 
   function hideMenu () {
     if (el.menu) el.menu.style.display = 'none';

@@ -49,7 +49,6 @@
 
     el.scroll.addEventListener('mousemove', onHover);
     el.scroll.addEventListener('mouseleave', function () { hideTooltip(); setHover(null); });
-    el.scroll.addEventListener('contextmenu', onContextMenu);
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
     el.scroll.addEventListener('scroll', function () { hideTooltip(); });
@@ -79,6 +78,9 @@
       if (initDone) return;
       if (!boot.retry('no handshake after ' + initTimeout / 1000 + ' s')) showRetry('Tableau has not answered yet.');
     }, initTimeout);
+
+    // Right-click: only "Format Extension…" (the standard for every extension; shared/core.js).
+    ExtCore.formatMenu({ open: function () { openDialog(null); }, enabled: function () { return initDone && !!cfg && cfg.interaction.rightClickMenu !== false; }, before: function () { hideTooltip(); } });
 
     if (window.ExtTiming) ExtTiming.mark('initializeAsync start', boot.attempt ? 'reload #' + boot.attempt : '');
     return tableau.extensions.initializeAsync({ configure: function () { return openDialog(null); } }).then(function () {
@@ -1623,19 +1625,6 @@
     paint();
   }
 
-  function foldAll (axis, on) {
-    var n = axis === 'r' ? model.nR : model.nC;
-    if (n < 2) return;
-    if (!on) {
-      Object.keys(state.folded).forEach(function (k) { if (k.indexOf(axis + ':') === 0) delete state.folded[k]; });
-    } else {
-      var list = axis === 'r' ? (cfg.layout.transpose ? raw.colValues : raw.rowValues) : (cfg.layout.transpose ? raw.rowValues : raw.colValues);
-      // fold every top-level member
-      (list[0] || []).forEach(function (v) { state.folded[axis + ':' + v] = true; });
-    }
-    paint();
-  }
-
   function cycleSort (key) {
     setSaved(function (c) {
       if (c.sort.rowsByCol !== key) { c.sort.rowsByCol = key; c.sort.rowsByDir = 'desc'; } else if (c.sort.rowsByDir === 'desc') c.sort.rowsByDir = 'asc';
@@ -1691,61 +1680,6 @@
       }]);
     });
     return out;
-  }
-
-  function check (on, text) { return (on ? '✓ ' : '  ') + text; }
-
-  function onContextMenu (e) {
-    if (!cfg || !cfg.interaction.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    var items = [];
-    var d = cellFromEvent(e);
-    var hd = d ? null : headFromEvent(e);
-    if (d) {
-      var c = d.c;
-      items.push({ head: [pathText('r', model.rows[c.ri]), pathText('c', model.cols[c.ci])].filter(Boolean).join('  ×  ') });
-      if (!c.empty) items.push(['Copy value', function () { copyPlain(Mx.formatNumber(c.v, fmtOf(c.m, 'cells'), { full: true, fv: c.fv }), 'Value copied'); }]);
-      items.push([c.total ? 'Format totals…' : 'Format cells…', function () { openDialog({ tab: c.total ? 'totals' : 'cells' }); }]);
-    }
-    if (hd) {
-      var h = hd.h;
-      items.push({ head: h.text });
-      if (h.fold) items.push([h.toggle === 'open' ? 'Fold “' + h.text + '” into its total' : 'Unfold “' + h.text + '”', function () { toggleFold(h.fold); }]);
-      if (hd.axis === 'c' && h.sortable) {
-        var on = cfg.sort.rowsByCol === h.key;
-        items.push([check(on && cfg.sort.rowsByDir === 'desc', 'Sort rows by this column, high to low'), function () { setSaved(function (x) { x.sort.rowsByCol = h.key; x.sort.rowsByDir = 'desc'; }); }]);
-        items.push([check(on && cfg.sort.rowsByDir === 'asc', 'Sort rows by this column, low to high'), function () { setSaved(function (x) { x.sort.rowsByCol = h.key; x.sort.rowsByDir = 'asc'; }); }]);
-        if (on) items.push(['Clear sort', function () { setSaved(function (x) { x.sort.rowsByCol = ''; }); }]);
-      }
-      if (h.member != null) items.push(['Header colour for “' + h.text + '”…', function () { openDialog({ tab: 'headers', member: h.member }); }]);
-      items.push(['Format headers…', function () { openDialog({ tab: 'headers' }); }]);
-    }
-    if (model.nR > 1 && cfg.totals.collapsible) items.push(null, ['Fold all rows', function () { foldAll('r', true); }], ['Unfold all rows', function () { foldAll('r', false); }]);
-    if (model.nC > 1 && cfg.totals.collapsible) items.push(['Fold all columns', function () { foldAll('c', true); }], ['Unfold all columns', function () { foldAll('c', false); }]);
-
-    var P = cfg.metrics.pct;
-    var dir = dirOf(P);
-    items.push(null, { head: '% of total' });
-    items.push([check(P.show, 'Show % of total'), function () { setSaved(function (x) { x.metrics.pct.show = !x.metrics.pct.show; }); }]);
-    [['table', 'of the table'], ['across', 'of each row'], ['down', 'of each column']].forEach(function (o) {
-      items.push([check(P.show && dir === o[0], 'Compute ' + o[1]), function () {
-        setSaved(function (x) { x.metrics.pct.show = true; x.metrics.pct.dir = 'inherit'; x.calc.direction = o[0]; });
-      }]);
-    });
-    items.push(null);
-    items.push([check(cfg.totals.rowGrand, 'Total row'), function () { setSaved(function (x) { x.totals.rowGrand = !x.totals.rowGrand; }); }]);
-    items.push([check(cfg.totals.colGrand, 'Total column'), function () { setSaved(function (x) { x.totals.colGrand = !x.totals.colGrand; }); }]);
-    items.push([check(cfg.layout.transpose, 'Swap rows and columns'), function () { state.folded = {}; setSaved(function (x) { x.layout.transpose = !x.layout.transpose; x.sort.rowsByCol = ''; }); }]);
-    items.push(null);
-    items = items.concat(exportItems().slice(1));
-    items.push(null,
-      ['Layout…', function () { openDialog({ tab: 'layout' }); }],
-      ['Calculations…', function () { openDialog({ tab: 'calc' }); }],
-      ['Colors…', function () { openDialog({ tab: 'colors' }); }],
-      null,
-      ['Format extension…', function () { openDialog(null); }]);
-    showMenu(items, e.clientX, e.clientY);
   }
 
   function showMenu (items, x, y, alignRight) {
@@ -2135,8 +2069,6 @@
       toast('Couldn’t copy here. Use an export instead.', true);
     }
   }
-
-  function copyPlain (text, msg) { copyRich(esc(text), text, msg); }
 
   // ---------------------------------------------------------------------------
   function showEmpty (html) {

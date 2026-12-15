@@ -14,7 +14,7 @@ are the same as **Bar Chart**.
 ```
 matrix-table.trex  manifest: Marks card tiles + "Format Extension" button
 index.html         matrix page
-chart.css/js       header, data reading, matrix model and calculations, table, tooltip, right-click menu, export
+chart.css/js       header, data reading, matrix model and calculations, table, tooltip, export
 export.js          CSV and a small XLSX writer (no libraries): fills, fonts, borders, number formats, merged headers
 configure.*        Format dialog (every option below)
 config.js          shared defaults, number and date formatting, Excel number formats
@@ -55,7 +55,7 @@ Presets.
 - **Calculations** (Calculations tab): % of total, difference, % difference (from the previous or first cell), running
   total and rank. **Compute using** sets the direction for all of them, like Tableau's table calculations: *Table*,
   *Table across* (each row), *Table down* (each column), *Pane across* and *Pane down* (within the outer group). Each
-  calculation can override it. The right-click menu switches % of total between table, row and column directly.
+  calculation can override it.
 - Every part of a cell can be shown or hidden: main value, other measures (with or without names), each calculation.
   Their order and placement (under or beside the main value) are on the Calculations tab; their size, colour and fading
   on the Cells tab.
@@ -74,12 +74,12 @@ Presets.
 - **Sort** (Sort tab): members as in the data, by name or by total, at every level; click a column header to sort the
   rows by it (high to low, low to high, off).
 - Hover highlights the row and column; headers stay in view while scrolling (Layout → *Freeze headers*).
-- **Swap rows and columns** (Layout tab or right-click) without moving pills.
+- **Swap rows and columns** (Layout tab) without moving pills.
 - If Tableau delivers the measures as *Measure Names / Measure Values*, the extension pivots them back.
 
 ## Export
 
-The button at the top right (on hover, always or never — Export tab) and the right-click menu offer:
+The button at the top right (on hover, always or never — Export tab) offers:
 
 | Export | What you get |
 | --- | --- |

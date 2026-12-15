@@ -14,6 +14,7 @@
  *   Columns         isMN, isNumericCol, norm, nameParts, cleanName, findColumn
  *   Tableau data    readSummary (row limit, "Updating…" on slow refreshes), rowNotice, setUpdating
  *   Tableau marks   select, clearSelection, hoverTooltip
+ *   Right-click     formatMenu (the only right-click menu: "Format Extension…")
  */
 (function (root) {
   // ---------------------------------------------------------------------------
@@ -254,7 +255,7 @@
         const st = document.createElement('style');
         st.id = 'ext-updating-style';
         st.textContent =
-          'body.ext-is-updating>*:not(#ext-updating):not(#ext-row-notice):not(#ext-error-badge):not(#ext-error-panel):not(script):not(style)' +
+          'body.ext-is-updating>*:not(#ext-updating):not(#ext-row-notice):not(#ext-error-badge):not(#ext-error-panel):not(#ext-format-menu):not(script):not(style)' +
           '{opacity:.5;transition:opacity .2s}' +
           '#ext-updating{position:fixed;top:6px;right:8px;z-index:9990;display:none;align-items:center;gap:6px;padding:3px 9px;' +
           'border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(11,11,11,.12);box-shadow:0 2px 8px rgba(0,0,0,.08);' +
@@ -389,6 +390,73 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Right-click menu — the one standard for every extension (decided Dec 2026):
+  // a single "Format Extension…" item and nothing else. The browser's own menu
+  // never shows, anywhere in the extension. Each chart calls formatMenu once at
+  // start-up; the listener runs in the capture phase, before any chart code.
+  // ---------------------------------------------------------------------------
+  const FORMAT_MENU_LABEL = 'Format Extension…';
+  let formatMenuState = null;
+
+  /**
+   * Installs the right-click menu. opts: open() opens the Format dialog;
+   * enabled() → false hides the menu (the chart's "Right-click menu" setting, or
+   * not loaded yet) — the browser menu stays hidden then too; before() runs
+   * just before the menu shows (hide a tooltip). Installs once; later calls
+   * return the same handle { el, show, hide }. Outside a browser: null.
+   */
+  function formatMenu (opts) {
+    if (formatMenuState) return formatMenuState;
+    if (!hasDom()) return null;
+    opts = opts || {};
+    const win = typeof window !== 'undefined' ? window : root;
+    const m = document.createElement('div');
+    m.id = 'ext-format-menu';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('data-snapshot', 'skip');
+    m.style.cssText = 'position:fixed;display:none;z-index:2147483000;min-width:150px;padding:4px 0;background:#ffffff;' +
+      'border:1px solid rgba(11,11,11,.14);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.14);' +
+      'font:400 12px/1.4 ' + FONT_STACK_FALLBACK + ';color:#2b2b2b;user-select:none';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.textContent = FORMAT_MENU_LABEL;
+    b.style.cssText = 'display:block;width:100%;padding:7px 14px;border:0;background:none;font:inherit;color:inherit;' +
+      'text-align:left;white-space:nowrap;cursor:pointer';
+    b.addEventListener('mouseenter', function () { b.style.background = '#f2f4f6'; });
+    b.addEventListener('mouseleave', function () { b.style.background = 'none'; });
+    m.appendChild(b);
+    document.body.appendChild(m);
+
+    function hide () { m.style.display = 'none'; b.style.background = 'none'; }
+    function show (x, y) {
+      m.style.display = 'block';
+      const vw = document.documentElement ? document.documentElement.clientWidth : 0;
+      const vh = document.documentElement ? document.documentElement.clientHeight : 0;
+      m.style.left = Math.max(0, vw ? Math.min(x, vw - m.offsetWidth - 4) : x) + 'px';
+      m.style.top = Math.max(0, vh ? Math.min(y, vh - m.offsetHeight - 4) : y) + 'px';
+    }
+    b.addEventListener('click', function () {
+      hide();
+      if (typeof opts.open === 'function') opts.open();
+    });
+    win.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      let on = true;
+      try { on = typeof opts.enabled === 'function' ? opts.enabled() !== false : true; } catch (err) { on = false; }
+      if (!on) { hide(); return; }
+      try { if (typeof opts.before === 'function') opts.before(e); } catch (err) { /* a tooltip that won't hide must not block the menu */ }
+      show(e.clientX, e.clientY);
+    }, true);
+    document.addEventListener('mousedown', function (e) { if (!m.contains(e.target)) hide(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    win.addEventListener('blur', hide);
+    formatMenuState = { el: m, show: show, hide: hide };
+    return formatMenuState;
+  }
+
+  // ---------------------------------------------------------------------------
   // Tableau marks: selection (dashboard actions) and Tableau's own tooltip
   // ---------------------------------------------------------------------------
   /**
@@ -446,7 +514,8 @@
     SCALES: SCALES, pickScale: pickScale, fixed: fixed, formatScaled: formatScaled, toNumber: toNumber,
     isMN: isMN, isNumericCol: isNumericCol, norm: norm, nameParts: nameParts, DATE_PARTS: DATE_PARTS, cleanName: cleanName, findColumn: findColumn,
     DEFAULT_MAX_ROWS: DEFAULT_MAX_ROWS, rowLimit: rowLimit, readSummary: readSummary, rowNotice: rowNotice, setUpdating: setUpdating,
-    select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip
+    select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip,
+    FORMAT_MENU_LABEL: FORMAT_MENU_LABEL, formatMenu: formatMenu
   };
 
   root.ExtCore = api;

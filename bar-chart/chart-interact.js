@@ -575,96 +575,9 @@
   // ---------------------------------------------------------------------------
   // Right-click menu
   // ---------------------------------------------------------------------------
-  function onContextMenu (e) {
-    if (!S.cfg || !S.cfg.interaction.rightClickMenu) return;
-    e.preventDefault();
-    hideTooltip();
-    S.state.pinned = null;
-    var d = itemFromEvent(e);
-    var items = [];
-    var n = d && d.node;
-    if (n) {
-      items.push({ head: n.pathLabel + (d.b && S.view.visSeries.length > 1 ? ' · ' + d.b.s.name : '') });
-      items.push(['Format “' + (d.b && S.view.cmode === 'measures' ? d.b.s.name : n.label) + '” colour…', function () { B.openDialog({ tab: 'bars', item: d.b ? d.b.s.key : null, member: n.label }); }]);
-      var nc = B.commentsOf(n).length;
-      items.push([nc ? 'Comments (' + nc + ')…' : 'Add comment…', function () { openNote(n, e.clientX, e.clientY); }]);
-      if (canDrill(n)) items.push(['Drill down to ' + S.raw.dims[n.depth].name, function () { drillDown(n); }]);
-      if (n.parent && S.cfg.drill.mode === 'expandOne') items.push(['Collapse “' + n.parent.label + '”', function () { collapse(n.parent); }]);
-      items.push(null);
-      items.push(['Keep only “' + rootLabel(n) + '”', function () { keepOnly(n); }]);
-      items.push(['Hide “' + rootLabel(n) + '”', function () { hideMember(rootLabel(n)); }]);
-      var hl = (S.cfg.colors.highlight || []).indexOf(n.label) >= 0;
-      items.push([hl ? 'Remove highlight' : 'Highlight “' + n.label + '”', function () { toggleHighlight(n.label); }]);
-    }
-    if (B.isDrilled()) {
-      items.push(null);
-      items.push(['Drill up', drillUp], ['Reset drill-down', resetDrill]);
-    }
-    var hidden = (S.cfg.interaction.hidden || []).length;
-    if (hidden) items.push(['Show hidden bars (' + hidden + ')', function () { setSaved(function (c) { c.interaction.hidden = []; }); }]);
-    items.push(null);
-    items.push(['Chart type…', function () { B.openDialog({ tab: 'type' }); }],
-      ['Bars…', function () { B.openDialog({ tab: 'bars' }); }],
-      ['Value text…', function () { B.openDialog({ tab: 'labels' }); }],
-      ['Dimension axis…', function () { B.openDialog({ tab: 'dimaxis' }); }],
-      ['Measure axis…', function () { B.openDialog({ tab: 'measaxis' }); }],
-      ['Legend…', function () { B.openDialog({ tab: 'legend' }); }],
-      null,
-      ['Format extension…', function () { B.openDialog(null); }]);
-
-    var m = S.el.menu;
-    m.innerHTML = '';
-    var prevSep = true;
-    items.forEach(function (it) {
-      if (!it) { if (!prevSep) m.appendChild(document.createElement('hr')); prevSep = true; return; }
-      prevSep = false;
-      if (it.head) { var h = document.createElement('div'); h.className = 'menu-head'; h.textContent = it.head; m.appendChild(h); return; }
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = it[0];
-      btn.addEventListener('click', function () { hideMenu(); it[1](); });
-      m.appendChild(btn);
-    });
-    m.style.display = 'block';
-    var vw = document.documentElement.clientWidth;
-    var vh = document.documentElement.clientHeight;
-    m.style.left = Math.max(2, Math.min(e.clientX, vw - m.offsetWidth - 4)) + 'px';
-    m.style.top = Math.max(2, Math.min(e.clientY, vh - m.offsetHeight - 4)) + 'px';
-  }
 
   function hideMenu () {
     if (S.el.menu) S.el.menu.style.display = 'none';
-  }
-
-  /** Changes a saved setting from the chart (works while authoring; viewers keep it for the session). */
-  function setSaved (fn) {
-    var c = Bc.read();
-    fn(c);
-    fn(S.cfg);
-    S.state.animate = true;
-    B.paint();
-    try {
-      Bc.write(c).catch(function (err) { console.info('Bar Chart: setting kept for this session only', err && err.message); });
-    } catch (e) { /* read-only */ }
-  }
-
-  function hideMember (label) {
-    setSaved(function (c) { if (c.interaction.hidden.indexOf(label) < 0) c.interaction.hidden.push(label); });
-  }
-
-  function keepOnly (n) {
-    var keep = rootLabel(n);
-    var others = S.view.allNodes.map(function (x) { return x.label; }).filter(function (l) { return l !== keep; });
-    setSaved(function (c) { c.interaction.hidden = others.slice(); });
-  }
-
-  function toggleHighlight (label) {
-    setSaved(function (c) {
-      var i = c.colors.highlight.indexOf(label);
-      if (i >= 0) c.colors.highlight.splice(i, 1); else c.colors.highlight.push(label);
-      c.colors.mode = 'highlight';
-      c.colors.highlightBy = 'auto';
-    });
   }
 
   // ---------------------------------------------------------------------------
@@ -755,7 +668,6 @@
   B.onDblClick = onDblClick;
   B.drillUp = drillUp;
   B.resetDrill = resetDrill;
-  B.onContextMenu = onContextMenu;
   B.hideMenu = hideMenu;
   B.closeNote = closeNote;
 })();
