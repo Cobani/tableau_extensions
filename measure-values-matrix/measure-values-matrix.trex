@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.ilyascoban.vizext.measurevaluesmatrix" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Matrix of Measure Names / Measure Values: group measures (groups of groups), put the groups on rows or columns, mix in dimensions, expand and collapse any level, with subtotals, group aggregates and roll-up rules per measure.</description>
+    <author name="Ilyas Coban" email="ilyas.cbn@gmail.com" organization="Ilyas Coban" website="https://www.linkedin.com/in/ilyascoban/"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>https://cobani.github.io/tableau_extensions/measure-values-matrix/</url>
+    </source-location>
+    <icon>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</icon>
+
+    <!-- Adds the "Format Extension" button that opens configure.html -->
+    <context-menu>
+      <configure-context-menu-item />
+    </context-menu>
+
+    <encoding id="rows">
+      <display-name resource-id="rows-name">Rows</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="8"/>
+      <tooltip resource-id="rows-tooltip">Dimensions down the side, outermost first (e.g. Category, Sub-Category). Put Measure Names here to list the measures and their groups down the side. Optional.</tooltip>
+    </encoding>
+
+    <encoding id="columns">
+      <display-name resource-id="columns-name">Columns</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="8"/>
+      <tooltip resource-id="columns-tooltip">Dimensions across the top, outermost first (e.g. Order Year). Put Measure Names here to show the measures and their groups across. Optional.</tooltip>
+    </encoding>
+
+    <encoding id="values">
+      <display-name resource-id="values-name">Measure Values</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="40"/>
+      <encoding-icon token="metric"/>
+      <tooltip resource-id="values-tooltip">Required. Drop Measure Values here (or measures one by one). Group them in Format Extension → Measure groups.</tooltip>
+    </encoding>
+  </worksheet-extension>
+
+  <resources>
+    <resource id="name"><text locale="en_US">Measure Values Matrix</text></resource>
+    <resource id="rows-name"><text locale="en_US">Rows</text></resource>
+    <resource id="rows-tooltip"><text locale="en_US">Dimensions down the side, outermost first (e.g. Category, Sub-Category). Put Measure Names here to list the measures and their groups down the side. Optional.</text></resource>
+    <resource id="columns-name"><text locale="en_US">Columns</text></resource>
+    <resource id="columns-tooltip"><text locale="en_US">Dimensions across the top, outermost first (e.g. Order Year). Put Measure Names here to show the measures and their groups across. Optional.</text></resource>
+    <resource id="values-name"><text locale="en_US">Measure Values</text></resource>
+    <resource id="values-tooltip"><text locale="en_US">Required. Drop Measure Values here (or measures one by one). Group them in Format Extension → Measure groups.</text></resource>
+  </resources>
+</manifest>

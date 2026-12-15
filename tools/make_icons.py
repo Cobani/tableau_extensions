@@ -167,6 +167,18 @@ def glyph_calendar_filter(d):
             rr(d, (x, y, x + 26, y + 20), 5, ACCENT if (row, col) in ((1, 1), (1, 2)) else (31, 42, 68, 70))
 
 
+
+def glyph_measure_values_matrix(d):
+    rr(d, (52, 52, 228, 80), 8, ACCENT)                  # group header
+    rr(d, (52, 92, 132, 112), 6, (255, 255, 255, 150))   # sub-group headers
+    rr(d, (148, 92, 228, 112), 6, (255, 255, 255, 150))
+    for row in range(3):
+        for col in range(4):
+            x = 52 + col * 46
+            y = 126 + row * 36
+            rr(d, (x, y, x + 38, y + 28), 6, WHITE if row else (255, 255, 255, 200))
+
+
 ICONS = {
     "kpi-card": ("kpi-card/kpiCard.trex", glyph_kpi_card),
     "kpi-card-multi": ("kpi-card-multi/kpiCardMulti.trex", glyph_kpi_card_multi),
@@ -184,6 +196,7 @@ ICONS = {
     "parameter-switcher": ("parameter-switcher/parameter-switcher.trex", glyph_parameter_switcher),
     "narrative-card": ("narrative-card/narrative-card.trex", glyph_narrative_card),
     "calendar-filter": ("calendar-filter/calendar-filter.trex", glyph_calendar_filter),
+    "measure-values-matrix": ("measure-values-matrix/measure-values-matrix.trex", glyph_measure_values_matrix),
 }
 
 ICON_RE = re.compile(r"<icon\s*/>|<icon>.*?</icon>", re.S)

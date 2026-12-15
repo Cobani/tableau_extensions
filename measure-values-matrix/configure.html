@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Measure Values Matrix — Format</title>
+    <link rel="stylesheet" href="../shared/fonts/fonts.css?v=ab949029bd" />
+    <link rel="stylesheet" href="../shared/dialog.css?v=ff9c2d2efc" />
+    <link rel="stylesheet" href="./configure.css?v=51def4b030" />
+  </head>
+
+  <body>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+
+    <main class="body" id="panels"></main>
+
+    <footer class="footer">
+      <button class="btn" id="reset-tab" type="button" title="Restore the defaults for this tab">Reset tab</button>
+      <span class="status" id="status"></span>
+      <button class="btn" id="cancel" type="button">Cancel</button>
+      <button class="btn btn--primary" id="done" type="button">Done</button>
+    </footer>
+
+    <script src="../shared/boot.js?v=22920445c0" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=36403dbc80" data-name="Measure Values Matrix — Format" data-ext-version="1.0.0"></script>
+    <script src="../shared/core.js?v=90e80185e8"></script>
+    <script src="../shared/text.js?v=3ee32fb770"></script>
+    <script src="../shared/theme.js?v=cbd846f937"></script>
+    <script src="../shared/dialog.js?v=e36758a22e"></script>
+    <script src="./icons.js?v=899a3f9c7f"></script>
+    <script src="./config.js?v=ac5fed457d"></script>
+    <script src="./configure.js?v=0b470f1a31"></script>
+    <script>
+      if (window.ExtBoot) {
+        ExtBoot.start(function () { if (!window.MeasureValuesMatrixConfigure) return false; window.MeasureValuesMatrixConfigure.init(); return true; }, { dialog: true });
+      } else {
+        console.error('Could not load the Measure Values Matrix files.');
+      }
+    </script>
+  </body>
+</html>

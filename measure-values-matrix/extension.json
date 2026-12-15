@@ -1,0 +1,49 @@
+{
+  "file": "measure-values-matrix.trex",
+  "id": "com.ilyascoban.vizext.measurevaluesmatrix",
+  "version": "1.0.0",
+  "name": "Measure Values Matrix",
+  "description": "Matrix of Measure Names / Measure Values: group measures (groups of groups), put the groups on rows or columns, mix in dimensions, expand and collapse any level, with subtotals, group aggregates and roll-up rules per measure.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/measure-values-matrix/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "rows",
+      "name": "Rows",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 8,
+      "tooltip": "Dimensions down the side, outermost first (e.g. Category, Sub-Category). Put Measure Names here to list the measures and their groups down the side. Optional."
+    },
+    {
+      "id": "columns",
+      "name": "Columns",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 8,
+      "tooltip": "Dimensions across the top, outermost first (e.g. Order Year). Put Measure Names here to show the measures and their groups across. Optional."
+    },
+    {
+      "id": "values",
+      "name": "Measure Values",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 40,
+      "icon": "metric",
+      "tooltip": "Required. Drop Measure Values here (or measures one by one). Group them in Format Extension → Measure groups."
+    }
+  ]
+}

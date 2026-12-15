@@ -1,6 +1,6 @@
 # AGENTS.md — how to work on this repo (for any AI model or person)
 
-Tableau **viz (worksheet) extensions**, hosted on GitHub Pages. Sixteen extensions, one folder each, no
+Tableau **viz (worksheet) extensions**, hosted on GitHub Pages. Seventeen extensions, one folder each, no
 dependencies, no build step. Read this file before touching anything; it replaces exploring the tree.
 `BACKLOG.md` lists the work that is planned next, each item written as a ready-to-run task.
 
@@ -47,7 +47,7 @@ elegance.
 | No outside hosts, CDNs, analytics, or new runtime dependencies | The hosting network blocks them; one safe-list entry must cover everything |
 | Example, mock and screenshot data is made up: generic retail names, invented place names (Harbor St, Northland), no real companies, banks, products, systems, countries or cities | The repo is public |
 | Secrets never go in tracked files, remote URLs, logs or chat | — |
-| `shared/` changes need a test and a check of every extension | One file, sixteen extensions |
+| `shared/` changes need a test and a check of every extension | One file, seventeen extensions |
 | Bundled presets hold **every** setting of their chart (field-specific paths excepted) | `tests/presets.test.js` enforces it |
 | Do not edit `shared/lib/`, `**/icons.js` by hand, or anything third-party | Generated / vendored |
 | The licence situation, the author's contact details in `.trex`, and the push-token setup stay as they are | Owner's decisions |
@@ -105,6 +105,7 @@ tools/make_icons.py manifest icons (icons/trex-icon.png)
 | parameter-switcher | chart.js | ParameterSwitcher / Ps / ParameterSwitcherConfigure | parameterSwitcher1 | parameter-switcher.trex |
 | narrative-card | chart.js | NarrativeCard / Nc / NarrativeCardConfigure | narrativeCard1 | narrative-card.trex |
 | calendar-filter | chart.js (+ picker.js: the calendar window) | CalendarFilter / Cf / CalendarFilterConfigure (+ CalendarFilterPicker) | calendarFilter1 | calendar-filter.trex |
+| measure-values-matrix | chart.js (+ export.js) | MeasureValuesMatrix / Mv / MeasureValuesMatrixConfigure (+ MvExport) | measureValuesMatrix1 | measure-values-matrix.trex |
 
 Versions: `python3 release.py versions`. Manifest id: `com.ilyascoban.vizext.<slug without dashes>`;
 hosted at `https://cobani.github.io/tableau_extensions/<slug>/`.

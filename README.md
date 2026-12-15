@@ -11,7 +11,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 ![Hosted on GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-222)
 
 [KPI Card](#kpi-card) · [KPI Card Multi](#kpi-card-multi) · [Waterfall](#waterfall) · [Line Chart](#line-chart) · [Bar Chart](#bar-chart) · [Matrix](#matrix) · [Data Lineage](#data-lineage)<br>
-[Sankey](#sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter)
+[Sankey](#sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix)
 
 </div>
 
@@ -49,6 +49,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 | <img src="parameter-switcher/examples/example-1.png" width="120"> | [**Parameter Switcher**](#parameter-switcher) | Tabs, buttons, pills, a toggle or a stepper that set a Tableau parameter | Options (optional) | [`parameter-switcher.trex`](parameter-switcher/parameter-switcher.trex) |
 | <img src="narrative-card/examples/example-1.png" width="120"> | [**Narrative Card**](#narrative-card) | Sentences you write, with live numbers, changes and conditions inside | Measures · Date | [`narrative-card.trex`](narrative-card/narrative-card.trex) |
 | <img src="calendar-filter/examples/example-1.png" width="120"> | [**Calendar Filter**](#calendar-filter) | A text box that opens a calendar window and sets the date filter on the Filters shelf (year, month, week or day) | Start date, End date | [`calendar-filter.trex`](calendar-filter/calendar-filter.trex) |
+| <img src="measure-values-matrix/examples/example-1.png" width="120"> | [**Measure Values Matrix**](#measure-values-matrix) | Measure Names / Measure Values as a matrix with measure groups, expand / collapse and roll-up rules | Rows · Columns · Measure Values | [`measure-values-matrix.trex`](measure-values-matrix/measure-values-matrix.trex) |
 
 ## What every extension can do
 
@@ -435,6 +436,27 @@ A filter, not a chart: a **text box** with the dates chosen; a click opens a **c
 - **Apply / Cancel**, or **Live** filtering on every click. Weeks start on Sunday (or Monday / Saturday).
 
 [Full documentation →](calendar-filter/README.md)
+
+## Measure Values Matrix
+
+<p>
+  <img src="measure-values-matrix/examples/example-1.png" alt="Measure Values Matrix example 1" width="100%">
+</p>
+<p>
+  <img src="measure-values-matrix/examples/example-2.png" alt="Measure Values Matrix example 2" width="100%">
+</p>
+
+Measure Names / Measure Values as a matrix, with your own measure groups and expand / collapse on every level.
+
+**Tiles:** `Rows` (dimensions and/or Measure Names) · `Columns` (dimensions and/or Measure Names) · `Measure Values` (the Measure Values pill, or measures one by one).
+
+- **Measure groups**, groups of groups, built in Format → Measure groups; on rows or columns wherever Measure Names sits, mixed with dimensions (e.g. Year › Measure Names).
+- **Expand / collapse** dimension members and groups; a collapsed group shows **Sum / Average / Min / Max / Median / Count** of its measures, or one of them, and can keep a **Σ total** while expanded.
+- **Roll-up rule per measure** (sum, weighted average, ratio of two measures …) for totals and collapsed members, since Tableau only sends values at the sheet's level of detail.
+- Subtotals and grand totals, stepped or tabular row headers, tiles or grid, heat map or data bars per measure, sort by a measure.
+- **Export** to Excel and CSV (as shown or all expanded, or the data), copy, and save as picture.
+
+[Full documentation →](measure-values-matrix/README.md)
 ## Getting started in Tableau
 
 1. Download the extension's `.trex` file from the table above (or from its folder).
@@ -508,6 +530,7 @@ Then open a browser preview with sample data, no Tableau needed (add `?debug` fo
 | Parameter Switcher | http://localhost:8766/parameter-switcher/dev/preview.html |
 | Narrative Card | http://localhost:8766/narrative-card/dev/preview.html |
 | Calendar Filter | http://localhost:8766/calendar-filter/dev/preview.html |
+| Measure Values Matrix | http://localhost:8766/measure-values-matrix/dev/preview.html |
 
 Every preview runs on one shared stand-in for Tableau (`shared/dev/mock-tableau.js`); each extension's `dev/mock.js` only
 holds its sample data sets. Any preview page (`<extension>/index.html?mock`) also takes `&cfg=<settings JSON>` to start
