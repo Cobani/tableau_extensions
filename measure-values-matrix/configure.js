@@ -20,7 +20,7 @@
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'groups';
   var shapeIndex = null;
-  var info = { measures: [], rows: [], cols: [], hasMN: false, long: false, focus: null, members: {}, memberMore: {} };
+  var info = { measures: [], rows: [], cols: [], hasMN: false, long: false, focus: null };
 
 
 
@@ -44,8 +44,6 @@
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['layout'] },
     { id: 'groups', label: 'Measure groups', build: buildGroupsTab, keys: ['groups'] },
-    { id: 'rowgroups', label: 'Row groups', build: buildRowGroupsTab, keys: [] }, // "Remove all groups" there; Reset tab would also clear the other axis
-    { id: 'colgroups', label: 'Column groups', build: buildColGroupsTab, keys: [] },
     { id: 'measures', label: 'Measures', build: buildMeasuresTab, keys: ['measures'] },
     { id: 'expand', label: 'Expand & collapse', build: buildExpandTab, keys: ['expand'] },
     { id: 'cells', label: 'Cells', build: buildCellsTab, keys: ['cells'] },
@@ -253,10 +251,9 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Outlines: Measure groups, Row groups and Column groups tabs share one editor
+  // Outline editor (Measure groups tab)
   // ---------------------------------------------------------------------------
   var gUi = { sel: -1, checked: {} }; // Measure groups tab
-  var mgUi = { rows: { dim: '', sel: -1, checked: {} }, cols: { dim: '', sel: -1, checked: {} } }; // Row / Column groups
 
   function treeItems () { return Mv.normalizeTree(cfg.groups.tree, measureKeys()); }
   function storeTree (items) { cfg.groups.tree = items; changed(); }
@@ -580,7 +577,7 @@
     var g2 = group(p, 'All groups');
     g2.appendChild(checkboxRow('Hide empty groups', 'groups.hideEmpty'));
     g2.appendChild(help('Leaves out groups whose measures are all hidden.'));
-    tabLink(note(p, 'Groups and measure settings are kept by measure name, so they stay when filters change and can be moved to another workbook with a preset (Everything). To group the members of a dimension, see <a href="#" data-tab="rowgroups">Row groups</a> and <a href="#" data-tab="colgroups">Column groups</a>.'));
+    note(p, 'Groups and measure settings are kept by measure name, so they stay when filters change and can be moved to another workbook with a preset (Everything).');
   }
 
   function buildGroupCard (parent, it, i, store) {
@@ -650,81 +647,6 @@
     return rStart;
   }
 
-  // ---------------------------------------------------------------------------
-  // Row groups / Column groups tabs: members of a dimension in groups
-  // ---------------------------------------------------------------------------
-  function buildRowGroupsTab (p) { buildMemberGroupsTab(p, 'rows'); }
-  function buildColGroupsTab (p) { buildMemberGroupsTab(p, 'cols'); }
-
-  function buildMemberGroupsTab (p, axis) {
-    var axisName = axis === 'rows' ? 'Rows' : 'Columns';
-    var g = group(p, (axis === 'rows' ? 'Row' : 'Column') + ' groups');
-    var names = (axis === 'rows' ? info.rows : info.cols).filter(function (n) { return n !== 'Measure Names'; });
-    if (!names.length) {
-      note(g, info.measures.length
-        ? 'There is no dimension on <b>' + axisName + '</b>. Put one there in Tableau (or use Layout → Transpose) to group its members.'
-        : 'Open Format Extension from the worksheet to see its dimensions and their members here.');
-      return;
-    }
-    var ui = mgUi[axis];
-    if (names.indexOf(ui.dim) < 0) { ui.dim = names[0]; ui.sel = -1; ui.checked = {}; }
-    if (names.length > 1) {
-      var r = row('Dimension');
-      var seg = h('div', { className: 'seg' });
-      names.forEach(function (n) {
-        var b = h('button', { type: 'button', textContent: n + (hasMemberGroups(n) ? ' •' : '') });
-        b.setAttribute('aria-pressed', String(n === ui.dim));
-        b.addEventListener('click', function () { ui.dim = n; ui.sel = -1; ui.checked = {}; rebuild(); });
-        seg.appendChild(b);
-      });
-      r.appendChild(seg);
-      g.appendChild(r);
-    }
-    var dim = ui.dim;
-    var mem = (info.members && info.members[dim]) || [];
-    if (!mem.length) { note(g, 'Open Format Extension from the worksheet to see the members of <b>' + escapeHtml(dim) + '</b>.'); return; }
-    g.appendChild(help('Groups of ' + dim + ' members, and groups of groups. In the matrix a group expands to its members and collapses to their total (worked out with each measure’s roll-up); members not in a group stay as they are. ' + DRAG_HELP));
-    if (info.memberMore && info.memberMore[dim]) g.appendChild(h('div', { className: 'callout', textContent: 'Showing the first ' + mem.length + ' of ' + info.memberMore[dim] + ' members. The rest stay outside groups.' }));
-    var norm = Mv.normalizeTree(cfg.memberGroups && cfg.memberGroups[dim], mem);
-    var store = function (items) {
-      if (!cfg.memberGroups) cfg.memberGroups = {};
-      // Only groups need saving: with none, the members simply keep the order of the data.
-      if (items.some(function (x) { return x.t === 'g'; })) cfg.memberGroups[dim] = items; else delete cfg.memberGroups[dim];
-      changed();
-    };
-    outlineEditor(g, {
-      items: norm.items,
-      missing: norm.missing,
-      ui: ui,
-      what: 'members',
-      eye: false,
-      label: function (k) { return k; },
-      badges: function (x, i, it) { var n = leavesOf(it, i).length; return [h('span', { className: 'badge', textContent: n + (n === 1 ? ' member' : ' members') })]; },
-      save: function (items) { store(Mv.normalizeTree(items, mem).items); rebuild(); },
-      store: store,
-      card: function (parent, it, i, st) {
-        var grp = it[i];
-        var card = h('div', { className: 'subcard' });
-        card.appendChild(h('h4', { textContent: 'Group: ' + (grp.name || 'Group') }));
-        var put = function (k, v, re) { grp[k] = v; st(it); if (re) rebuild(); };
-        var rName = row('Name');
-        var name = h('input', { type: 'text', value: grp.name });
-        name.addEventListener('input', function () { put('name', name.value); });
-        name.addEventListener('change', rebuild);
-        rName.appendChild(name);
-        card.appendChild(rName);
-        card.appendChild(startRow(grp, put));
-        card.appendChild(help('Collapsed, the group shows the total of its members. Clicking its header in the matrix selects all of them in Tableau.'));
-        parent.appendChild(card);
-      }
-    });
-    tabLink(note(p, 'Groups are kept by member name in this workbook, per dimension (' + escapeHtml(dim) + '), so they follow the dimension if you move it between Rows and Columns. Members that disappear with a filter keep their place.'));
-  }
-
-  function hasMemberGroups (dim) {
-    var t = cfg.memberGroups && cfg.memberGroups[dim];
-    return Array.isArray(t) && t.some(function (x) { return x && x.t === 'g'; });
-  }
 
   // ---------------------------------------------------------------------------
   // Measures tab: roll-up rule, name and number format per measure
@@ -1041,7 +963,6 @@
   var FIELD_PATHS = ['title.text', 'explanation.text', 'export.fileName',
     'groups.tree', // measure groups name this sheet's measures: Everything presets carry them
     'measures', // per measure settings, by measure name
-    'memberGroups', // groups of a dimension's members, by dimension and member name
     'expand.levels', // per Rows / Columns field
     'sort.rowsBy' // a measure name
   ];

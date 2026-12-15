@@ -43,20 +43,6 @@ Format → Measure groups is an outline of the measures on Measure Values:
 Groups and per-measure settings are stored by measure name, so presets (Everything) carry them to other
 workbooks with the same measure names.
 
-## Row groups and column groups
-
-Format → **Row groups** / **Column groups** group the members of a dimension on that axis, e.g. Regions
-into *North & East* and *South & West*, or quarters into *H1* and *H2* — with groups of groups, the same
-editor and dragging as measure groups. Pick the dimension at the top when there are several (a • marks
-the ones with groups).
-
-- In the matrix a group expands to its members (with its subtotal) and collapses to their total, worked
-  out with each measure's roll-up. Members not in a group stay as they are.
-- Clicking a group's header selects all its members in Tableau.
-- Groups are kept per dimension and member name, so they follow the dimension between Rows and Columns,
-  and members that disappear with a filter keep their place. The dialog lists up to 600 members per
-  dimension.
-
 ## Expand and collapse
 
 - Dimensions next to each other on a tile form a hierarchy: click ▸ to collapse a member (it then shows

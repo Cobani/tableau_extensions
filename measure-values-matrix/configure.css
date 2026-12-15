@@ -141,7 +141,7 @@
 .member .mslot { font-size: 11px; color: var(--muted); }
 .mini:disabled { opacity: 0.3; cursor: default; }
 
-/* Live sorting in the outlines (Measure groups, Row groups, Column groups) */
+/* Live sorting in the measure-group outline */
 .ol { position: relative; }
 .orow { touch-action: none; }
 .orow .grip { color: #b8bec7; cursor: grab; font-size: 12px; letter-spacing: -2px; flex: none; user-select: none; }

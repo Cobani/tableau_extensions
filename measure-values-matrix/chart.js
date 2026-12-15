@@ -185,15 +185,8 @@
     info.cols = lv.cols.map(levelName);
     info.hasMN = raw.hasMN;
     info.long = raw.long;
-    // Members of every dimension, for Format → Row groups / Column groups (capped: the payload is one string).
-    info.members = {};
-    raw.dims.forEach(function (d) { info.members[d.name] = d.members.slice(0, MEMBER_PAYLOAD_MAX); });
-    info.memberMore = {};
-    raw.dims.forEach(function (d) { if (d.members.length > MEMBER_PAYLOAD_MAX) info.memberMore[d.name] = d.members.length; });
     return info;
   }
-
-  var MEMBER_PAYLOAD_MAX = 600;
 
   function fieldsSig (fields) {
     var out = {};
@@ -427,7 +420,6 @@
   // Model: two axis trees (dimension members, measure groups, measures, totals)
   // ---------------------------------------------------------------------------
   var M = {}; // measure key → { label, roll, num, den, w, fmt, mixed, virtual, leaves, agg }
-  var memberTrees = []; // per dimension: its member groups as a tree (null when it has none)
   var statCache = {};
   var MAX_LEAVES = 4000; // per axis: beyond this the matrix would be unreadable (and slow)
 
@@ -610,35 +602,9 @@
         n.cchildren = dimBelow ? build(li + 1, g, k + '~c', d + 1, true, measure, true, inTot) : n.children;
         return n;
       };
-      var present = members(axis, L, f);
-      var mt = memberTrees[L];
-      var nodes = mt ? memberGroupNodes(mt, present, depth, key) : present.map(function (code) { return member(code, depth); });
+      var nodes = members(axis, L, f).map(function (code) { return member(code, depth); });
       addTotal(nodes, li, L, f, key, depth, measure, dimAnc, inTot);
       return nodes;
-
-      /**
-       * A dimension's members in their groups (Format → Row / Column groups). A group filters on
-       * all its members; expanded it lists them (and its subtotal), collapsed it is one member.
-       */
-      function memberGroupNodes (list, have, d, pkey) {
-        var idx = raw.dims[L].index;
-        var on = new Set(have);
-        var out = [];
-        list.forEach(function (it) {
-          if (it.kind === 'measure') { var c = idx[it.key]; if (c !== undefined && on.has(c)) out.push(member(c, d)); return; }
-          var codes = it.leaves.map(function (k) { return idx[k]; }).filter(function (c) { return c !== undefined && on.has(c); });
-          if (!codes.length) return;
-          count++;
-          var g = f.slice(); g[L] = codes;
-          var k = pkey + '/MG:' + it.id;
-          var n = { kind: 'mgroup', level: L, label: it.name, key: k, depth: d, f: g, measure: measure, inTot: inTot, expandable: true, startOpen: it.start !== 'collapsed' };
-          n.children = memberGroupNodes(it.children, codes, d + 1, k);
-          addTotal(n.children, li, L, g, k, d + 1, measure, true, inTot);
-          n.cchildren = dimBelow ? build(li + 1, g, k + '~c', d + 1, true, measure, true, inTot) : [];
-          out.push(n);
-        });
-        return out;
-      }
     }
 
     /** A subtotal (or, with no dimension above, the grand total) of the members in `nodes`. */
@@ -733,12 +699,6 @@
   function buildModel (allOpen) {
     statCache = {};
     prepareMeasures();
-    memberTrees = raw.dims.map(function (d) {
-      var saved = cfg.memberGroups && cfg.memberGroups[d.name];
-      if (!Array.isArray(saved) || !saved.some(function (x) { return x && x.t === 'g'; })) return null;
-      var t = Mv.measureTree(Mv.normalizeTree(saved, d.members).items, d.members, true);
-      return t.some(function (x) { return x.kind === 'group'; }) ? t : null;
-    });
     var keys = raw.measures.map(function (m) { return m.key; });
     var norm = Mv.normalizeTree(cfg.groups.tree, keys);
     var tree = Mv.measureTree(norm.items, keys, cfg.groups.hideEmpty);
@@ -986,7 +946,7 @@
 
   function hClass (n, axis) {
     var leaf = !n.vis.length;
-    return (axis === 'cols' ? 'ch' : 'rh') + (n.kind === 'group' ? ' gr' : !leaf && n.kind !== 'none' ? ' o' : '') + (n.kind === 'mgroup' ? ' mg' : '') + (n.kind === 'total' || n.gtotal ? ' tot' : '');
+    return (axis === 'cols' ? 'ch' : 'rh') + (n.kind === 'group' ? ' gr' : !leaf && n.kind !== 'none' ? ' o' : '') + (n.kind === 'total' || n.gtotal ? ' tot' : '');
   }
 
   function drawMatrix (m) {
@@ -1171,7 +1131,6 @@
       if (n.kind === 'dim') out.push([raw.dims[n.level].name, n.label]);
       else if (n.kind === 'total') out.push([raw.dims[n.level].name, n.label]);
       else if (n.kind === 'group') out.push(['Group', n.label]);
-      else if (n.kind === 'mgroup') out.push([raw.dims[n.level].name + ' group', n.label + ' (' + n.f[n.level].length + ')']);
     });
     return out;
   }
@@ -1218,7 +1177,7 @@
     var hd = headFromEvent(e);
     if (hd) {
       if (cfg.expand.click === 'header' && hd.n.expandable && cfg.expand[hd.axis]) { toggle(hd.axis, hd.n.key); return; }
-      if (cfg.interaction.selectInTableau && (hd.n.kind === 'dim' || hd.n.kind === 'mgroup')) selectInTableau(hd.n.f);
+      if (cfg.interaction.selectInTableau && hd.n.kind === 'dim') selectInTableau(hd.n.f);
       return;
     }
     var d = cellFromEvent(e);

@@ -451,7 +451,6 @@ Measure Names / Measure Values as a matrix, with your own measure groups and exp
 **Tiles:** `Rows` (dimensions and/or Measure Names) · `Columns` (dimensions and/or Measure Names) · `Measure Values` (the Measure Values pill, or measures one by one).
 
 - **Measure groups**, groups of groups, built in Format → Measure groups; on rows or columns wherever Measure Names sits, mixed with dimensions (e.g. Year › Measure Names).
-- **Row and column groups**: group a dimension's members (e.g. regions, quarters into half-years) on either axis, with expand / collapse and subtotals.
 - **Expand / collapse** dimension members and groups; a collapsed group shows **Sum / Average / Min / Max / Median / Count** of its measures, or one of them, and can keep a **Σ total** while expanded.
 - **Roll-up rule per measure** (sum, weighted average, ratio of two measures …) for totals and collapsed members, since Tableau only sends values at the sheet's level of detail.
 - Subtotals and grand totals, stepped or tabular row headers, tiles or grid, heat map or data bars per measure, sort by a measure.

@@ -6,8 +6,7 @@
  *
  * - Settings live in localStorage, so the matrix and the Format dialog (two
  *   frames) see each other's changes, like they do inside Tableau. With nothing
- *   saved yet, the preview starts with sample measure groups and member groups
- *   (Region in pairs, Order Quarter in half-years) (initialSettings).
+ *   saved yet, the preview starts with sample measure groups (initialSettings).
  * - Sample data (made up): ?data=across | down | yearover | pills | single | big
  *     across    Category › Sub-Category on Rows, Measure Names on Columns (Measure Values, 7 measures)
  *     down      Measure Names on Rows, Order Year › Order Quarter on Columns
@@ -163,22 +162,7 @@
             { t: 'm', key: 'Days to ship', depth: 1, show: true }
           ]
         },
-        measures: { 'Profit ratio': { roll: 'ratio', num: 'Profit', den: 'Sales' }, Discount: { roll: 'wavg', w: 'Order lines' }, 'Days to ship': { roll: 'wavg', w: 'Order lines' } },
-        // Member groups (Format → Row groups / Column groups): regions in pairs, quarters in half-years.
-        memberGroups: {
-          Region: [
-            { t: 'g', id: 'ne', name: 'North & East', depth: 0, start: 'expanded' },
-            { t: 'm', key: 'Northland', depth: 1 }, { t: 'm', key: 'Eastport', depth: 1 },
-            { t: 'g', id: 'sw', name: 'South & West', depth: 0, start: 'expanded' },
-            { t: 'm', key: 'Southgate', depth: 1 }, { t: 'm', key: 'Westvale', depth: 1 }
-          ],
-          'Order Quarter': [
-            { t: 'g', id: 'h1', name: 'H1', depth: 0, start: 'collapsed' },
-            { t: 'm', key: 'Q1', depth: 1 }, { t: 'm', key: 'Q2', depth: 1 },
-            { t: 'g', id: 'h2', name: 'H2', depth: 0, start: 'collapsed' },
-            { t: 'm', key: 'Q3', depth: 1 }, { t: 'm', key: 'Q4', depth: 1 }
-          ]
-        }
+        measures: { 'Profit ratio': { roll: 'ratio', num: 'Profit', den: 'Sales' }, Discount: { roll: 'wavg', w: 'Order lines' }, 'Days to ship': { roll: 'wavg', w: 'Order lines' } }
       })
     };
   }

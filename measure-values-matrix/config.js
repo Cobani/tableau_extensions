@@ -186,8 +186,6 @@
     // ---- Measures (per measure name, see MEASURE) -------------------------------
     measures: {},
 
-    // ---- Member groups: a dimension's members in groups (Format → Row groups / Column groups) --
-    memberGroups: {}, // dimension name → outline like groups.tree, members as { t: 'm', key: '<member>' }
 
     // ---- Expand and collapse -----------------------------------------------------
     expand: {
@@ -574,7 +572,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Dragging in an outline (Format → Measure groups / Row groups / Column groups)
+  // Dragging in an outline (Format → Measure groups)
   // -------------------------------------------------------------------------
 
   /** Ticked measures dragged together: several plain items, all put at one level. */
