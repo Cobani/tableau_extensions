@@ -919,6 +919,11 @@
     s.push('.mv th.rh{' + textCss(H.row) + ';text-align:left}');
     s.push('.mv th.rh.o{' + textCss(H.rowOuter) + '}');
     s.push('.mv th.rh.gr{' + textCss(H.group) + '}');
+    if (H.groupWrap) {
+      // Group names may take several lines; the table only narrows them when it has to (fill width, small zone).
+      s.push('.mv th.gr{white-space:normal}.mv th.gr .lab{align-items:flex-start}.mv th.gr .tx{white-space:normal;overflow:visible;overflow-wrap:break-word}.mv th.gr .tg{margin-top:1px}');
+    }
+    if (L.rowHeight === 'fill') s.push('.mv.fillh tbody .v{display:flex;align-items:center;justify-content:' + ({ left: 'flex-start', center: 'center', right: 'flex-end' }[C.align] || 'center') + '}');
     s.push('.mv th.tot .lb{font-weight:800}');
     s.push('.mv th.k{' + textCss(H.cornerStyle) + ';text-align:left;vertical-align:bottom}');
     s.push('.mv .tg{color:' + E.iconColor + '}');
@@ -1055,7 +1060,34 @@
     el.table = sc.querySelector('table');
     el.hot = null;
     sc.scrollLeft = keep[0]; sc.scrollTop = keep[1];
+    fillHeight();
     stick();
+  }
+
+  /**
+   * Row height "Fill the height": when the matrix is shorter than the worksheet, every body row
+   * grows by the same amount so the matrix reaches the bottom (tiles grow with their row).
+   * A matrix taller than the worksheet scrolls as before.
+   */
+  function fillHeight () {
+    var t = el.table;
+    if (!t || cfg.layout.rowHeight !== 'fill' || !t.tBodies[0]) return;
+    t.classList.add('fillh');
+    // Only rows with values grow; rows that just name a group (stepped rows) keep their height.
+    var all = Array.prototype.slice.call(t.tBodies[0].rows);
+    var rows = all.filter(function (r) { return r.querySelector('td .v:not(.x)'); });
+    if (!rows.length) rows = all;
+    if (!rows.length) return;
+    var spare = el.scroll.clientHeight - t.offsetHeight;
+    if (spare <= 1) return;
+    var add = spare / rows.length;
+    var hs = rows.map(function (r) { return r.getBoundingClientRect().height; });
+    rows.forEach(function (r, i) { r.style.height = (hs[i] + add) + 'px'; });
+    var pad = cfg.cells.style === 'grid' ? 0 : cfg.cells.gap;
+    var tds = [];
+    rows.forEach(function (r) { Array.prototype.push.apply(tds, r.querySelectorAll('td')); });
+    var th = tds.map(function (td) { return td.clientHeight; });
+    tds.forEach(function (td, i) { var v = td.firstChild; if (v) v.style.height = Math.max(0, th[i] - pad) + 'px'; });
   }
 
   /** Frozen headers: each header row sticks at its own offset, each row-header column at its own left. */

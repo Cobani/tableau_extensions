@@ -123,7 +123,7 @@
       "negRed": true,
       "negColor": "#B4431E",
       "emptyStyle": "tile",
-      "emptyText": "–",
+      "emptyText": "\u2013",
       "emptyBg": "#F4F4F2"
     },
     "colors": {
@@ -200,7 +200,8 @@
         "letterSpacing": 0
       },
       "bg": "#FFFFFF",
-      "bgOpacity": 0
+      "bgOpacity": 0,
+      "groupWrap": true
     },
     "sort": {
       "rows": "data",

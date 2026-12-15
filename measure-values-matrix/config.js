@@ -168,7 +168,7 @@
       colWidth: 'auto', // auto (by content) | fit (fill the width) | fixed
       colPx: 100,
       minColPx: 64,
-      rowHeight: 'auto', // auto | fixed
+      rowHeight: 'auto', // auto (by content) | fill (rows share the height of the worksheet) | fixed
       rowPx: 34,
       freeze: true, // headers stay in view while scrolling
       banding: false,
@@ -269,6 +269,7 @@
       outerLineColor: '#E4E0F5',
       colAlign: 'center', // left | center | right
       wrap: false, // long column headers wrap
+      groupWrap: true, // group names go onto several lines when their column (or row header) is narrower
       corner: 'fields', // fields (row field names) | custom | none
       cornerText: '',
       cornerStyle: textStyle({ size: 11, weight: 400, color: '#8C96A3', italic: true }),

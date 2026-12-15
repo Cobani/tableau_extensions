@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.6.0 — 2026-12-15
+- Layout → Row height: new Fill the height option (rows with values stretch so the matrix reaches the bottom of the worksheet); with Fill the width the matrix fills the whole canvas.
+- Group names can take several lines when their column is narrow (Headers → Group headers → Names can take several lines, on by default).
+
 ## 1.5.0 — 2026-12-15
 - Measures tab: select several measures (tick, Ctrl / ⌘-click, Shift-click, Select all) to change their display names, roll-up and number format together.
 - Every measure now uses the Numbers tab format unless the Measures tab sets Like Tableau or Custom for it (before: Like Tableau). Percentages and currencies need their format set there or on the Numbers tab.

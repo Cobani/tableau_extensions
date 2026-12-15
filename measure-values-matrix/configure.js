@@ -252,7 +252,8 @@
     g2.appendChild(segRow('Column width', 'layout.colWidth', [['auto', 'By content'], ['fit', 'Fill the width'], ['fixed', 'Fixed']], rebuild));
     if (cfg.layout.colWidth === 'fixed') g2.appendChild(numberRow('Column width (px)', 'layout.colPx', 30, 400, 1));
     else g2.appendChild(numberRow('Narrowest column (px)', 'layout.minColPx', 20, 300, 1));
-    g2.appendChild(segRow('Row height', 'layout.rowHeight', [['auto', 'By content'], ['fixed', 'Fixed']], rebuild));
+    g2.appendChild(segRow('Row height', 'layout.rowHeight', [['auto', 'By content'], ['fill', 'Fill the height'], ['fixed', 'Fixed']], rebuild));
+    g2.appendChild(help('Fill the width / Fill the height: the matrix stretches to the worksheet’s size. When it doesn’t fit, it scrolls instead. Group names go onto several lines when their column gets narrow (Headers → Group headers).'));
     if (cfg.layout.rowHeight === 'fixed') g2.appendChild(numberRow('Row height (px)', 'layout.rowPx', 14, 120, 1));
     var g3 = group(p, 'Rows');
     g3.appendChild(checkboxRow('Freeze headers', 'layout.freeze'));
@@ -993,6 +994,8 @@
     textStyleRows(g4, 'headers.rowOuter');
     var g5 = group(p, 'Group headers');
     textStyleRows(g5, 'headers.group');
+    g5.appendChild(checkboxRow('Names can take several lines', 'headers.groupWrap'));
+    g5.appendChild(help('A group name wraps when its column (or the row headers) is narrower than the name, e.g. with Layout → Fill the width.'));
     g5.appendChild(checkboxRow('Line under (columns)', 'headers.groupLine', rebuild));
     if (cfg.headers.groupLine) g5.appendChild(colorRow('Line colour', 'headers.groupLineColor'));
     var g6 = group(p, 'Top-left corner');

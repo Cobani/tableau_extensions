@@ -92,8 +92,10 @@ Format → Totals.
 
 ## Other tabs
 
-- **Layout**: stepped (indented) or tabular row headers, transpose, column width (by content, fill,
-  fixed), row height, frozen headers, banding, hide empty rows / columns.
+- **Layout**: stepped (indented) or tabular row headers, transpose, column width (by content, **fill the
+  width**, fixed), row height (by content, **fill the height**, fixed: rows with values grow to reach the
+  bottom of the worksheet), frozen headers, banding, hide empty rows / columns. Group names go onto
+  several lines when their column gets narrow (Headers → Group headers).
 - **Measures**: display name, roll-up and number format per measure — select several (tick them, Ctrl / ⌘-click,
   Shift-click for a range, or Select all) to change them together. Number format: *Numbers tab* (the
   default), *Like Tableau* (copies the format Tableau uses) or *Custom*.
