@@ -867,6 +867,14 @@
     });
     rFmt.appendChild(seg);
     card.appendChild(rFmt);
+    var curNt = common(keys, function (k) { return !!Mv.measureCfg(cfg, k).noTotal; });
+    var rNt = row('Leave out of totals');
+    var cb = h('input', { type: 'checkbox' });
+    cb.checked = curNt === true; cb.indeterminate = curNt === undefined;
+    cb.addEventListener('change', function () { setAll('noTotal', cb.checked); });
+    rNt.appendChild(h('div', { className: 'inline' }, [cb]));
+    card.appendChild(rNt);
+    card.appendChild(help('With row and column groups: the Total row and Total column (Totals tab) skip ' + (many ? 'these measures.' : 'this measure.')));
     if (curFmt === undefined) card.appendChild(help('The selected measures use different formats. Pick one to set it for all of them.'));
     if (curFmt === 'numbers') tabLink(card.appendChild(h('div', { className: 'help', innerHTML: 'Uses the format on the <a href="#" data-tab="numbers">Numbers tab</a>.' })));
     if (curFmt === 'auto') card.appendChild(help('Copies the format Tableau uses for ' + (many ? 'each measure.' : 'this measure' + (measureInfo(keys[0]).sample ? ' (e.g. ' + measureInfo(keys[0]).sample + ').' : '.'))));
@@ -1022,7 +1030,7 @@
     g2.appendChild(checkboxRow('Total column', 'totals.grandCols', rebuild));
     if (cfg.totals.grandCols) g2.appendChild(segRow('Position', 'totals.grandColPos', [['right', 'Right'], ['left', 'Left']]));
     g2.appendChild(textRow('Label', 'totals.grandLabel', 'Grand total'));
-    tabLink(note(p, 'Totals use each measure’s roll-up (<a href="#" data-tab="measures">Measures tab</a>): Profit ratio in a total is Σ Profit ÷ Σ Sales, not a sum of ratios. Group Σ totals are set per group on the <a href="#" data-tab="groups">Measure groups tab</a>.'));
+    tabLink(note(p, 'Totals use each measure’s roll-up (<a href="#" data-tab="measures">Measures tab</a>): Profit ratio in a total is Σ Profit ÷ Σ Sales, not a sum of ratios. Group Σ totals are set per group on the <a href="#" data-tab="groups">Row groups tab</a>. With column groups, the Total row adds up every measure on the rows and the Total column every measure on the columns; a measure can be left out on the Measures tab.'));
   }
 
   function buildSortTab (p) {

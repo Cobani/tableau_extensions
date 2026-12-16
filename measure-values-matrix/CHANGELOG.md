@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.7.0 — 2026-12-16
+- Row and column groups: Totals → Total row / Total column now work, adding up the measures on each axis (corner = overall total).
+- Measures tab: new Leave out of totals option (works on several selected measures).
+
 ## 1.6.1 — 2026-12-15
 - Fill the width / Fill the height no longer leave a scroll bar: long column headers (also names without spaces) wrap, rows shrink when the matrix is taller than the worksheet, and a few-pixel rounding overflow is trimmed.
 

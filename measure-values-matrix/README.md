@@ -60,6 +60,10 @@ column groups *Actual* and *Plan*: the cell Sales × Plan shows Sales Plan. With
   they are summed.
 - Measures hidden on Row groups stay hidden. **Remove all groups** on Column groups goes back to one set of
   groups.
+- **Totals → Total row / Total column** add a grand total across the measures: the Total row adds up every
+  measure on the rows (per column), the Total column every measure on the columns (per row), and the corner
+  is the overall total. Group header rows aren't counted twice. Tick **Leave out of totals** on the Measures
+  tab (several at once if you like) for measures that shouldn't count, e.g. outgoing amounts next to incoming.
 
 ## Expand and collapse
 

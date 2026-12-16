@@ -448,7 +448,7 @@
       var def = Mv.defaultRoll(m.agg);
       var roll = s.roll || def.roll;
       var fmt = s.format === 'custom' && s.fmt ? s.fmt : s.format === 'numbers' ? cfg.format : (Mv.guessFormat(m.samples) || cfg.format);
-      M[m.key] = { key: m.key, label: s.label || m.label, roll: roll, num: s.num, den: s.den, w: s.w, fmt: fmt, warn: !s.roll && def.warn, agg: m.agg };
+      M[m.key] = { key: m.key, label: s.label || m.label, roll: roll, num: s.num, den: s.den, w: s.w, fmt: fmt, warn: !s.roll && def.warn, agg: m.agg, noTotal: !!s.noTotal };
     });
   }
 
@@ -704,7 +704,23 @@
         mn.cchildren = below ? build(li + 1, f, kk + '~c', depth + 1, true, mk, dimAnc, inTot) : mn.children;
         out.push(mn);
       });
+      if (twoD && list === tree && grandOn && !dimAnc && inTot !== 'g' && out.length > 1) addMeasTotal(out, li, f, key, depth, skip);
       return out;
+    }
+
+    /**
+     * Row and column groups: the grand total row (column) adds up every measure on this axis, except
+     * those set to "Leave out of totals" (Measures tab). Its cells: the measures it shares with the column.
+     */
+    function addMeasTotal (out, li, f, key, depth, skip) {
+      var ms = [];
+      (function walk (l) { l.forEach(function (x) { if (x.kind === 'measure') { if (M[x.key] && !M[x.key].noTotal) ms.push(x.key); } else walk(x.children); }); })(tree);
+      if (!ms.length) return;
+      var tk = key + '/M:*';
+      var set = { ms: ms, agg: 'sum', pick: '', none: false, name: T.grandLabel };
+      var t = { kind: 'total', grand: true, level: -1, label: T.grandLabel, key: tk, depth: depth, f: f, measure: set, inTot: 'g', expandable: false };
+      t.children = t.cchildren = build(li + 1, f, tk, depth + 1, true, set, false, 'g');
+      if (grandFirst) out.unshift(t); else out.push(t);
     }
 
     var empty = []; for (var i = 0; i < nd; i++) empty.push(null);

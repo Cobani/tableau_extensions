@@ -105,7 +105,8 @@
     den: '', // ratio: denominator measure
     w: '', // weighted average: weight measure
     format: 'numbers', // numbers (Numbers tab) | auto (like Tableau's format) | custom (fmt below)
-    fmt: null
+    fmt: null,
+    noTotal: false // row and column groups: leave this measure out of the grand total row / column
   };
 
   var DEFAULTS = {
