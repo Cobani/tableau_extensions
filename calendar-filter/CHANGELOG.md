@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.1.2 — 2026-12-16
+- Finds the date filter when its field name doesn't say 'date' (e.g. effective_dt) and the filter is on 'Use all': it now checks the field's data type. Preview: new 'useall' data set.
+
 ## 1.1.1 — 2026-12-15
 - Right-click shows only Format Extension… (the standard for every extension); the browser's own menu no longer appears.
 

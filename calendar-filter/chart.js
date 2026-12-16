@@ -512,9 +512,25 @@
     if (k === 'range') return Cf.cellDay(f.minValue) != null || Cf.cellDay(f.maxValue) != null;
     if (k === 'categorical') {
       if ((f.appliedValues || []).some(function (dv) { return Cf.cellDay(dv) != null; })) return true;
-      return /date|day/i.test(f.fieldName || '');
+      return /date|day|(^|[_\s])dt($|[_\s])/i.test(f.fieldName || '');
     }
     return false;
+  }
+
+  /**
+   * A categorical / range filter whose field is a date (data type Date or Date & Time), for names
+   * that don't say "date" (e.g. effective_dt) with "Use all" ticked, so no values to look at.
+   */
+  async function dateByFieldType (filters) {
+    var list = filters.filter(function (x) { var k = filterKind(x); return k === 'categorical' || k === 'range'; });
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i].getFieldAsync !== 'function') continue;
+      try {
+        var fld = await list[i].getFieldAsync();
+        if (/date/i.test(String((fld && fld.dataType) || ''))) return list[i];
+      } catch (err) { console.warn('Calendar Filter: could not read the filter’s field', err); }
+    }
+    return null;
   }
 
   /**
@@ -545,6 +561,7 @@
     var want = cfg.filter.field;
     var f = want ? filters.find(function (x) { return x.fieldName === want; }) : null;
     if (!f) f = filters.find(function (x) { return (filterKind(x) === 'categorical' || filterKind(x) === 'range') && looksLikeDate(x); });
+    if (!f) f = await dateByFieldType(filters);
     if (!f) f = filters.find(function (x) { return filterKind(x) === 'relative'; }); // explained below
     if (!f) {
       m.issue = 'Put the date to filter on this sheet’s <b>Filters</b> shelf (Exact Date values, or a range of dates) and set it to <b>Apply to Worksheets → All Using This Data Source</b>.';

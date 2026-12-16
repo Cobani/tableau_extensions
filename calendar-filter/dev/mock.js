@@ -30,6 +30,7 @@
     nonull: 'Exact Date filter, no null dates',
     relative: 'Relative-date filter (message)',
     params: 'Start / End from two date parameters',
+    useall: 'Exact Date filter on "Use all", field name without "date" (snap_key)',
     nofilter: 'No filter on the Filters shelf (message)',
     notiles: 'Nothing on Start / End (message)'
   };
@@ -37,7 +38,7 @@
   const SET_KEY = 'cfMockSettings:' + dataName;
   const FILTER_KEY = 'cfMockFilter:' + dataName;
   const PAYLOAD_KEY = 'cfMockPayload:' + page;
-  const FIELD = 'Order Date';
+  const FIELD = dataName === 'useall' ? 'snap_key' : 'Order Date';
   const KIND = dataName === 'range' ? 'range' : dataName === 'relative' ? 'relative-date' : 'categorical';
 
   // ---- Data: the days that have rows ---------------------------------------------
@@ -145,7 +146,7 @@
     DAYS.forEach(function (d) { rawOf(d).forEach(function (r) { domain.push(domainDv(r)); }); });
     if (HAS_NULL) domain.push(dv(null));
     let applied;
-    if (f.all) applied = domain.slice();
+    if (f.all) applied = dataName === 'useall' ? [] : domain.slice(); // Tableau's "Use all" lists no values
     else applied = (f.values || []).map(function (v) { return v === '%null%' ? dv(null) : domainDv(v); });
     return {
       fieldName: FIELD,
@@ -154,7 +155,8 @@
       isAllSelected: !!f.all,
       isExcludeMode: !f.all && !!f.exclude,
       appliedValues: applied,
-      getDomainAsync: function () { return Promise.resolve({ type: 'database', values: domain }); }
+      getDomainAsync: function () { return Promise.resolve({ type: 'database', values: domain }); },
+      getFieldAsync: function () { return Promise.resolve({ name: FIELD, dataType: dataName === 'datetime' ? 'date-time' : 'date' }); }
     };
   }
 
