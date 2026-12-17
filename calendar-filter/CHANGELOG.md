@@ -1,5 +1,9 @@
 # Calendar Filter — changelog
 
+## 1.1.3 — 2026-12-17
+- Close in the ! panel now closes it.
+- Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.
+
 ## 1.1.2 — 2026-12-16
 - Finds the date filter when its field name doesn't say 'date' (e.g. effective_dt) and the filter is on 'Use all': it now checks the field's data type. Preview: new 'useall' data set.
 

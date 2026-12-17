@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.7.1 — 2026-12-17
+- Close in the ! panel now closes it.
+- Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.
+
 ## 1.7.0 — 2026-12-16
 - Row and column groups: Totals → Total row / Total column now work, adding up the measures on each axis (corner = overall total).
 - Measures tab: new Leave out of totals option (works on several selected measures).

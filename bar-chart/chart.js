@@ -83,6 +83,8 @@
       S.cfg = Bc.read();
 
       S.worksheet.addEventListener(tableau.TableauEventType.SummaryDataChanged, function () { S.state.animate = true; B.loadParams(); refresh(); });
+      // The ! panel's Reload: re-read the data in place (a frame reload loses Tableau's handshake).
+      if (boot.onReload) boot.onReload(function () { S.state.animate = true; B.loadParams(); refresh(); });
       B.loadParams();
       tableau.extensions.settings.addEventListener(
         tableau.TableauEventType.SettingsChanged,

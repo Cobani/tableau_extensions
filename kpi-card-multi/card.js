@@ -90,6 +90,8 @@
       store = KpiCardMultiConfig.read();
 
       worksheet.addEventListener(tableau.TableauEventType.SummaryDataChanged, requestRefresh);
+      // The ! panel's Reload: re-read the data in place (a frame reload loses Tableau's handshake).
+      if (boot.onReload) boot.onReload(requestRefresh);
       tableau.extensions.settings.addEventListener(
         tableau.TableauEventType.SettingsChanged,
         function () { store = KpiCardMultiConfig.read(); if (limitChanged()) refresh(); else renderAll(); }

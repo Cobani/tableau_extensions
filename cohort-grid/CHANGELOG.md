@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `cohort-grid.trex`.
 
+## 1.3.1 — 2026-12-17
+- Close in the ! panel now closes it.
+- Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.
+
 ## 1.3.0 — 2026-12-15
 - Right-click now shows only Format Extension… (the standard for every extension); the old right-click menu and its shortcuts are gone.
 

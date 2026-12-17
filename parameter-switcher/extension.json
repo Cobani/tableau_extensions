@@ -1,7 +1,7 @@
 {
   "file": "parameter-switcher.trex",
   "id": "com.ilyascoban.vizext.parameterswitcher",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "name": "Parameter Switcher",
   "description": "Parameter Switcher: shows the values of one Tableau parameter as tabs, buttons, pills, a dropdown, a toggle or a stepper, and sets the parameter when one is clicked.",
   "author": {

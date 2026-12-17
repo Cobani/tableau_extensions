@@ -18,6 +18,11 @@
  *     Not in Tableau Desktop: a reload there loses Tableau's bridge for good,
  *     so a slow handshake is waited for and the message (retryHint) says to
  *     reopen the workbook instead of offering "Click to reload".
+ *   - Reload from the warning mark: once Tableau has answered the handshake, the extension
+ *     registers its data-refresh function (onReload) and "Reload" clears the errors and re-reads
+ *     the data and settings in place. The frame itself is not reloaded then: Tableau Server does
+ *     not reliably answer a second handshake from a frame reloaded in place (Desktop never does),
+ *     so a frame reload left a working extension stuck. Before the handshake, Reload reloads the frame.
  *   - Errors: uncaught errors, rejected promises, everything logged with
  *     console.error and anything passed to report() are kept and shown behind a small warning mark in the corner
  *     with copyable details (extension, version, API version, time, error),
@@ -110,6 +115,27 @@
     return true;
   }
 
+  // ---- reload in place (after the handshake) ----------------------------------
+  let refresher = null;
+  /** The extension's "read the data and settings again and redraw" function; set after the handshake. */
+  function onReload (fn) { refresher = typeof fn === 'function' ? fn : null; }
+
+  /**
+   * The Reload asked for by the person (the warning mark's panel, "Click to reload"). Connected:
+   * forget the errors and refresh in place. Not connected yet: reload the frame where that helps.
+   */
+  function reloadNow () {
+    if (!refresher) return go(0);
+    errors.length = 0;
+    setPanel(false);
+    if (badge) { badge.remove(); badge = null; }
+    try {
+      const r = refresher();
+      if (r && typeof r.then === 'function') r.then(null, function (e) { report(e, 'reload'); });
+    } catch (e) { report(e, 'reload'); }
+    return true;
+  }
+
   /** The handshake succeeded: cancel a scheduled reload and tidy the URL. */
   function ok () {
     clearTimeout(pending);
@@ -123,6 +149,11 @@
   const errors = [];
   let badge = null;
   let panel = null;
+
+  // The panel is shown with display:flex in its inline style, which beats the hidden attribute,
+  // so it is opened and closed through style.display (setting .hidden alone left it on screen).
+  function panelOpen () { return !!panel && panel.style.display !== 'none'; }
+  function setPanel (open) { if (panel) panel.style.display = open ? 'flex' : 'none'; }
 
   function describe (err) {
     if (!err) return 'Unknown error';
@@ -162,7 +193,7 @@
       document.body.appendChild(badge);
     }
     badge.title = errors.length + ' problem' + (errors.length === 1 ? '' : 's') + ' — click for details';
-    if (panel && !panel.hidden) panel.querySelector('textarea').value = details();
+    if (panelOpen()) panel.querySelector('textarea').value = details();
   }
 
   function togglePanel () {
@@ -195,16 +226,22 @@
         copy.textContent = 'Copied';
         setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
       });
-      if (canReload()) mk('Reload', function () { go(0); }); // in Tableau Desktop a reload disconnects the extension
-      mk('Close', function () { panel.hidden = true; });
+      // Connected: Reload refreshes in place (works everywhere). Not connected: a frame reload,
+      // only where it can help (in Tableau Desktop a frame reload disconnects the extension).
+      const reloadBtn = mk('Reload', function () { reloadNow(); });
+      reloadBtn.id = 'ext-error-reload';
+      mk('Close', function () { setPanel(false); });
       panel.appendChild(title);
       panel.appendChild(ta);
       panel.appendChild(row);
       document.body.appendChild(panel);
-      panel.hidden = true;
+      setPanel(false);
     }
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) panel.querySelector('textarea').value = details();
+    const open = !panelOpen();
+    setPanel(open);
+    const rb = panel.querySelector('#ext-error-reload');
+    if (rb) rb.style.display = (refresher || canReload()) ? '' : 'none';
+    if (open) panel.querySelector('textarea').value = details();
   }
 
   /** Records an error (shown behind the warning mark). `where` says what was being done. */
@@ -302,7 +339,8 @@
     version: VERSION,
     attempt: attempt,
     retry: retry,
-    reload: function () { return go(0); },
+    reload: reloadNow,
+    onReload: onReload,
     canReload: canReload,
     desktop: desktop,
     retryHint: retryHint,

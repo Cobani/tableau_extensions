@@ -109,3 +109,42 @@ test('every extension builds its retry message with ExtBoot.retryHint and only r
     assert.doesNotMatch(html, /if \(n < 3\) \{ location/, slug + ': the boot.js fallback must not reload in Desktop');
   });
 });
+
+test('Reload after the handshake refreshes in place (no frame reload) and forgets the errors, in Server and Desktop', () => {
+  ['server', 'desktop'].forEach(function (where) {
+    const p = page(where);
+    let refreshed = 0;
+    p.boot.report(new Error('boom'), 'test');
+    assert.equal(p.boot.errors.length, 1);
+    p.boot.onReload(function () { refreshed++; });
+    assert.equal(p.boot.reload(), true);
+    assert.equal(refreshed, 1, where + ': the extension re-read its data');
+    assert.equal(p.win.location.reloads, 0, where + ': the frame was not reloaded');
+    assert.equal(p.boot.errors.length, 0, where + ': the old errors are cleared');
+  });
+});
+
+test('Reload before the handshake still reloads the frame in Server, and a failing refresh is reported', () => {
+  const p = page('server');
+  assert.equal(p.boot.reload(), true);
+  assert.equal(p.win.location.reloads, 1);
+  p.boot.onReload(function () { throw new Error('refresh failed'); });
+  p.boot.reload();
+  assert.equal(p.boot.errors.length, 1);
+  assert.equal(p.win.location.reloads, 1);
+});
+
+test('every extension registers its data refresh for the ! panel\u2019s Reload', () => {
+  const root = path.join(__dirname, '..');
+  fs.readdirSync(root).filter(function (d) {
+    return fs.statSync(path.join(root, d)).isDirectory() && fs.readdirSync(path.join(root, d)).some(function (f) { return f.endsWith('.trex'); });
+  }).forEach(function (slug) {
+    const file = ['chart.js', 'card.js'].map(function (f) { return path.join(root, slug, f); }).find(fs.existsSync);
+    assert.match(fs.readFileSync(file, 'utf8'), /boot\.onReload\(/, slug + ': calls boot.onReload after the handshake');
+  });
+});
+
+test('the error panel is opened and closed through style.display (inline display:flex beats the hidden attribute)', () => {
+  assert.doesNotMatch(SRC, /panel\.hidden/, 'Close must not rely on panel.hidden');
+  assert.match(SRC, /mk\('Close', function \(\) \{ setPanel\(false\); \}\)/);
+});

@@ -1,7 +1,7 @@
 {
   "file": "maturity-ladder.trex",
   "id": "com.ilyascoban.vizext.maturityladder",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "name": "Maturity Ladder",
   "description": "Maturity ladder: amounts that fall due over time (contracts, leases, agreements by end date), one bar per week, month, quarter or year, stacked by an optional group, with a Today marker, an optional running total and overdue / later bars.",
   "author": {

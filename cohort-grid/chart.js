@@ -85,6 +85,8 @@
       cfg = Cg.read();
 
       worksheet.addEventListener(tableau.TableauEventType.SummaryDataChanged, function () { refresh(); });
+      // The ! panel's Reload: re-read the data in place (a frame reload loses Tableau's handshake).
+      if (boot.onReload) boot.onReload(function () { refresh(); });
       tableau.extensions.settings.addEventListener(
         tableau.TableauEventType.SettingsChanged,
         function () { cfg = Cg.read(); if (limitChanged()) refresh(); else paint(); }

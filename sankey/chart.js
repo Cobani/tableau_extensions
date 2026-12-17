@@ -94,6 +94,8 @@
       cfg = Sk.read();
 
       worksheet.addEventListener(tableau.TableauEventType.SummaryDataChanged, function () { loadParams(); refresh(); });
+      // The ! panel's Reload: re-read the data in place (a frame reload loses Tableau's handshake).
+      if (boot.onReload) boot.onReload(function () { loadParams(); refresh(); });
       loadParams();
       tableau.extensions.settings.addEventListener(tableau.TableauEventType.SettingsChanged, function () {
         // while the dialog's live preview drives the chart, saves (which lag behind it) are ignored
