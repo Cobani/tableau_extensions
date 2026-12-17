@@ -1268,7 +1268,8 @@
     var chain = []; for (var a = leaf; a; a = a.parent) chain.unshift(a);
     chain.forEach(function (n) {
       if (n.kind === 'dim') out.push([raw.dims[n.level].name, n.label]);
-      else if (n.kind === 'total') out.push([raw.dims[n.level].name, n.label]);
+      // A grand total over row/column groups has no field (level -1): show it under "Total".
+      else if (n.kind === 'total') out.push([raw.dims[n.level] ? raw.dims[n.level].name : 'Total', n.label]);
       else if (n.kind === 'group') out.push(['Group', n.label]);
     });
     return out;

@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.7.2 — 2026-12-17
+- Tooltip no longer errors when hovering a grand total over row or column groups.
+
 ## 1.7.1 — 2026-12-17
 - Close in the ! panel now closes it.
 - Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.

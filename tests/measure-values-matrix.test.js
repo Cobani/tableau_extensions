@@ -144,3 +144,9 @@ test('depthRange / outlineInsert: where a dragged item can go and at which level
   assert.deepEqual(out2.slice(5, 7).map(function (y) { return y.key + ':' + y.depth; }), ['p:1', 'q:1']);
   assert.equal(rest.length, 6, 'the original outline is not changed');
 });
+
+test('measure-values-matrix: the tooltip path does not assume a field behind a grand total (level -1)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'measure-values-matrix', 'chart.js'), 'utf8');
+  const body = src.slice(src.indexOf('function pathOf'), src.indexOf('function showTooltip'));
+  assert.match(body, /kind === 'total'\) out\.push\(\[raw\.dims\[n\.level\] \? /, 'the total lookup is guarded');
+});
