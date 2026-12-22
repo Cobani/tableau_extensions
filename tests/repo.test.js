@@ -87,6 +87,14 @@ h.extensions().forEach(function (slug) {
   });
 });
 
+test('own tooltips are sized by ExtCore.fitTooltip, so they stay inside the zone', function () {
+  h.extensions().forEach(function (slug) {
+    fs.readdirSync(path.join(h.ROOT, slug)).filter(function (f) { return f.endsWith('.js'); }).forEach(function (f) {
+      assert.doesNotMatch(h.read(slug + '/' + f), /\btt\.offset(Width|Height)/, slug + '/' + f + ': use the size ExtCore.fitTooltip returns');
+    });
+  });
+});
+
 test('no .trex anywhere points at localhost', function () {
   const walk = function (dir) {
     fs.readdirSync(dir, { withFileTypes: true }).forEach(function (e) {

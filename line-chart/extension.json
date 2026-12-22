@@ -1,7 +1,7 @@
 {
   "file": "line-chart.trex",
   "id": "com.ilyascoban.vizext.linechart",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "name": "Line Chart",
   "description": "Line and area chart: any number of measures over a date (or any dimension), each drawn as a line or an area; optional Color dimension, stacked and 100% areas, dual axis, reference lines, a band between two measures and an interactive legend.",
   "author": {

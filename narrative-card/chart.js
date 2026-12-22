@@ -1157,8 +1157,9 @@
     tt.innerHTML = html;
     tt.style.fontFamily = Nc.fontStack(cfg.text.font);
     tt.style.display = 'block';
-    var tw = tt.offsetWidth;
-    var th = tt.offsetHeight;
+    var size = ExtCore.fitTooltip(tt);
+    var tw = size.w;
+    var th = size.h;
     var vw = document.documentElement.clientWidth;
     var vh = document.documentElement.clientHeight;
     var left = e.clientX + 14;

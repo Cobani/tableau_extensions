@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `narrative-card.trex`.
 
+## 1.2.3 — 2026-12-22
+- Tooltips always stay inside the zone: one bigger than the zone is laid out in columns, wrapped or made slightly smaller instead of being cut off.
+
 ## 1.2.2 — 2026-12-17
 - Close in the ! panel now closes it.
 - Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.

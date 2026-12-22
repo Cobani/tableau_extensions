@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-values-matrix.trex`.
 
+## 1.7.3 — 2026-12-22
+- Tooltips always stay inside the zone: one bigger than the zone is laid out in columns, wrapped or made slightly smaller instead of being cut off.
+
 ## 1.7.2 — 2026-12-17
 - Tooltip no longer errors when hovering a grand total over row or column groups.
 

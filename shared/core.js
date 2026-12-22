@@ -14,6 +14,7 @@
  *   Columns         isMN, isNumericCol, norm, nameParts, cleanName, findColumn
  *   Tableau data    readSummary (row limit, "Updating…" on slow refreshes), rowNotice, setUpdating
  *   Tableau marks   select, clearSelection, hoverTooltip
+ *   Own tooltip     fitTooltip (keeps it inside the zone)
  *   Right-click     formatMenu (the only right-click menu: "Format Extension…")
  */
 (function (root) {
@@ -507,6 +508,116 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // The extension's own tooltip, made to fit the zone
+  // ---------------------------------------------------------------------------
+  // Tableau shows an extension in a frame and nothing the extension draws can
+  // leave it, so a tooltip bigger than the zone was cut off. (Tableau's own
+  // tooltip, hoverTooltip above, is drawn by Tableau and is not bound to it.)
+  const TIP_MARGIN = 4;
+  const TIP_MIN_SCALE = 0.75; // smaller text cannot be read
+  const TIP_SPILL_WIDTH = 480;
+  const TIP_ROWS = '.tt-item, .tt-row, .tt-drow, .tt-note';
+
+  /** The first layout that fits as is, else the one that needs the least shrinking. Sizes are { w, h }. */
+  function pickTooltipLayout (sizes, availW, availH) {
+    let best = { index: 0, scale: 0 };
+    for (let i = 0; i < sizes.length; i++) {
+      const s = Math.min(1, availW / sizes[i].w, availH / sizes[i].h);
+      if (s > best.scale) best = { index: i, scale: s };
+      if (s === 1) break;
+    }
+    return best;
+  }
+
+  /**
+   * Call after filling the tooltip and setting display: block, before placing
+   * it. Returns the size it takes on screen, { w, h }; use this instead of
+   * offsetWidth / offsetHeight. A tooltip that fits is left as it is. One that
+   * doesn't is tried without its hint line, in 2 to 4 columns and with wrapped
+   * text, then shrunk a little; rows that still don't fit are replaced by
+   * "+N more". A pinned tooltip (.is-pinned) scrolls, so it is only measured.
+   */
+  function fitTooltip (tt) {
+    const st = tt.style;
+    function layout (l) {
+      st.columnCount = l.cols > 1 ? String(l.cols) : '';
+      st.columnGap = l.cols > 1 ? '16px' : '';
+      st.width = l.width ? l.width + 'px' : '';
+      st.minWidth = l.wrap ? '0' : '';
+      st.maxWidth = l.max ? l.max + 'px' : '';
+      st.whiteSpace = l.wrap ? 'normal' : '';
+      st.overflowWrap = l.wrap ? 'anywhere' : '';
+      return { w: tt.offsetWidth, h: tt.offsetHeight };
+    }
+    /** Keeps the measured width: near the right edge the browser would narrow the box and wrap it again. */
+    function done (scale) {
+      st.width = Math.ceil(tt.getBoundingClientRect().width) + 'px';
+      if (scale < 1) {
+        st.transformOrigin = '0 0';
+        st.transform = 'scale(' + scale + ')';
+      }
+      return { w: tt.offsetWidth * scale, h: tt.offsetHeight * scale };
+    }
+    st.boxSizing = 'border-box';
+    st.transform = '';
+    st.transformOrigin = '';
+    st.left = '0px'; // the last position must not narrow the box while it is measured
+    st.top = '0px';
+    const availW = Math.max(40, document.documentElement.clientWidth - 2 * TIP_MARGIN);
+    const availH = Math.max(30, document.documentElement.clientHeight - 2 * TIP_MARGIN);
+    let base = { cols: 1 };
+    let size = layout(base);
+    if (tt.classList.contains('is-pinned')) return size;
+    if (tt.scrollWidth > tt.clientWidth + 1) { // a long value runs out of the box
+      base = { cols: 1, max: Math.min(availW, TIP_SPILL_WIDTH) };
+      size = layout(base);
+      if (tt.scrollWidth > tt.clientWidth + 1) { base.wrap = true; size = layout(base); }
+    }
+    if (size.w <= availW && size.h <= availH) return done(1);
+
+    const hint = tt.querySelector('.tt-hint');
+    if (hint) { hint.remove(); size = layout(base); }
+    // A row must not be split between two columns.
+    Array.prototype.forEach.call(tt.querySelectorAll('div'), function (d) {
+      if (!d.querySelector('div') || d.matches(TIP_ROWS)) d.style.breakInside = 'avoid';
+      const next = d.nextElementSibling;
+      if (d.classList.contains('tt-path') || (next && next.classList.contains('tt-value'))) d.style.breakAfter = 'avoid'; // a label stays with its value
+    });
+
+    const wide = Math.floor(availW / TIP_MIN_SCALE);
+    const layouts = [base];
+    for (let n = 2; n <= 4; n++) {
+      const w = n * size.w;
+      if (w <= wide) layouts.push({ cols: n, width: w, max: w, wrap: base.wrap });
+    }
+    if (size.w > availW) layouts.push({ cols: 1, max: availW, wrap: true }, { cols: 1, max: wide, wrap: true });
+    const pick = pickTooltipLayout(layouts.map(layout), availW, availH);
+    size = layout(layouts[pick.index]);
+
+    let scale = pick.scale;
+    if (scale < TIP_MIN_SCALE) {
+      scale = TIP_MIN_SCALE;
+      const rows = Array.prototype.filter.call(tt.querySelectorAll(TIP_ROWS), function (r) {
+        return !r.classList.contains('tt-total') && !r.parentNode.closest(TIP_ROWS);
+      });
+      const more = document.createElement('div');
+      more.className = 'tt-more';
+      more.style.cssText = 'color:#8c96a3;font-size:11px';
+      let cut = 0;
+      while (rows.length && size.h * scale > availH) {
+        const r = rows.pop();
+        const box = r.parentNode;
+        r.remove();
+        if (box !== tt && !box.querySelector(TIP_ROWS)) box.remove(); // no empty section with its line
+        more.textContent = '+' + (++cut) + ' more';
+        tt.appendChild(more);
+        size = { w: tt.offsetWidth, h: tt.offsetHeight };
+      }
+    }
+    return done(scale);
+  }
+
   const api = {
     esc: esc, clone: clone, normalizeHex: normalizeHex, rgb: rgb, rgba: rgba, toHex: toHex, mix: mix, tint: tint,
     FONT_STACK_FALLBACK: FONT_STACK_FALLBACK, fontStack: fontStack,
@@ -514,7 +625,7 @@
     SCALES: SCALES, pickScale: pickScale, fixed: fixed, formatScaled: formatScaled, toNumber: toNumber,
     isMN: isMN, isNumericCol: isNumericCol, norm: norm, nameParts: nameParts, DATE_PARTS: DATE_PARTS, cleanName: cleanName, findColumn: findColumn,
     DEFAULT_MAX_ROWS: DEFAULT_MAX_ROWS, rowLimit: rowLimit, readSummary: readSummary, rowNotice: rowNotice, setUpdating: setUpdating,
-    select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip,
+    select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip, fitTooltip: fitTooltip, pickTooltipLayout: pickTooltipLayout,
     FORMAT_MENU_LABEL: FORMAT_MENU_LABEL, formatMenu: formatMenu
   };
 

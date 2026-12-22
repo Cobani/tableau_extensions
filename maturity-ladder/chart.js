@@ -1165,8 +1165,9 @@
     tt.style.display = 'block';
     var vw = document.documentElement.clientWidth;
     var vh = document.documentElement.clientHeight;
-    var tw = tt.offsetWidth;
-    var th = tt.offsetHeight;
+    var size = ExtCore.fitTooltip(tt);
+    var tw = size.w;
+    var th = size.h;
     var left = Math.min(Math.max(4, e.clientX + 12), vw - tw - 4);
     var top = e.clientY - th - 12;
     if (top < 4) top = Math.min(e.clientY + 16, vh - th - 4);

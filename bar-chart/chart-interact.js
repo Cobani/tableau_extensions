@@ -186,7 +186,7 @@
     tt.style.fontFamily = Bc.fontStack(S.cfg.numbers.font);
     tt.classList.remove('is-pinned');
     tt.style.display = 'block';
-    S.ttSize = { w: tt.offsetWidth, h: tt.offsetHeight };
+    S.ttSize = ExtCore.fitTooltip(tt);
     placeTooltip(e.clientX, e.clientY);
   }
 
@@ -236,7 +236,7 @@
     tt.classList.toggle('is-pinned', !!pinned);
     tt.style.display = 'block';
     if (pinned) wirePinned(d);
-    S.ttSize = { w: tt.offsetWidth, h: tt.offsetHeight }; // measured once per content
+    S.ttSize = ExtCore.fitTooltip(tt); // measured once per content
     placeTooltip(x, y);
   }
   function placeTooltip (x, y) {

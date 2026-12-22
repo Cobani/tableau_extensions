@@ -1348,7 +1348,8 @@
     t.style.display = 'block';
     var vw = document.documentElement.clientWidth;
     var vh = document.documentElement.clientHeight;
-    var w = t.offsetWidth; var h = t.offsetHeight;
+    var size = ExtCore.fitTooltip(t);
+    var w = size.w; var h = size.h;
     var left = x + 14; var top = y + 14;
     if (left + w > vw - 4) left = Math.max(4, x - w - 14);
     if (top + h > vh - 4) top = Math.max(4, y - h - 14);

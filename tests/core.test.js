@@ -308,6 +308,12 @@ test('hoverTooltip: tuple ids are 1-based, 0 hides, false when unsupported', fun
   assert.equal(core.hoverTooltip({}, 1, { x: 1, y: 1 }), false);
 });
 
+test('pickTooltipLayout: first layout that fits, else the one shrunk least', function () {
+  assert.deepEqual(core.pickTooltipLayout([{ w: 150, h: 90 }, { w: 300, h: 50 }], 400, 100), { index: 0, scale: 1 });
+  assert.deepEqual(core.pickTooltipLayout([{ w: 150, h: 200 }, { w: 300, h: 100 }], 400, 100), { index: 1, scale: 1 });
+  assert.deepEqual(core.pickTooltipLayout([{ w: 150, h: 200 }, { w: 300, h: 125 }], 400, 100), { index: 1, scale: 0.8 });
+});
+
 test('formatMenu: right-click shows one "Format Extension…" item, never the browser menu', function () {
   assert.equal(core.FORMAT_MENU_LABEL, 'Format Extension…');
   // A tiny fake DOM with listeners, enough for formatMenu.

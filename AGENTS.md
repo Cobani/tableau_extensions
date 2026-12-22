@@ -130,6 +130,9 @@ over SVG links).
 - `selectMarksByValueAsync` wants the column's `fieldName` exactly as in the summary data and the raw
   cell `value` in a list: `[{ fieldName, value: [raw] }]`. Use `ExtCore.select`.
 - Tuple ids (for `hoverTupleAsync`) are the 1-based row position in the summary data as sent.
+- An extension lives in a frame: nothing it draws can leave its zone, and no CSS changes that. Own tooltips
+  must be sized with `ExtCore.fitTooltip` (columns, wrapping, shrinking, "+N more"). Only Tableau's own
+  tooltip (`ExtCore.hoverTooltip`, *Use Tableau's tooltip* in the Format dialog) is drawn outside the frame.
 - A workbook keeps its own copy of the manifest from when the extension was added, and loads the code from
   the manifest's URL. So a version bump (only `extension-version` changes) needs **no re-add**: the push is
   enough. Re-add only when the manifest's content changes: URL, id, Marks card tiles (encodings),
