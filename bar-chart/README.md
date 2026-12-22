@@ -27,6 +27,7 @@ chart-layout.js  scales, axis ticks, text measuring, label placement, legend ite
 chart-card.js    card style, header, drill breadcrumb, legend
 chart-draw.js    the svg plot: bars, lollipops, segments, lines, labels, comments
 chart-interact.js tooltip, hover, click/select, drill, comment editor, live preview
+chart-rotate.js  small multiples one at a time: timer, arrows and dots
 chart.js         start-up, refresh, paint, resize, opening the Format dialog (loaded last)
 configure.*      Format dialog (every option below)
 config.js        shared defaults, number and date formatting, colour palettes
@@ -129,6 +130,13 @@ older rule based on the chart's shape), space between panels, *Same value axis i
 outer panels only* (value labels on the first column, dimension labels on the last row, when the axis is shared),
 panel title size, weight, colour and alignment, *Space below title* (px between a title and its panel, default 4), and *Show at most (panels)*, which keeps the first N panels and adds
 the note “Showing N of M panels” (0 = all). Every new option defaults to the previous behaviour.
+
+**One at a time.** *Show panels* → *One at a time* draws one panel in the full space and rotates through the rest
+(*All together*, the default, is the grid above). Options: *Rotate automatically* and *Seconds per panel* (off = viewers
+move with the arrows and dots), *Wait while the mouse is over the chart*, *Arrows, dots and pause under the chart*, and
+the transition (slide, fade, none). Rotation also waits while a bar is selected or a tooltip is pinned; moving to another
+panel by hand clears the selection. With *Same value axis in every panel* the axis stays the same from panel to panel.
+A filter or new data keeps the panel showing if it still exists. *Save as picture* saves the panel showing.
 
 ## Format dialog
 

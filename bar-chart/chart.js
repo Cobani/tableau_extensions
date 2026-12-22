@@ -18,7 +18,7 @@
  * (configure.html), which also opens from the chart's right-click menu.
  *
  * Files (index.html loads them in this order; no build step): chart-state.js (namespace + state S),
- * chart-data.js, chart-layout.js, chart-card.js, chart-draw.js, chart-interact.js, chart.js.
+ * chart-data.js, chart-layout.js, chart-card.js, chart-draw.js, chart-interact.js, chart-rotate.js, chart.js.
  * This file: init, handshake recovery, refresh (read Tableau), paint orchestration, resize,
  * opening the Format dialog, and window.BarChart. No chart maths or svg drawing here.
  */
@@ -44,6 +44,10 @@
     S.el.plot.addEventListener('click', B.onClick);
     S.el.plot.addEventListener('dblclick', B.onDblClick);
     S.el.plot.addEventListener('wheel', B.onScrollWheel, { passive: false }); // only acts when the chart scrolls
+    // the rotating small multiples wait while the mouse is over the chart
+    // (only once it really moves: a parked pointer, e.g. on a wall display, must not stop them)
+    S.el.card.addEventListener('mousemove', function (e) { if (e.movementX || e.movementY) S.rot.over = true; });
+    S.el.card.addEventListener('mouseleave', function () { S.rot.over = false; });
     document.addEventListener('mousedown', function (e) {
       if (!S.el.menu.contains(e.target)) B.hideMenu();
       if (S.state.pinned && !S.el.tooltip.contains(e.target) && !S.el.plot.contains(e.target)) B.unpin();
@@ -140,6 +144,7 @@
   function openDialog (focus) {
     B.hideMenu();
     B.unpin();
+    S.rot.over = false; // the window covers the chart, so no mouseleave arrives
     var url = window.location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'configure.html' +
       (/[?&]mock\b/.test(location.search) ? '?mock' : '');
     var payload = JSON.stringify(B.dialogInfo(focus));
@@ -268,6 +273,7 @@
     var host = S.el.plot.querySelector('.panes');
     if ((!S.raw.panelIdx || !S.raw.panelIdx.length) && !B.measurePanels()) {
       if (host) host.remove();
+      B.rotate.off();
       S.el.svg.style.display = '';
       B.drawChart(v);
       return;
@@ -278,10 +284,17 @@
     var totalPanes = panes.length;
     var cap = Math.round(Number(PN.maxPanels)) || 0;
     if (cap > 0 && panes.length > cap) panes = panes.slice(0, cap);
+    // One at a time: only the panel showing is drawn; the others still count for the shared value axis.
+    var all = panes;
+    var rotating = PN.display === 'rotate' && panes.length > 1;
+    if (rotating) panes = [all[B.rotate.pick(all.map(function (p) { return p.key; }), all.map(function (p) { return p.m; }))]];
+    else B.rotate.off();
     S.el.svg.style.display = 'none';
     while (S.el.svg.firstChild) S.el.svg.removeChild(S.el.svg.firstChild);
     S.drawn = []; S.catRefs = []; S.events = [];
     if (!host) { host = document.createElement('div'); host.className = 'panes'; S.el.plot.appendChild(host); }
+    // the arrow or dot that had the keyboard focus gets it back after the redraw
+    var act = host.contains(document.activeElement) ? document.activeElement.getAttribute('data-act') : null;
     host.innerHTML = '';
     var n = panes.length;
     var W = S.el.plot.clientWidth; var H = S.el.plot.clientHeight;
@@ -291,12 +304,13 @@
         : minW > 0 ? Math.max(1, Math.min(n, Math.floor((W + PN.gap) / (minW + PN.gap))))
           : Math.max(1, Math.min(n, Math.round(Math.sqrt(n * (W / Math.max(1, H))))));
     var rowsN = Math.ceil(n / cols);
-    var capped = totalPanes > n;
+    var capped = totalPanes > all.length;
+    var nav = rotating ? B.rotate.nav() : null;
     host.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
-    host.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))' + (capped ? ' auto' : '');
+    host.style.gridTemplateRows = 'repeat(' + rowsN + ', minmax(0, 1fr))' + (nav ? ' auto' : '') + (capped ? ' auto' : '');
     host.style.gap = PN.gap + 'px';
     panes.forEach(function (p) {
-      var d = document.createElement('div'); d.className = 'pane';
+      var d = document.createElement('div'); d.className = 'pane' + (rotating && S.rot.entering ? ' ' + S.rot.entering : '');
       if (PN.showTitle) {
         var t = document.createElement('div'); t.className = 'pane-title'; t.textContent = p.m;
         t.style.fontSize = PN.titleSize + 'px'; t.style.fontWeight = String(PN.titleWeight); t.style.color = PN.titleColor;
@@ -309,11 +323,13 @@
       box.appendChild(svg); d.appendChild(box); host.appendChild(d);
       p.svg = svg; p.box = box;
     });
+    if (nav) host.appendChild(nav); // before measuring: it takes height from the panel
     // shared value axis: one range for all panels — per measure with a panel per measure,
     // like Measure Names on Rows in Tableau (each measure keeps its own axis)
     var exts = {};
-    panes.forEach(function (p) {
-      p.W = p.box.clientWidth; p.H = p.box.clientHeight;
+    panes.forEach(function (p) { p.W = p.box.clientWidth; p.H = p.box.clientHeight; });
+    all.forEach(function (p) {
+      if (rotating) { p.svg = panes[0].svg; p.W = panes[0].W; p.H = panes[0].H; } // every panel gets the same space
       if (!PN.shareAxis) return;
       var e = B.drawChart(p.v, { svg: p.svg, W: p.W, H: p.H, extentOnly: true });
       var k = p.v.measure || '';
@@ -322,7 +338,7 @@
     });
     // Outer axes only (shared value axis): value labels on the first column (the last row with horizontal bars),
     // dimension labels on the last row of each column (the first column with horizontal bars)
-    var edge = !!PN.edgeAxes && !!PN.shareAxis && !B.measurePanels();
+    var edge = !rotating && !!PN.edgeAxes && !!PN.shareAxis && !B.measurePanels();
     var vert = S.cfg.chart.orientation !== 'horizontal';
     var AVo = S.cfg.axisV.position === 'opposite'; var ACo = S.cfg.axisC.position === 'opposite';
     panes.forEach(function (p, i) {
@@ -339,9 +355,22 @@
     });
     if (capped) {
       var note = document.createElement('div'); note.className = 'pane-note';
-      note.textContent = 'Showing ' + n + ' of ' + totalPanes + ' panels';
+      note.textContent = 'Showing ' + all.length + ' of ' + totalPanes + ' panels';
       host.appendChild(note);
     }
+    if (rotating) {
+      B.rotate.show();
+      var back = act && host.querySelector('[data-act="' + act + '"]');
+      if (back) back.focus();
+    }
+  }
+
+  /** Only the plot, from the view already built (chart-rotate.js: the next panel). */
+  function redrawPlot () {
+    if (!S.cfg || !S.raw || !S.view) return;
+    drawPlot(S.view);
+    B.indexHover();
+    B.markSelection();
   }
 
   // ---------------------------------------------------------------------------
@@ -359,4 +388,5 @@
   B.openDialog = openDialog;
   B.refresh = refresh;
   B.paint = paint;
+  B.redrawPlot = redrawPlot;
 })();

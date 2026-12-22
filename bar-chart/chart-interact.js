@@ -661,6 +661,7 @@
   B.onHoverEvent = onHoverEvent;
   B.clearHoverNow = clearHoverNow;
   B.unpin = unpin;
+  B.clearSelection = clearSelection;
   B.hideTooltip = hideTooltip;
   B.hideTooltipIfStale = hideTooltipIfStale;
   B.onClick = onClick;

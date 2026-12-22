@@ -369,3 +369,24 @@ body {
 .pane-title { flex: none; padding: 0 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pane-note { grid-column: 1 / -1; font-size: 11px; color: #68707D; padding: 2px 0; }
 .pane-plot { flex: 1 1 auto; position: relative; min-height: 0; min-width: 0; }
+
+/* ---- small multiples one at a time (chart-rotate.js) ---------------------- */
+.pane.is-fade { animation: bc-fade 350ms ease-out both; }
+.pane.is-slide { animation: bc-slide 350ms ease-out both; --from: 28px; }
+.pane.is-slide-back { animation: bc-slide 350ms ease-out both; --from: -28px; }
+@keyframes bc-slide { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pane.is-fade, .pane.is-slide, .pane.is-slide-back { animation: none; }
+}
+.pane-nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; height: 22px; color: #17202B; }
+.pane-nav button { flex: none; display: flex; align-items: center; justify-content: center; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; opacity: .55; }
+.pane-nav button:hover, .pane-nav button.is-on { opacity: 1; }
+.pane-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 4px; opacity: 1; }
+.pn-btn { width: 24px; height: 22px; font: 22px/1 "Lato", Arial, sans-serif; }
+.pn-dot { width: 14px; height: 22px; }
+.pn-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .5; }
+.pn-dot.is-on::before { width: 8px; height: 8px; opacity: 1; }
+.pn-count { padding: 0 4px; font: 11px/1 "Lato", Arial, sans-serif; }
+/* pause = two bars, play = a triangle */
+.pn-play::before { content: ""; box-sizing: border-box; width: 8px; height: 9px; border: solid currentColor; border-width: 0 2px; }
+.pn-play.is-paused::before { width: 0; height: 0; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }

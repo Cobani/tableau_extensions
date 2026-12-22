@@ -395,6 +395,12 @@
 
     // ---- Small multiples (Grouping tab → a field set to Panels) ---------------------------
     panels: {
+      display: 'all', // all (every panel at the same time) | rotate (one at a time)
+      rotateAuto: true, // rotate: move on by itself; false = only with the arrows and dots
+      rotateSeconds: 6, // rotate: how long each panel stays
+      rotatePause: true, // rotate: wait while the mouse is over the chart
+      rotateEffect: 'slide', // rotate: slide | fade | none
+      rotateControls: true, // rotate: arrows, dots and pause under the chart (always shown when rotateAuto is off)
       layout: 'grid', // grid | rows (one under the other) | columns (side by side)
       columns: 0, // grid: panels per row, 0 = automatic
       shareAxis: true, // one value range for every panel

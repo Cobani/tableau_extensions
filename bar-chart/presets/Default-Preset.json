@@ -278,6 +278,12 @@
       "lineColor": "#55606E"
     },
     "panels": {
+      "display": "all",
+      "rotateAuto": true,
+      "rotateSeconds": 6,
+      "rotatePause": true,
+      "rotateEffect": "slide",
+      "rotateControls": true,
       "layout": "grid",
       "columns": 0,
       "shareAxis": true,

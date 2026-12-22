@@ -2550,21 +2550,36 @@
       }
     }
     if (R.panel.length || R.mRole === 'panel') {
-      gp.appendChild(segRow('Arrange', 'panels.layout', [['grid', 'Grid'], ['rows', 'One under another'], ['columns', 'Side by side']], rebuild));
-      if (PN.layout === 'grid') {
-        gp.appendChild(numberRow('Panels per row', 'panels.columns', 0, 12, 1));
-        gp.appendChild(help('0 = automatic, from the chart’s shape.'));
-        if (!PN.columns) {
-          gp.appendChild(numberRow('Minimum panel width (px)', 'panels.minWidth', 0, 2000, 10));
-          gp.appendChild(help('0 = from the chart’s shape. With e.g. 220, the columns are as many as fit panels at least that wide.'));
+      const oneAtATime = PN.display === 'rotate';
+      gp.appendChild(segRow('Show panels', 'panels.display', [['all', 'All together'], ['rotate', 'One at a time']], rebuild));
+      if (oneAtATime) {
+        gp.appendChild(checkboxRow('Rotate automatically', 'panels.rotateAuto', rebuild));
+        if (PN.rotateAuto) {
+          gp.appendChild(numberRow('Seconds per panel', 'panels.rotateSeconds', 1, 600, 1));
+          gp.appendChild(checkboxRow('Wait while the mouse is over the chart', 'panels.rotatePause'));
+          gp.appendChild(checkboxRow('Arrows, dots and pause under the chart', 'panels.rotateControls'));
+          gp.appendChild(help('It also waits while a bar is selected or a tooltip is pinned.'));
+        } else {
+          gp.appendChild(help('Viewers move with the arrows and dots under the chart.'));
+        }
+        gp.appendChild(segRow('Transition', 'panels.rotateEffect', [['slide', 'Slide'], ['fade', 'Fade'], ['none', 'None']]));
+      } else {
+        gp.appendChild(segRow('Arrange', 'panels.layout', [['grid', 'Grid'], ['rows', 'One under another'], ['columns', 'Side by side']], rebuild));
+        if (PN.layout === 'grid') {
+          gp.appendChild(numberRow('Panels per row', 'panels.columns', 0, 12, 1));
+          gp.appendChild(help('0 = automatic, from the chart’s shape.'));
+          if (!PN.columns) {
+            gp.appendChild(numberRow('Minimum panel width (px)', 'panels.minWidth', 0, 2000, 10));
+            gp.appendChild(help('0 = from the chart’s shape. With e.g. 220, the columns are as many as fit panels at least that wide.'));
+          }
         }
       }
       gp.appendChild(checkboxRow('Same value axis in every panel', 'panels.shareAxis', rebuild));
-      if (PN.shareAxis && R.mRole !== 'panel') gp.appendChild(checkboxRow('Axis labels on the outer panels only', 'panels.edgeAxes'));
+      if (!oneAtATime && PN.shareAxis && R.mRole !== 'panel') gp.appendChild(checkboxRow('Axis labels on the outer panels only', 'panels.edgeAxes'));
       gp.appendChild(numberRow('Show at most (panels)', 'panels.maxPanels', 0, 500, 1));
       gp.appendChild(help('0 = every panel. Beyond the limit a note says “Showing N of M panels” (24 is a good limit).'));
       if (R.mRole === 'panel') gp.appendChild(help('With a panel per measure, each measure keeps its own axis (like Measure Names on Rows in Tableau); panels of the same measure share it.'));
-      gp.appendChild(numberRow('Space between panels (px)', 'panels.gap', 0, 60, 1));
+      if (!oneAtATime) gp.appendChild(numberRow('Space between panels (px)', 'panels.gap', 0, 60, 1));
       gp.appendChild(checkboxRow('Panel titles', 'panels.showTitle', rebuild));
       if (PN.showTitle) {
         gp.appendChild(segRow('Title alignment', 'panels.titleAlign', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));

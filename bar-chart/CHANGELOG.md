@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.10.0 — 2026-12-22
+- Small multiples: new “Show panels” setting (Grouping, Breakdown & Drill tab). “One at a time” shows one panel in the full space and rotates through the others, automatically every few seconds or with arrows and dots. “All together” stays the default, so existing dashboards look the same.
+
 ## 1.9.3 — 2026-12-22
 - Tooltips always stay inside the zone: one bigger than the zone is laid out in columns, wrapped or made slightly smaller instead of being cut off.
 - Long values no longer run out of the tooltip box.

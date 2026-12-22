@@ -1124,7 +1124,7 @@
     ms.forEach(function (m) {
       dims.forEach(function (x) {
         var t = [m ? measureLabel(m) : null, x].filter(function (s) { return s != null; }).join(' \u00b7 ');
-        out.push({ m: t, v: buildView({ panel: x, measure: m, panelKey: m ? m.key + '\u0005' + (x == null ? '' : x) : x, reuse: true }) });
+        out.push({ m: t, key: (m ? m.key : '') + '\u0005' + (x == null ? '' : x), v: buildView({ panel: x, measure: m, panelKey: m ? m.key + '\u0005' + (x == null ? '' : x) : x, reuse: true }) });
       });
     });
     return out;
