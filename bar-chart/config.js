@@ -130,6 +130,8 @@
     ['desc', 'Size, largest first'], ['asc', 'Size, smallest first'], ['name', 'Name, A to Z'], ['nameDesc', 'Name, Z to A']];
 
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     // ---- Header + card (Icon and Title & text = KPI Card; Card = Waterfall) --
     icon: {
       show: true,

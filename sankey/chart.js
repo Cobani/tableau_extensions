@@ -105,6 +105,13 @@
       });
       window.addEventListener('storage', onLiveSettings);
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: el.card,
+        settings: function () { return cfg && cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Sk.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -748,6 +755,7 @@
   function itemOf (it) { return it ? (it.t === 'n' ? graph.byId[it.id] : graph.edgeByKey[it.id]) : null; }
 
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (!cfg) return;
     if (!raw) return;
     lastSize = el.card.clientWidth + 'x' + el.card.clientHeight;

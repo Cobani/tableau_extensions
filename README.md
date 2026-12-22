@@ -22,6 +22,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 - [The extensions](#the-extensions)
 - [What every extension can do](#what-every-extension-can-do)
 - [Fields and parameters in titles](#fields-and-parameters-in-titles)
+- [Parameters in the chart](#parameters-in-the-chart)
 - [Extension details](#kpi-card)
 - [Getting started in Tableau](#getting-started-in-tableau)
 - [Repository layout](#repository-layout)
@@ -68,6 +69,17 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 - **Undo, redo and search in the Format dialog.** Ctrl/Cmd+Z works on every change, and the search box finds a setting on any tab.
 - **Errors you can report.** If something goes wrong, a small **!** mark appears in the corner; click it for details (extension version, API version, the error) that you can copy to whoever supports the dashboard.
 - **Self-contained.** No CDNs or external services: the Tableau Extensions API library and the Lato fonts are bundled.
+
+## Parameters in the chart
+
+Every chart can show Tableau parameters as controls, so no separate Parameter Switcher has to be floated over it. *Format → Parameters*:
+
+- **Show in the chart**: tick the parameters to show, and order them. Unticking one keeps its formatting.
+- **Place**: the header's right side, next to the export button, or a row above or below the chart. In a narrow zone, or without a title, header controls move to their own row.
+- **Values from**: the parameter's own list or range. A parameter that accepts any value has no list: use a field on the worksheet, or type the values (`value | label`, one per line). Values can be renamed or hidden.
+- **Style, colors, label, explanation, icon and box** per parameter, with *Use this look for all*.
+
+The controls follow the parameter when it is changed elsewhere, and stay visible when a value leaves the chart without data. They are left out of saved pictures, and of "Look only" presets. The [Parameter Switcher](#parameter-switcher) remains for a control in a zone of its own.
 
 ## Fields and parameters in titles
 

@@ -66,6 +66,7 @@
     { id: 'comments', label: 'Comments', build: buildCommentsTab, keys: ['comments.show', 'comments.display', 'comments.marker', 'comments.color', 'comments.size', 'comments.maxWidth', 'comments.author'] },
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
   // older links (right-click menu, saved focus) → new tab ids
@@ -138,6 +139,11 @@
   }
 
   function rebuild () { buildTabs(); }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Bc, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
 
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
@@ -1821,6 +1827,7 @@
    * import keeps the chart's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'series', 'lineSeries', 'colors.custom', 'colors.highlight', 'colors.valueField', 'icons.members',
     'breakdown.dims', 'breakdown.colors', 'comments.items', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures',
     'interaction.hidden', 'topN.by', 'axisC.sortBy', 'chart.stackKeys', 'title.text', 'explanation.text', 'export.fileName', 'layout',

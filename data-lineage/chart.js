@@ -109,6 +109,13 @@
       });
       window.addEventListener('storage', onLiveSettings);
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: el.card,
+        settings: function () { return cfg && cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Dl.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -696,6 +703,7 @@
   // Paint
   // ---------------------------------------------------------------------------
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (!cfg) return;
     if (!raw) return;
     lastSize = el.card.clientWidth + 'x' + el.card.clientHeight;

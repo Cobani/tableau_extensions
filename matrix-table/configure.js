@@ -58,6 +58,7 @@
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers.mode', 'numbers.font', 'format'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -125,6 +126,11 @@
   }
 
   function rebuild () { buildTabs(); }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Mx, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
 
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
@@ -802,6 +808,7 @@
    * import keeps the chart's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'measures', 'layout.mainMeasure', 'headers.memberColors', 'totals.rowSubs', 'totals.colSubs',
     'sort.rowsByCol', 'colors.by', 'title.text', 'explanation.text', 'export.fileName'
   ];

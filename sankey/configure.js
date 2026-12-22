@@ -47,6 +47,7 @@
     { id: 'legend', label: 'Headers & legend', build: buildLegendTab, keys: ['headers', 'legend'] },
     { id: 'search', label: 'Search & actions', build: buildSearchTab, keys: ['search', 'tooltip', 'interaction'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data.maxRows', 'export'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -113,6 +114,11 @@
   }
 
   function rebuild () { buildTabs(); }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Sk, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
 
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
@@ -382,7 +388,7 @@
    * where each detail goes, title text). "Look only" presets leave them out,
    * and an import keeps the chart's own unless asked otherwise.
    */
-  var FIELD_PATHS = ['names', 'title.text', 'explanation.text', 'data.othersLabel'];
+  var FIELD_PATHS = ['paramControls', 'names', 'title.text', 'explanation.text', 'data.othersLabel'];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };
 

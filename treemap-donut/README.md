@@ -65,6 +65,10 @@ which belong to your data. It also has **Brand theme** (shared by all extensions
 
 The title and the explanation can show parameter values (`<Parameter name>`) and worksheet fields (`{Sales}`, `{Sales.avg|K|1}`, `{Region}`, `{Region.count}`, `{Order Date.last}`). *Format → Title & text* has *Insert field…* / *Insert parameter…* lists and a preview. The full list is in the [main README](../README.md#fields-and-parameters-in-titles).
 
+## Parameters in the chart
+
+*Format → Parameters* shows Tableau parameters as controls in the header, next to the export button, or in a row above or below the chart. Tick the ones to show; each has its own style (dropdown, tabs, segmented buttons, pills, toggle, stepper), values, labels and colors. Off by default. More in the [main README](../README.md#parameters-in-the-chart).
+
 ## Settings and deploying
 
 Everything is saved in the workbook under one settings key (`treemapDonut1`). Own colours are stored by the first-level member's name.

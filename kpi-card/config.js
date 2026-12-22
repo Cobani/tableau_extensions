@@ -40,6 +40,8 @@
    * (file Tableau-Dashboards, node 9:2939).
    */
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     icon: {
       show: true,
       source: 'builtin', // builtin | upload | shape

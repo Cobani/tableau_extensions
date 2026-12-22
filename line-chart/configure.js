@@ -50,6 +50,7 @@
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['format', 'numbers.font'] },
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -133,6 +134,11 @@
   function rebuild () { buildTabs(); }
 
   /** Restores the tab's settings; keys can be whole blocks ('lines') or paths ('chart.palette'). */
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Lc, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
+
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
     tab.keys.forEach(function (k) {
@@ -671,6 +677,7 @@
    * presets leave them out, and an import keeps the chart's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'series', 'layout.measures', 'events.items', 'band.lower', 'band.upper', 'forecast.from',
     'title.text', 'explanation.text', 'export.fileName'
   ];

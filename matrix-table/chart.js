@@ -100,6 +100,13 @@
         function () { cfg = Mx.read(); if (limitChanged()) refresh(); else paint(); }
       );
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: el.card,
+        settings: function () { return cfg && cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Mx.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -1045,6 +1052,7 @@
   // Paint
   // ---------------------------------------------------------------------------
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (!cfg || !raw) return;
     var m;
     try {

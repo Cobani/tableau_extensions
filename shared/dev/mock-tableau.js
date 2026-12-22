@@ -16,7 +16,7 @@
  *     table: function (opts) { … },     // → { columns, data } summary data, rows last-to-first like
  *                                       //   Tableau; opts = the reader's options (columnsToIncludeById)
  *     encodings: function () { … },     // → Marks card encodings, or spec: function () → whole spec
- *     parameters: [ … ],                // optional: getParametersAsync
+ *     parameters: [ … ],                // optional: getParametersAsync (sample ones are added, see sampleParameters)
  *     dataDelay: 60, initDelay: 30,     // optional: ms before summary data / the handshake answer
  *     dialogUrl: function (url) { … },  // optional: URL the preview opens for the Format dialog
  *     notifySelf: true,                 // optional: a save also tells the frame that saved
@@ -39,6 +39,43 @@
  *   - localStorage <prefix>MockSaveDelay = ms: saves take that long (Tableau's round trip)
  */
 (function () {
+  /**
+   * Parameters every preview can show as controls (Format → Parameters): a list, a list with
+   * aliases, a range, a yes / no and one that accepts any value. Added to the extension's own
+   * unless those can be changed themselves. ?rejectChange refuses every change, like Tableau can.
+   */
+  function sampleParameters (reject, after) {
+    const list = function (vals) { return { type: 'list', allowableValues: vals.map(function (v) { return { value: v[0], formattedValue: v[1] == null ? String(v[0]) : v[1] }; }) }; };
+    const make = function (name, dataType, value, formatted, allowable) {
+      const handlers = [];
+      const p = {
+        id: name, name: name, dataType: dataType, allowableValues: allowable,
+        currentValue: { value: value, formattedValue: formatted == null ? String(value) : formatted },
+        addEventListener: function (type, h) { handlers.push(h); return function () {}; },
+        changeValueAsync: function (v) {
+          return new Promise(function (resolve, bad) {
+            setTimeout(function () {
+              const hit = (allowable.allowableValues || []).find(function (x) { return x.formattedValue === String(v) || String(x.value) === String(v); });
+              if (reject || (allowable.type === 'list' && !hit)) { bad(new Error('mock: bad value ' + JSON.stringify(v))); return; }
+              p.currentValue = hit || { value: dataType === 'int' ? Number(v) : v, formattedValue: String(v) };
+              handlers.forEach(function (h) { h({ parameterName: name, getParameterAsync: function () { return Promise.resolve(p); } }); });
+              resolve(p.currentValue);
+              after();
+            }, 60);
+          });
+        }
+      };
+      return p;
+    };
+    return [
+      make('Group by', 'string', 'Region', null, list([['Region'], ['Category'], ['Store size']])),
+      make('Period', 'string', 'm', 'Monthly', list([['d', 'Daily'], ['m', 'Monthly'], ['q', 'Quarterly'], ['y', 'Yearly']])),
+      make('Top N', 'int', 5, null, { type: 'range', minValue: { value: 1 }, maxValue: { value: 20 }, stepSize: 1 }),
+      make('Show target', 'bool', true, 'Yes', list([[true, 'Yes'], [false, 'No']])),
+      make('Any region', 'string', 'All', null, { type: 'all' })
+    ];
+  }
+
   function install (o) {
     const P = o.prefix;
     const params = new URLSearchParams(location.search);
@@ -124,7 +161,11 @@
         return function () {};
       }
     };
-    if (o.parameters) worksheet.getParametersAsync = function () { return Promise.resolve(typeof o.parameters === 'function' ? o.parameters() : o.parameters.slice()); };
+    const samples = sampleParameters(params.has('rejectChange'), function () { window.mockDataChanged(); });
+    worksheet.getParametersAsync = function () {
+      const own = typeof o.parameters === 'function' ? o.parameters() : (o.parameters || []).slice();
+      return Promise.resolve(own.some(function (p) { return p.changeValueAsync; }) ? own : own.concat(samples));
+    };
     Object.assign(worksheet, o.worksheet || {});
     window.mockDataChanged = function () { dataHandlers.forEach(function (h) { h({}); }); };
 

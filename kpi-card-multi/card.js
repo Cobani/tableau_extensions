@@ -97,6 +97,13 @@
         function () { store = KpiCardMultiConfig.read(); if (limitChanged()) refresh(); else renderAll(); }
       );
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: document.body,
+        settings: function () { return store && store.shared && store.shared.paramControls; },
+        onLayout: function () { arrange(); },
+        iconHtml: KpiCardMultiConfig.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { arrange(); if (deferred && isShown()) scheduleRefresh(); }).observe(document.body);
       } else {
@@ -407,6 +414,7 @@
 
   /** Draws every card from the last data and the current settings. */
   function renderAll () {
+    ExtParams.sync();
     if (!store || !lastTable || !lastFields) return;
     var measureCards = cardKeys(lastFields.value);
     syncCards(measureCards.concat(calcKeys(measureCards)));

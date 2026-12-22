@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
-  <worksheet-extension id="com.ilyascoban.vizext.measurevaluesmatrix" extension-version="1.7.3">
+  <worksheet-extension id="com.ilyascoban.vizext.measurevaluesmatrix" extension-version="1.8.0">
     <default-locale>en_US</default-locale>
     <name resource-id="name"/>
     <description>Matrix of Measure Names / Measure Values: group measures (groups of groups), put the groups on rows or columns, mix in dimensions, expand and collapse any level, with subtotals, group aggregates and roll-up rules per measure.</description>

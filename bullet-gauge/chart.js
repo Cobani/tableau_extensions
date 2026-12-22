@@ -94,6 +94,13 @@
         }
       );
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: el.card,
+        settings: function () { return cfg && cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Bg.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -441,6 +448,7 @@
   // Paint
   // ---------------------------------------------------------------------------
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (!cfg || !model) return;
     if (!model.list.length) { showEmpty('No data to show.'); return; }
     var built = buildMarks();

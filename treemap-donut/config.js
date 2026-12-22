@@ -82,6 +82,8 @@
   var PALETTE = ['#2F4B7C', '#EB644C', '#0E7C66', '#E0A526', '#7A5195', '#4C9BB5', '#B4431E', '#7F9A3B', '#C45C8F', '#55606E'];
 
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     icon: {
       show: true,
       source: 'builtin', // builtin | upload | shape

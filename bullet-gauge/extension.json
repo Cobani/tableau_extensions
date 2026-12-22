@@ -1,7 +1,7 @@
 {
   "file": "bullet-gauge.trex",
   "id": "com.ilyascoban.vizext.bulletgauge",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "name": "Bullet & Gauge",
   "description": "Actual against target with qualitative ranges: bullet rows, semi-circular gauges or progress bars, one per category; optional comparison tick, % of target and status colors.",
   "author": {

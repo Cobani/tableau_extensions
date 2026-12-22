@@ -40,6 +40,8 @@
    * new settings must always get a default here so old workbooks still load.
    */
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     // ---- Header (all optional; off by default so the text can fill the zone) ----
     icon: {
       show: false,

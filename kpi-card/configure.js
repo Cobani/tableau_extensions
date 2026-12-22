@@ -42,6 +42,7 @@
     { id: 'bottom', label: 'Bottom', build: buildBottomTab, keys: ['bottom'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data', 'interaction', 'export'] },
     { id: 'details', label: 'Tooltip', build: buildDetailsTab, keys: ['details'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -98,6 +99,11 @@
       if (!panel.hidden) tab.build(panel);
       panels.appendChild(panel);
     });
+  }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: KpiCardConfig, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
   }
 
   function resetTab () {
@@ -610,6 +616,7 @@
    * import keeps the card's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names this card's measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
     'data.maxRows', // how many rows this worksheet sends

@@ -1,7 +1,7 @@
 {
   "file": "narrative-card.trex",
   "id": "com.ilyascoban.vizext.narrativecard",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "name": "Narrative Card",
   "description": "Narrative card: sentences you write with live numbers inside, e.g. {Revenue} this month, {Revenue.change} vs last month..",
   "author": {

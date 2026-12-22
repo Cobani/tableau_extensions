@@ -42,6 +42,7 @@
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data', 'interaction', 'export'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -98,6 +99,11 @@
       if (!panel.hidden) tab.build(panel);
       panels.appendChild(panel);
     });
+  }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Nc, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
   }
 
   function resetTab () {
@@ -559,6 +565,7 @@
    * import keeps the card's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names this card's content
     'template.text', // the sentences, written for this worksheet's measures
     'measures.items', // per-measure format, keyed by measure name

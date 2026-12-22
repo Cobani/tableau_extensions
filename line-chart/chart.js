@@ -102,6 +102,13 @@
         function () { cfg = Lc.read(); reconcileKeys(); if (limitChanged()) refresh(); else paint(); }
       );
 
+      ExtParams.init({
+        worksheet: worksheet,
+        host: el.card,
+        settings: function () { return cfg && cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Lc.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -655,6 +662,7 @@
   // Paint
   // ---------------------------------------------------------------------------
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (cfg && window.ChartExport) ChartExport.refresh(cfg);
     if (!cfg || !model) return;
     var list = resolveSeries();

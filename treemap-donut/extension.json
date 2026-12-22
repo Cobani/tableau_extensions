@@ -1,7 +1,7 @@
 {
   "file": "treemap-donut.trex",
   "id": "com.ilyascoban.vizext.treemapdonut",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "name": "Treemap & Donut",
   "description": "Treemap and donut chart: the composition of a whole, with drill-down through a hierarchy of dimensions. Size by one measure, optional colour measure.",
   "author": {

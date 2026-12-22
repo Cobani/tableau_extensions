@@ -117,3 +117,7 @@ Format → Totals.
 `./serve.sh` in `tableau_extensions/`, then <http://localhost:8766/measure-values-matrix/dev/preview.html>
 (made-up sample data; data sets: groups across, groups down, year over groups, measures dropped one by one,
 one measure, a big one for the row-limit note).
+
+## Parameters in the chart
+
+*Format → Parameters* shows Tableau parameters as controls in the header, next to the export button, or in a row above or below the chart. Tick the ones to show; each has its own style (dropdown, tabs, segmented buttons, pills, toggle, stepper), values, labels and colors. Off by default. More in the [main README](../README.md#parameters-in-the-chart).

@@ -9,7 +9,7 @@ Everything added on 10–11 November was tested with unit tests, a fake-DOM harn
 mock data, never in Tableau. Per extension, in Tableau Desktop and on Server: click-to-select fires dashboard
 actions (date pills especially), *Use Tableau's tooltip* shows the right mark's tooltip (tuple-id mapping),
 Save as picture downloads inside the Tableau frame, the Format dialog stays on top, Parameter Switcher
-changes int / float / date parameters. Fix what fails, one extension per session.
+changes int / float / date parameters, and so do the parameter controls inside the charts (Format → Parameters, Dec 2026). Fix what fails, one extension per session.
 
 ## 2. Midnight theme gaps
 Applying the bundled Midnight theme leaves some elements light or dark-on-dark because their defaults differ

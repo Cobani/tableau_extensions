@@ -84,6 +84,10 @@ Sample files to import (Import → Choose file): `presets/Default.json` and `pre
 
 Settings are stored in the workbook under the key `bulletGauge1`; new settings always default to the old behaviour.
 
+## Parameters in the chart
+
+*Format → Parameters* shows Tableau parameters as controls in the header, next to the export button, or in a row above or below the chart. Tick the ones to show; each has its own style (dropdown, tabs, segmented buttons, pills, toggle, stepper), values, labels and colors. Off by default. More in the [main README](../README.md#parameters-in-the-chart).
+
 ## Data limit, errors and privacy
 
 - **Maximum rows.** The extension reads at most 1,000 rows from the worksheet by default. Change it in *Format → Card → Maximum rows* (0 = all rows). When rows are left out, a note in the bottom-left corner says "Showing the first N rows".

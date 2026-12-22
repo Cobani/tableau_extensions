@@ -65,6 +65,9 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                                     (never reload in Tableau Desktop: it loses the bridge; see canReload/retryHint, tests/boot.test.js)
                dialog.js  ExtDialog Format dialog control builders (+ dialog.css base styles) (tests/dialog.test.js)
                text.js    ExtText   {Field} / <Parameter> in titles and explanations; Insert lists via the dialog payload (tests/text.test.js)
+               params.js  ExtParams Tableau parameters as controls inside every chart (settings: paramControls, off by default):
+                                    ExtParams.init after the handshake, ExtParams.sync() first in paint() (tests/params.test.js)
+               params-dialog.js ExtParamsTab  the Parameters tab of every chart's Format dialog
                snapshot.js ExtSnapshot  PNG / SVG of a drawn chart, Save-as-picture button and menu items
                theme.js   ExtTheme  brand themes: apply / save, the Presets-tab section, themes/*.json  (tests/theme.test.js)
                formula.js ExtFormula calculated KPIs: safe formula parser, roll fields up first, dialog editor (tests/formula.test.js)
@@ -148,6 +151,8 @@ over SVG links).
   dashboard and shows in the Filters pane. calendar-filter does this and reads all dates from the
   filter's domain (`getDomainAsync(Database)`) and FIXED Start / End dates, because its own sheet
   is filtered too.
+- Parameter controls exist twice on purpose: `parameter-switcher/chart.js` (stand-alone, settings saved in
+  existing workbooks) and `shared/params.js` (inside charts). A fix to how a value is sent to Tableau goes in both.
 - A control can open its own window with `displayDialogAsync` (calendar-filter's picker.html); the
   window talks back with `closeDialog(payload)` and, for live updates,
   `sendDialogMessageToParentAsync` → `DialogMessageReceived` on `tableau.extensions.ui`.
@@ -165,7 +170,7 @@ the old shape in config.js, raise `PRESET_VERSION`, add a step to `PRESET_MIGRAT
 **New extension.** Copy the closest existing folder; new slug, globals, settings key (`<camel>1`),
 manifest id and tiles in its `extension.json` (`python3 release.py` writes the `.trex`); add it to `index.html` (landing page), `README.md`, the tables in this file and
 `KEYS` in `tests/config.test.js`, the globals in `eslint.config.js`, and `tools/make_icons.py`. It must
-have a dev mock (data sets + `ExtMock.install`) + preview, presets, README, CHANGELOG and pass every test unchanged.
+have the Parameters tab (`paramControls`, `ExtParams`; `tests/params.test.js` checks it), a dev mock (data sets + `ExtMock.install`) + preview, presets, README, CHANGELOG and pass every test unchanged.
 
 **Refactor.** Screenshot every data set and every dialog tab before (`node tests/smoke.js` with
 `TE_SHOTS=<dir>`), change, screenshot again, compare pixels. Data sets with random data or animation

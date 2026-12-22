@@ -116,6 +116,8 @@
     ['paneAcross', 'Pane across (row, within column group)'], ['paneDown', 'Pane down (column, within row group)']];
 
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     // ---- Header + card (Icon and Title & text = KPI Card; Card = Waterfall) --
     icon: {
       show: true,

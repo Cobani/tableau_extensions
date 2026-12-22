@@ -54,6 +54,7 @@
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['layout'] },
     { id: 'details', label: 'Tooltip', build: buildDetailsTab, keys: ['details'] },
     { id: 'calc', label: 'Calculated KPIs', build: buildCalcTab, keys: ['calc'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -179,6 +180,11 @@
       panels.appendChild(panel);
     });
     updateApplyAll();
+  }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: KpiCardMultiConfig, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
   }
 
   function resetTab () {
@@ -703,6 +709,7 @@
    * without them and without the per-card settings (the `cards` map, keyed by measure name).
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names a measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
     'details.hidden', // per card: which Tooltip-tile measures are left out

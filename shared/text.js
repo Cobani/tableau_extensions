@@ -279,14 +279,18 @@
   // ---------------------------------------------------------------------------
   // Chart side: one extension per page, so one state
   // ---------------------------------------------------------------------------
-  const S = { worksheet: null, onChange: null, table: null, model: null, params: null, loading: null, watched: {}, dialog: null };
+  const S = { worksheet: null, onChange: null, table: null, model: null, params: null, objects: null, loading: null, again: false, textUsed: false, watched: {}, dialog: null };
 
   function init (o) {
     if (o && o.worksheet) S.worksheet = o.worksheet;
     if (o && o.onChange) S.onChange = o.onChange;
   }
 
-  function setTable (table) { S.table = table; S.model = null; }
+  function setTable (table) {
+    S.table = table;
+    S.model = null;
+    if (root.ExtParams) root.ExtParams.onTable(); // parameter controls that list a field's values
+  }
 
   function model () {
     if (!S.model) S.model = buildModel(S.table);
@@ -311,16 +315,21 @@
         const T = root.tableau && root.tableau.TableauEventType;
         if (!S.watched[id] && p.addEventListener && T && T.ParameterChanged) {
           S.watched[id] = true;
-          p.addEventListener(T.ParameterChanged, function () { loadParams(); });
+          // changed while a read is still running: read once more, or the older answer would stay
+          p.addEventListener(T.ParameterChanged, function () { if (S.loading) S.again = true; else loadParams(); });
         }
       });
       S.params = next;
+      S.objects = list || [];
     }).catch(function (e) {
       if (!S.params) S.params = [];
       console.info('Title text: parameters not available', e && e.message);
     }).then(function () {
       S.loading = null;
-      if (JSON.stringify(S.params) !== before && S.onChange) {
+      if (S.again) { S.again = false; loadParams(); return; }
+      if (root.ExtParams && S.objects) root.ExtParams.onParams(S.objects); // parameter controls inside the chart
+      // With controls the parameters are read even when no text shows one: then there is nothing to repaint.
+      if (JSON.stringify(S.params) !== before && S.onChange && (S.textUsed || !root.ExtParams)) {
         try { S.onChange(); } catch (e) { console.warn('Title text: repaint failed', e && e.message); }
       }
     });
@@ -332,6 +341,7 @@
     const o = Object.assign({}, opts || {});
     const s = String(text == null ? '' : text);
     if (!/[{<]/.test(s)) return s;
+    if (/<[^<>]+>/.test(s)) S.textUsed = true;
     if (!o.params) {
       if (!S.params && /<[^<>]+>/.test(s)) loadParams();
       o.params = lookupIn(S.params || []);
@@ -342,7 +352,9 @@
 
   function ready (worksheet) {
     if (worksheet) S.worksheet = worksheet;
-    if (S.params) return Promise.resolve();
+    // extensions that read parameters themselves (setParams) share names and values only; the
+    // Parameters tab needs the parameters' allowed values too
+    if (S.params && (S.objects || !root.ExtParams)) return Promise.resolve();
     // never hold the Format dialog back for long: it opens without the list after 1.5 s
     return Promise.race([loadParams(), new Promise(function (resolve) { setTimeout(resolve, 1500); })]).catch(function () { /* the dialog opens anyway */ });
   }
@@ -355,7 +367,8 @@
         if (f.stats) o.stats = f.stats;
         return o;
       }),
-      params: (S.params || []).slice()
+      params: (S.params || []).slice(),
+      controls: root.ExtParams ? root.ExtParams.dialogInfo() : undefined // the Parameters tab (shared/params-dialog.js)
     };
   }
 
@@ -389,7 +402,7 @@
       Object.keys(f.stats).forEach(function (k) { st[k] = f.stats[k] == null ? NaN : f.stats[k]; });
       return Object.assign({}, f, { stats: st });
     });
-    return { fields: fields, params: d.params || [], known: !!S.dialog };
+    return { fields: fields, params: d.params || [], controls: d.controls || null, known: !!S.dialog };
   }
 
   function dialogOpts (opts) {

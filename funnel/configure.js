@@ -46,6 +46,7 @@
     { id: 'stages', label: 'Stages', build: buildStagesTab, keys: ['stages'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers', 'format'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data', 'export'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -116,6 +117,11 @@
 
   /** Rebuild but keep the scroll position (for controls that show/hide rows). */
   function rebuild () { buildTabs(); }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Fn, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
 
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
@@ -609,6 +615,7 @@
    * "Look only" presets leave them out, and an import keeps the chart's own unless asked otherwise.
    */
   var FIELD_PATHS = [
+    'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names this worksheet's data
     'conversion.overallText',
     'stages', // per-stage settings, keyed by stage (pill) name

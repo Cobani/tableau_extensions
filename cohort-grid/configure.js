@@ -50,6 +50,7 @@
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers', 'format'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data'] },
+    { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
     { id: 'presets', label: 'Presets', build: buildPresetsTab, keys: [] }
   ];
 
@@ -114,6 +115,11 @@
   }
 
   function rebuild () { buildTabs(); }
+
+  /** Parameters shown as controls in the chart (shared/params-dialog.js). */
+  function buildParamsTab (p) {
+    ExtParamsTab.build(p, { config: Cg, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
 
   function resetTab () {
     var tab = TABS.find(function (t) { return t.id === activeTab; });
@@ -405,7 +411,7 @@
    * and file name). "Look only" presets leave them out, and an
    * import keeps the chart's own unless asked otherwise.
    */
-  var FIELD_PATHS = ['title.text', 'explanation.text', 'export.fileName'];
+  var FIELD_PATHS = ['paramControls', 'title.text', 'explanation.text', 'export.fileName'];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };
 

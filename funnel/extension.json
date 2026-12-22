@@ -1,7 +1,7 @@
 {
   "file": "funnel.trex",
   "id": "com.ilyascoban.vizext.funnel",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "name": "Funnel",
   "description": "Funnel chart: the stages of a process, each narrower than the one before, with the conversion and drop-off between them. One measure per stage, or a Stage dimension with a Value measure.",
   "author": {

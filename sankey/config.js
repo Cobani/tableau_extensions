@@ -50,6 +50,8 @@
   var PALETTE = ['#2F4B7C', '#EB644C', '#0F7C7C', '#E0A030', '#7B4FD1', '#2F7FC1', '#C2426B', '#6E9B3C'];
 
   var DEFAULTS = {
+    // ---- Tableau parameters shown as controls in the chart (shared/params.js: DEFAULTS, ITEM) ----
+    paramControls: { place: 'header', align: 'right', vAlign: 'top', gap: 10, items: [] },
     // ---- Header + card (Icon and Title & text = KPI Card; Card = Waterfall) --
     icon: {
       show: false,

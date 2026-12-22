@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.11.0 — 2026-12-22
+- Tableau parameters as controls inside the chart (Format → Parameters): show or hide each one in the header next to the export button, or in a row above or below, as a dropdown, tabs, buttons, pills, toggle or stepper. Off by default.
+
 ## 1.10.0 — 2026-12-22
 - Small multiples: new “Show panels” setting (Grouping, Breakdown & Drill tab). “One at a time” shows one panel in the full space and rotates through the others, automatically every few seconds or with arrows and dots. “All together” stays the default, so existing dashboards look the same.
 

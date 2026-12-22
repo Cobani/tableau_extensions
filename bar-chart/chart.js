@@ -101,6 +101,13 @@
       );
       window.addEventListener('storage', B.onLiveSettings);
 
+      ExtParams.init({
+        worksheet: S.worksheet,
+        host: S.el.card,
+        settings: function () { return S.cfg && S.cfg.paramControls; },
+        onLayout: function () { paint(); },
+        iconHtml: Bc.iconHtml
+      });
       if (window.ResizeObserver) {
         new ResizeObserver(function () { schedule(); }).observe(document.body);
       } else {
@@ -240,6 +247,7 @@
   // Paint
   // ---------------------------------------------------------------------------
   function paint () {
+    ExtParams.sync(); // parameter controls first: they take room from the plot
     if (S.cfg && window.ChartExport) ChartExport.refresh(S.cfg);
     if (!S.cfg || !S.raw) return;
     var v;
