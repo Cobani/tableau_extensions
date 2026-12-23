@@ -170,6 +170,7 @@
       }),
       xs: model ? model.xs.map(function (x) { return x.label; }) : [],
       hasTime: !!(model && model.hasTime),
+      zones: ExtZones.dialogInfo(model && model.zoneFields),
       colorDim: model && model.colorDim ? model.colorDim.name : ''
     });
     var options = { width: 600, height: 760 };
@@ -241,9 +242,16 @@
   async function getEncodedFields () {
     var spec = await worksheet.getVisualSpecificationAsync();
     var marks = spec.marksSpecifications[spec.activeMarksSpecificationIndex];
-    var fields = { date: [], measures: [], color: [] };
+    var fields = { date: [], measures: [], color: [], zones: [] };
     marks.encodings.forEach(function (enc) {
       if (!enc.field) return;
+      // Tableau's own Detail and Tooltip tiles: fields the background can be painted by
+      var builtIn = String(enc.type || '').toLowerCase();
+      if (!builtIn || builtIn === 'custom') builtIn = enc.id;
+      if (builtIn === 'detail' || builtIn === 'tooltip') {
+        fields.zones.push({ field: enc.field, tile: builtIn === 'detail' ? 'Detail' : 'Tooltip' });
+        return;
+      }
       (fields[enc.id] = fields[enc.id] || []).push(enc.field);
     });
     return fields;
@@ -458,7 +466,19 @@
       r.col = findColumn(table, r.field, taken);
       if (r.col) taken.push(r.col);
     });
+    // Fields for the background: their columns are set aside, so a renamed pill below never takes one.
+    var zReqs = (fields.zones || []).map(function (z) {
+      var col = findColumn(table, z.field, taken);
+      if (col) taken.push(col);
+      else col = findColumn(table, z.field, []); // also on another tile: the same column
+      return { field: z.field, tile: z.tile, col: col };
+    });
     matchLeftovers(table, reqs, taken, !!(cMN && cMV));
+    dReqs.forEach(function (r) { zReqs.push({ field: r.field, tile: 'Date', col: r.col }); });
+    zReqs = zReqs.filter(function (z, i) {
+      return z.col && ExtZones.isZoneField(z.field, isNumericCol(z.col)) &&
+        zReqs.findIndex(function (o) { return o.field.name === z.field.name; }) === i;
+    });
 
     // Date columns coarse → fine, so YEAR + MONTH sorts by year first.
     var cDateInfo = dReqs.filter(function (r) { return r.col; })
@@ -502,9 +522,11 @@
           t: cDay ? toDay(r[cDay.index]) : null,
           d: cDay ? toDay(r[cDay.index]) : partsDay(cDateInfo, r),
           i: rowI,
+          zones: zReqs.map(function () { return new Map(); }),
           rawX: cDates.map(function (c) { return { fieldName: c.fieldName, value: r[c.index].value }; })
         });
       }
+      zReqs.forEach(function (z, k) { ExtZones.count(xs[xIndex[label]].zones[k], ExtZones.textOf(r[z.col.index])); });
       var member = cColor ? String(r[cColor.index].formattedValue) : null;
       if (member != null && !memberSeen[member]) { memberSeen[member] = 1; members.push(member); memberRaw[member] = r[cColor.index].value; }
       var mn = cMN ? norm(r[cMN.index].formattedValue || r[cMN.index].value) : null;
@@ -548,6 +570,10 @@
     return {
       xs: xs.map(function (x) { return { label: x.label, t: x.t, d: x.d, rawX: x.rawX, i: x.i }; }),
       series: series,
+      zoneFields: zReqs.map(function (z, k) {
+        var vals = xs.map(function (x) { return ExtZones.top(x.zones[k]); });
+        return { key: z.field.name, name: cleanName(z.field.name), tile: z.tile, vals: vals, list: ExtZones.order(vals) };
+      }),
       measures: mReqs.map(function (m) { return { key: m.key, name: m.name }; }),
       colorDim: cReqs[0] ? { key: cReqs[0].field.name, name: cleanName(cReqs[0].field.name) } : null,
       xName: dReqs.map(function (r) { return cleanName(r.field.name); }).join(' · '),
@@ -1386,8 +1412,10 @@
     }
     var xTitleH = ax.show && ax.title ? ax.size + 8 : 0;
     if (opts.hideX) { xlH = 0; xTitleH = 0; } // small multiples: only the bottom panels carry x labels
-    var plotH = H - top - xlH - xTitleH;
-    if (plotH < 30) { xlH = 0; shown = []; xTitleH = 0; plotH = H - top - 4; }
+    var zf = ExtZones.find(model.zoneFields, cfg.background);
+    var zoneH = zf && !opts.hideX ? ExtZones.belowRoom(cfg.background) : 0; // zone names, under the x labels
+    var plotH = H - top - xlH - xTitleH - zoneH;
+    if (plotH < 30) { xlH = 0; shown = []; xTitleH = 0; zoneH = 0; plotH = H - top - 4; }
     var bottomY = top + plotH;
 
     var yOf = function (sc) {
@@ -1412,6 +1440,22 @@
     [gBack, gGrid, gAreas, gBand, gLines, gRefs, gMarks, gLabels, gAxes, gSel, gHover].forEach(function (g) { root.appendChild(g); });
     var halo = { 'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': 3, 'stroke-linejoin': 'round' };
     var withHalo = function (o) { Object.keys(halo).forEach(function (k) { o[k] = halo[k]; }); return o; };
+
+    // background zones by a field
+    if (zf) {
+      var edgeAt = function (i) { // where the zone that begins at point i starts
+        return i <= 0 ? left : i >= n ? left + plotW : cfg.background.edge === 'start' ? xpx[i] : (xpx[i - 1] + xpx[i]) / 2;
+      };
+      var gZone = node('g');
+      root.insertBefore(gZone, gSel);
+      ExtZones.draw({
+        bg: cfg.background, vert: true, lo: top, hi: bottomY, below: zoneH ? bottomY + xlH + 2 : null,
+        zones: ExtZones.runs(zf.vals).map(function (r) {
+          return { value: r.value, color: ExtZones.colorOf(cfg.background, r.value, zf.list), a: edgeAt(r.i0), b: edgeAt(r.i1 + 1) };
+        }),
+        back: gBack, front: gZone, node: node, ellipsize: ellipsize, family: family
+      });
+    }
 
     // forecast shading
     var fIdx = F.show && F.from ? labels.indexOf(F.from) : -1;
@@ -1969,6 +2013,11 @@
       html += '<div class="tt-row"><span class="sw sw--band" style="background:' + (Lc.normalizeHex(cfg.band.color) || '#2F4B7C') + '"></span><span class="nm">' +
         esc(cfg.band.label || 'Range') + '</span><span class="vl">' + esc(fullText(view.band.lower.vals[i], view.band.lower.fvs[i])) + ' – ' +
         esc(fullText(view.band.upper.vals[i], view.band.upper.fvs[i])) + '</span></div>';
+    }
+    var zf = cfg.background.tooltip ? ExtZones.find(model.zoneFields, cfg.background) : null;
+    if (zf && zf.tile !== 'Date' && zf.vals[i] != null) {
+      html += '<div class="tt-row"><span class="sw" style="background:' + (ExtZones.colorOf(cfg.background, zf.vals[i], zf.list) || 'transparent') +
+        '"></span><span class="nm">' + esc(zf.name) + '</span><span class="vl">' + esc(zf.vals[i]) + '</span></div>';
     }
     html += '</div>';
     if (!rows.length && !view.band) { hideTooltip(); return; }

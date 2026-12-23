@@ -45,6 +45,7 @@
     { id: 'refs', label: 'Reference lines', build: buildRefsTab, keys: ['refs', 'events', 'band', 'forecast'] },
     { id: 'axes', label: 'Axes', build: buildAxesTab, keys: ['axisY', 'axisY2', 'axisX'] },
     { id: 'lines', label: 'Lines', build: buildLinesTab, keys: ['lines'] },
+    { id: 'background', label: 'Background', build: buildBackgroundTab, keys: ['background'] },
     { id: 'legend', label: 'Legend & tooltip', build: buildLegendTab,
       keys: ['legend', 'chart.tooltip', 'chart.tooltipSort', 'chart.tooltipTotal', 'chart.hoverDim', 'chart.rightClickMenu', 'interaction', 'numbers.tooltipFull'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['format', 'numbers.font'] },
@@ -65,6 +66,7 @@
         info.series = p.series || [];
         info.xs = p.xs || [];
         info.hasTime = !!p.hasTime;
+        info.zones = p.zones || [];
         info.colorDim = p.colorDim || '';
         info.focus = p.focus || null;
       } catch (e) { /* opened without payload */ }
@@ -137,6 +139,11 @@
   /** Parameters shown as controls in the chart (shared/params-dialog.js). */
   function buildParamsTab (p) {
     ExtParamsTab.build(p, { config: Lc, settings: function () { return cfg.paramControls; }, changed: changed, rebuild: buildTabs });
+  }
+
+  /** Background painted by a field (shared/zones.js). */
+  function buildBackgroundTab (p) {
+    ExtZones.buildTab(p, { kit: kit, get: get, set: set, fields: info.zones, rebuild: rebuild, edge: true });
   }
 
   function resetTab () {
@@ -679,7 +686,7 @@
   var FIELD_PATHS = [
     'paramControls', // the workbook's parameters shown in the chart
     'series', 'layout.measures', 'events.items', 'band.lower', 'band.upper', 'forecast.from',
-    'title.text', 'explanation.text', 'export.fileName'
+    'title.text', 'explanation.text', 'export.fileName', 'background.field', 'background.colors'
   ];
 
   /**

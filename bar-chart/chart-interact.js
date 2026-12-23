@@ -52,6 +52,7 @@
     info.measures = S.raw.measures.map(function (m) { return { key: m.key, name: m.name }; });
     info.bars = v.nodes.map(function (n) { return { key: n.key, label: n.label, path: n.pathLabel }; });
     info.hasTarget = !!B.targetInfo();
+    info.zones = ExtZones.dialogInfo(S.raw.zoneFields);
     info.extras = S.raw.extras.map(function (x) { return { key: x.key, name: x.name }; });
     info.levels = (S.raw.dimFields || []).map(function (f, i) { return { key: f.key, name: f.name, values: (S.raw.levelValues[i] || []).slice(0, 500) }; });
     info.L = S.raw.L;
@@ -386,6 +387,13 @@
           return '<div class="tt-row"><span class="nm">' + esc(B.fieldLabel(x)) + ':</span><span class="vl">' + esc(val) + '</span></div>';
         }).join('') + '</div>';
       }
+    }
+    var zf = S.cfg.background.tooltip ? ExtZones.find(S.raw.zoneFields, S.cfg.background) : null;
+    // already named in the tooltip: a Tooltip-tile field (its own row) or a Dimension field (the bar's name)
+    var zv = zf && zf.tile !== 'Dimension' && !(zf.tile === 'Tooltip' && TT.showExtra) ? B.zoneValue(n, zf) : null;
+    if (zv != null) {
+      html += '<div class="tt-rows"><div class="tt-row"><span class="sw" style="background:' + (ExtZones.colorOf(S.cfg.background, zv, zf.list) || 'transparent') +
+        '"></span><span class="nm">' + esc(zf.name) + '</span><span class="vl">' + esc(zv) + '</span></div></div>';
     }
     var notes2 = B.commentsOf(n);
     if (notes2.length && S.cfg.comments.show) {

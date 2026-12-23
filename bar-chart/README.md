@@ -121,6 +121,15 @@ the full text is in the hover). Hover the line to see the label and date. Events
 event on a non-date axis, are not drawn. The list is empty by default, so nothing changes for existing charts.
 Line colour, style, label size and label side are in the same group.
 
+### Background by a field
+
+Paints the plot in soft coloured zones, one per value of a field: a phase, a season, a campaign, before / after. Drop the
+field on Tableau's own **Detail** tile, then pick it in *Format → Background → Field* (a field on Tooltip or on the
+Dimension tile works too). Neighbouring bars with the same value share a zone; if one bar has several values, the most
+frequent one is used, and Null is not painted. In the same tab: opacity, a colour or “not painted” per value, the zone names
+(under the chart or inside; at the end of the bars or at the axis with horizontal bars) and the row in the tooltip. A new field on Detail splits the rows, so averages and
+distinct counts can change unless each bar has a single value of it. Off until a field is picked.
+
 ### Small multiples
 
 Format → *Grouping, Breakdown & Drill* → **Small multiples**: *Split by* a Dimension field draws one chart per value,
@@ -158,6 +167,7 @@ defaults.
 | Member Icons | an icon per bar (by name, measure or a Dimension field's value): place, size, background, colour, fallback |
 | Grouping, Breakdown & Drill | **one row per Dimension field** with its role — *Bars* (the first fields; outer ones group them), *Split bars* (its values split each bar, like a dimension on Color; several combine), *Breakdown* (segments, tooltip, drill-down) or *Panels* (one chart per value — small multiples, like a dimension on Rows / Columns: grid, one under another or side by side, shared value axis, panel titles); with 2+ measures a **Measure Names** row: *Bars* (one bar per measure), *Split bars* (the measures split each bar) or *Panels* (one chart per measure, each with its own axis; combines with Panels fields) — and a summary of what the chart does · Automatic split · axis type · group labels (style tucked away) · segments · drill-down (3 modes) |
 | Gridlines & Target | measure and dimension axis lines · value gridlines · lines between categories · zero line · target markers · reference lines and bands · **Events** (dated markers, see below) |
+| Background | **colour the plot by a field** (see above): field, opacity, colour per value, zone names, tooltip row |
 | Sort & Top N | sort · Top N of any Dimension field, within each parent or overall, by any measure, with Others |
 | Legend | position, order, markers, totals, included items, Top N naming, item names, title, text, interaction, box |
 | Line Chart | **show / hide the lines** · per Line measure: name, colour, shape, markers, values · shared or own number format for line values + line axis · line axis |

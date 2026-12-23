@@ -291,6 +291,16 @@
       ticks: false
     },
 
+    // ---- Background zones by a field (shared/zones.js; Format → Background) ----
+    background: {
+      field: '', // pill name of a field on Detail, Tooltip or the axis tile ('' = off)
+      opacity: 10, // %
+      edge: 'middle', // a zone starts: middle (between two points) | start (at its first point)
+      colors: {}, // value → '#hex', or 'none' = not painted; others take the automatic colours
+      tooltip: true, // the zone's value as a tooltip row
+      labels: { show: true, position: 'below', size: 11, weight: 500, color: '#68707D' } // position: below | top | bottom
+    },
+
     // ---- Lines ------------------------------------------------------------
     lines: {
       hGrid: { show: true, color: '#ECEEF1', width: 1, style: 'solid' },

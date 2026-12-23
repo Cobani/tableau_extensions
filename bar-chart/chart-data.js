@@ -210,6 +210,14 @@
     });
     matchLeftovers(table, reqs, taken, !!(cMN && cMV));
 
+    // Fields the background can be painted by (Format → Background), read from the tiles they are on
+    var zones = [[details, 'Detail'], [extras, 'Tooltip'], [cats, 'Dimension']].reduce(function (a, t) {
+      return a.concat(t[0].map(function (r) { return { r: r, tile: t[1] }; }));
+    }, []).filter(function (z, i, a) {
+      return z.r.col && ExtZones.isZoneField(z.r.field, isNumericCol(z.r.col)) &&
+        a.findIndex(function (o) { return o.r.field.name === z.r.field.name; }) === i;
+    });
+
     var isDate = cats.map(function (r) { return !!r.col && isDateCol(r.col); });
 
     function cellOf (row, r, mn) {
@@ -228,7 +236,7 @@
     };
     rows.forEach(function (row, rowIdx) {
       var mn = cMN ? norm(row[cMN.index].formattedValue || row[cMN.index].value) : null;
-      var o = { d: [], dd: [], v: {}, fv: {}, l: {}, t: NaN, x: {}, xt: {}, xf: {}, sri: rowIdx }; // sri: position in the summary data as Tableau sent it (Tableau's own tooltip)
+      var o = { d: [], dd: [], v: {}, fv: {}, l: {}, t: NaN, x: {}, xt: {}, xf: {}, sri: rowIdx, z: zones.map(function (z) { return ExtZones.textOf(row[z.r.col.index]); }) }; // z: value per background field; sri: position in the summary data as Tableau sent it (Tableau's own tooltip)
       cats.forEach(function (r, i) {
         var cell = r.col ? row[r.col.index] : null;
         o.d.push(cellText(cell));
@@ -303,6 +311,10 @@
       lines: lines.map(strip),
       target: target[0] ? strip(target[0]) : null,
       extras: extras.map(function (r) { var o = strip(r); if (r.dim) o.dim = true; return o; }),
+      // list: values in Tableau's order (the summary data arrives last-to-first)
+      zoneFields: zones.map(function (z, k) {
+        return { key: z.r.field.name, name: z.r.name, tile: z.tile, list: ExtZones.order(out.map(function (o) { return o.z[k]; }).reverse()) };
+      }),
       // filled per paint by prepareRows()
       rows: [], catFields: [], dims: [], catIsDate: false, seriesIdx: [], seriesFields: [], barIdx: [], dimPos: []
     };
@@ -435,7 +447,7 @@
     rows = topNRows(rows, L);
     var last = L ? barIdx[L - 1] : -1;
     B.S.raw.rows = rows.map(function (r) {
-      return { c: barIdx.map(function (i) { return r.d[i]; }), b: r.d, sm: S.length ? S.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, pm: P.length ? P.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, cd: last >= 0 ? r.dd[last] : null, d: r.d, v: r.v, fv: r.fv, l: r.l, t: r.t, x: r.x, xt: r.xt || {}, xf: r.xf || {}, oth: !!r.oth, sri: r.sri };
+      return { c: barIdx.map(function (i) { return r.d[i]; }), b: r.d, sm: S.length ? S.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, pm: P.length ? P.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, cd: last >= 0 ? r.dd[last] : null, d: r.d, v: r.v, fv: r.fv, l: r.l, t: r.t, x: r.x, xt: r.xt || {}, xf: r.xf || {}, oth: !!r.oth, sri: r.sri, z: r.z };
     });
   }
 
@@ -493,7 +505,7 @@
       var p = parentOf(r);
       if (keep[p][r.d[k]]) { out.push(r); return; }
       if (!T.others) return;
-      var c = { d: r.d.slice(), dd: r.dd.slice(), v: {}, fv: {}, l: {}, x: {}, xt: r.xt || {}, t: r.t, oth: true, sri: r.sri };
+      var c = { d: r.d.slice(), dd: r.dd.slice(), v: {}, fv: {}, l: {}, x: {}, xt: r.xt || {}, t: r.t, oth: true, sri: r.sri, z: r.z };
       for (var j = k; j < c.d.length; j++) { if (j > k && (isSeriesField(j) || S.raw.panelIdx.indexOf(j) >= 0)) continue; c.d[j] = label; c.dd[j] = null; }
       var div = T.othersAgg === 'avg' ? (restIn[r.d.slice(0, k).join(SEP)] || 1) : 1;
       Object.keys(r.v).forEach(function (m) { c.v[m] = r.v[m] / div; });
@@ -723,6 +735,14 @@
     n.pathLabel = (n.parent ? n.parent.pathLabel + ' › ' : n.outer && n.outer.length ? n.outer.join(' · ') + ' › ' : '') + n.label;
     delete n.riSeen;
     return n;
+  }
+
+  /** Background: the value of zone field `zf` most rows of this bar have, or null. */
+  function zoneValue (n, zf) {
+    var k = S.raw.zoneFields.indexOf(zf);
+    var m = new Map();
+    n.ris.forEach(function (ri) { ExtZones.count(m, S.raw.rows[ri].z[k]); });
+    return ExtZones.top(m);
   }
 
   /** Drill children of a node: its items split by the next breakdown field. */
@@ -1210,6 +1230,7 @@
   B.findNode = findNode;
   B.isDrilled = isDrilled;
   B.buildView = buildView;
+  B.zoneValue = zoneValue;
   B.divOrder = divOrder;
   B.panelList = panelList;
   B.segSpec = segSpec;

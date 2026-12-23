@@ -19,7 +19,7 @@
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'type';
   var shapeIndex = null;
-  var info = { liveId: null, series: [], members: [], lines: [], dims: [], combos: [], measures: [], extras: [], levels: [], L: 1, bars: [], hasTarget: false, catCount: 0, axisType: 'dimension', focus: null, params: [], target: null, labels: {}, legendItems: [], barCandidates: null, seriesIdx: [], seriesName: null, isDate: false, divAuto: {}, divOrder: [] };
+  var info = { liveId: null, series: [], members: [], lines: [], dims: [], combos: [], measures: [], extras: [], levels: [], L: 1, bars: [], hasTarget: false, catCount: 0, axisType: 'dimension', focus: null, params: [], target: null, labels: {}, legendItems: [], barCandidates: null, seriesIdx: [], seriesName: null, isDate: false, divAuto: {}, divOrder: [], zones: [] };
   var selectedLine = null;
 
   var WEIGHTS = ExtDialog.WEIGHTS;
@@ -59,6 +59,7 @@
     { id: 'icons', label: 'Member Icons', build: buildIconsTab, keys: ['icons'] },
     { id: 'grouping', label: 'Grouping, Breakdown & Drill', build: tabGrouping, keys: ['chart.seriesBy', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures', 'chart.showAll', 'chart.barLevel', 'chart.axisType', 'panels', 'groups', 'breakdown', 'drill'] },
     { id: 'lines', label: 'Gridlines & Target', build: tabLines, keys: ['lines', 'refs', 'events', 'target', 'axisV.showLine', 'axisV.lineColor', 'axisC.showLine', 'axisC.lineColor', 'axisC.lineWidth'] },
+    { id: 'background', label: 'Background', build: buildBackgroundTab, keys: ['background'] },
     { id: 'sort', label: 'Sort & Top N', build: tabSort, keys: ['topN', 'axisC.sort', 'axisC.sortBy'] },
     { id: 'legend', label: 'Legend', build: buildLegendTab, keys: ['legend'] },
     { id: 'line', label: 'Line Chart', build: buildLineTab, keys: ['chart.showLines', 'lineDefaults', 'lineSeries', 'lineAxis'] },
@@ -139,6 +140,11 @@
   }
 
   function rebuild () { buildTabs(); }
+
+  /** Background painted by a field (shared/zones.js). */
+  function buildBackgroundTab (p) {
+    ExtZones.buildTab(p, { kit: kit, get: get, set: set, fields: info.zones, rebuild: rebuild, horizontal: cfg.chart.orientation === 'horizontal' });
+  }
 
   /** Parameters shown as controls in the chart (shared/params-dialog.js). */
   function buildParamsTab (p) {
@@ -1831,7 +1837,7 @@
     'series', 'lineSeries', 'colors.custom', 'colors.highlight', 'colors.valueField', 'icons.members',
     'breakdown.dims', 'breakdown.colors', 'comments.items', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures',
     'interaction.hidden', 'topN.by', 'axisC.sortBy', 'chart.stackKeys', 'title.text', 'explanation.text', 'export.fileName', 'layout',
-    'names', 'legend.names', 'diverging.sides', 'progress.detailField', 'events.items'
+    'names', 'legend.names', 'diverging.sides', 'progress.detailField', 'events.items', 'background.field', 'background.colors'
   ];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };

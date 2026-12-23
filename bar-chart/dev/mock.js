@@ -62,6 +62,13 @@
       return { tiles: { category: ['MONTH(Flight Date)'], values: ['AVG(Arrival Delay)'], line: ['AVG(Departure Delay)'] },
         rows: MONTHS.map(function (m, i) { return { 'MONTH(Flight Date)': m, 'AVG(Arrival Delay)': vals[i], 'AVG(Departure Delay)': vals[i] * (0.7 + rnd() * 0.3) }; }) };
     },
+    // A dimension on Tableau's Detail tile that paints the background (Format → Background → Field: Season)
+    seasons: function () {
+      var vals = [31, 33, 38, 42, 44, 58, 66, 63, 47, 41, 39, 52];
+      return { tiles: { category: ['MONTH(Order Date)'], values: ['SUM(Orders)'], detail: ['Season'] },
+        preset: { background: { field: 'Season' }, title: { text: 'Orders by month' } },
+        rows: MONTHS.map(function (m, i) { return { 'MONTH(Order Date)': m, Season: i < 5 ? 'Low season' : i < 8 ? 'Summer sale' : i < 11 ? 'Low season' : 'Holidays', 'SUM(Orders)': vals[i] * 1000 }; }) };
+    },
     // A real date column (dataType 'date') on the Dimension tile, two regions: date axis, events, small multiples
     dated: function () {
       var rows = [];
@@ -160,8 +167,8 @@
     return { value: v, nativeValue: v, formattedValue: typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(v) };
   }
 
-  var ORDER = ['category', 'values', 'line', 'target', 'tooltip'];
-  var DIMS = { category: 1 };
+  var ORDER = ['category', 'values', 'line', 'target', 'tooltip', 'detail'];
+  var DIMS = { category: 1, detail: 1 };
   // Tooltip tile: plain names are dimensions, AGG(name) measures
   function isDim (f) { return DIMS[f.tile] || (f.tile === 'tooltip' && !/^[A-Z]+\(/.test(f.name)); }
 
@@ -186,7 +193,7 @@
   function encodings () {
     return allFields().map(function (f, i) {
       var name = RENAME && f.tile === 'category' && i === 0 ? 'Product line (renamed)' : f.name;
-      var builtIn = f.tile === 'tooltip' ? 'tooltip' : null;
+      var builtIn = f.tile === 'tooltip' || f.tile === 'detail' ? f.tile : null;
       return { id: builtIn || f.tile, type: builtIn || 'custom', field: { name: name, id: '[' + name + ']', role: isDim(f) ? 'dimension' : 'measure' } };
     });
   }
@@ -198,6 +205,7 @@
     name: 'Mock sheet',
     table: buildTable,
     encodings: encodings,
+    initialSettings: function () { return DS.preset ? { barChart1: JSON.stringify(DS.preset) } : {}; },
     parameters: MOCK_PARAMS
   });
 })();

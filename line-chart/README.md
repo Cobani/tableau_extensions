@@ -44,6 +44,7 @@ show off a feature. **Reset settings** brings those back.
 | **Date** | one or more date fields at any level (YEAR, QUARTER, MONTH, WEEK, DAY, exact date), or any other dimension (up to 4) | the horizontal axis. Several date parts (e.g. YEAR + MONTH) are combined and sorted by date whatever order you drop them in |
 | **Measures** | one measure per series, dropped **one at a time** (up to 20) | the lines and areas, in the order of the pills on the tile |
 | **Color** | one dimension (optional) | splits every measure into one series per member, e.g. by channel |
+| **Detail** (Tableau's) | a dimension with a few values (optional) | the background zones, once picked in Format → Background |
 
 - Rows that share the same date (and Color member) are added up.
 - Missing values leave a gap, connect across, or count as zero (Format → Series → Chart).
@@ -87,6 +88,7 @@ opened, and **Reset tab** restores the defaults for that tab.
 | Reference lines | any number of horizontal lines: **constant (target)**, average, median, min, max or latest value, of one series or of every visible series on an axis · label, show value, label side, colour, width, style, text size. **Band between two measures:** pick a lower and an upper measure (e.g. *Forecast Low* / *Forecast High*), name, colour, opacity, hide the two lines, dashed edges. **Forecast / projection:** pick the first forecast point; from there lines are dashed on a shaded background with a label |
 | Axes | **Left and right axis**, each: starts at zero / close to the data (room around the data, %) / fixed value · fixed or automatic maximum · tick count · title (e.g. *Revenue (M)*) · font, size, weight, colour · axis line · own number format or the shared one. **Horizontal:** labels on/off, horizontal / angled / vertical (labels that don't fit are skipped; the last point is always labelled), **date format** (*As Tableau writes it*, Jan 2026, Jan 26, Q1 2026, 05/01/2026, 2026-01-05 … — also changes the date in the tooltip; works with full dates and with YEAR / QUARTER / MONTH / DAY pills that include YEAR), title, font, axis line, tick marks |
 | Lines | horizontal gridlines, vertical gridlines, zero line, hover crosshair: each with show, colour, width, solid / dashed / dotted |
+| Background | **colour the plot by a field** (see below): field, opacity, where a zone starts, colour per value, zone names, tooltip row |
 | Legend & tooltip | legend on/off, top / bottom / right, alignment, click to hide / show, **latest value** next to each name, font · tooltip on/off, row order, full numbers, stacked total · fade other series on legend hover · right-click menu |
 | Numbers | K / M / B / Dynamic / full / Percentage / Percentage dynamic / workbook format · 0–1 ratio · decimals · unit text and position · "+" on positive values · negatives as −201.4, -201.4 or (201.4) · chart font |
 | Card | as KPI Card 3: padding, space above the chart, dashed divider, background colour and opacity |
@@ -105,6 +107,15 @@ neighbouring points (at its real distance with *Spacing: By date*); on any other
 reads as a date on or after the event. Dates outside the chart are not drawn. Labels never overlap: a label that would
 touch another drops to the next row (3 rows), then is cut with "…" (hover the line for the full label and date).
 Shared colour, line style and label size are below the list. No events listed means nothing is drawn.
+
+### Background by a field
+
+Paints the plot in soft coloured zones, one per value of a field: a phase, a season, a campaign, before / after. Drop the
+field on Tableau's own **Detail** tile, then pick it in *Format → Background → Field* (a field on Tooltip or on the
+Date tile works too). Neighbouring points with the same value share a zone; if one point has several values, the most
+frequent one is used, and Null is not painted. In the same tab: opacity, a colour or “not painted” per value, where a zone starts, the zone names
+(under the chart, inside at the top or bottom) and the row in the tooltip. A new field on Detail splits the rows, so averages and
+distinct counts can change unless each date has a single value of it. Off until a field is picked.
 
 ### Small multiples
 

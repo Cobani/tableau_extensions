@@ -68,6 +68,8 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                params.js  ExtParams Tableau parameters as controls inside every chart (settings: paramControls, off by default):
                                     ExtParams.init after the handshake, ExtParams.sync() first in paint() (tests/params.test.js)
                params-dialog.js ExtParamsTab  the Parameters tab of every chart's Format dialog
+               zones.js   ExtZones  background painted by a field (line-chart, bar-chart): zones, colours, drawing and the
+                                    Background tab; the field comes from the Detail / Tooltip / axis tile (tests/zones.test.js)
                snapshot.js ExtSnapshot  PNG / SVG of a drawn chart, Save-as-picture button and menu items
                theme.js   ExtTheme  brand themes: apply / save, the Presets-tab section, themes/*.json  (tests/theme.test.js)
                formula.js ExtFormula calculated KPIs: safe formula parser, roll fields up first, dialog editor (tests/formula.test.js)

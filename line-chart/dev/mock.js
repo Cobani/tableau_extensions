@@ -7,7 +7,7 @@
  * - Settings live in localStorage (one set per sample data set), so the chart
  *   and the Format dialog (two frames) see each other's changes, like they do
  *   inside Tableau. Some data sets start with settings that show off a feature.
- * - Sample data: ?data=monthly | channels | forecast | daily | yearmonth | negative | single
+ * - Sample data: ?data=phases | monthly | channels | forecast | daily | yearmonth | negative | single
  * - ?rename: the first measure pill is "renamed" (double-click → //New name):
  *   the Marks card reports a new name and the data column another name, as
  *   Tableau does for inline calculations.
@@ -156,7 +156,31 @@
     return { dates: [], measures: ['SUM(Revenue)', 'SUM(Returns)'], rows: [[1284.5, 961.2]] };
   }
 
-  var DATASETS = { monthly: monthly, channels: channels, forecast: forecast, daily: daily, yearmonth: yearmonth, negative: negative, single: single };
+  // A dimension on Tableau's Detail tile that paints the background (Format → Background)
+  function phases () {
+    var rows = [];
+    for (var i = 0; i < 104; i++) {
+      var d = new Date(Date.UTC(2024, 0, 1 + i * 7));
+      var ph = i < 30 ? 'Before campaign' : i < 75 ? 'Campaign running' : 'After campaign';
+      var up = i < 30 ? 0 : i < 75 ? 17 * (1 - Math.exp(-(i - 30) / 9)) : 10 + 7 * Math.exp(-(i - 75) / 4);
+      rows.push([cell(d, (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '/' + d.getUTCFullYear()), cell(ph),
+        100 + up + wave(i, 2.1, 0.4, 0.4) + wave(i, 0.9, 1, 0.3), 100 + wave(i, 1.7, 0.2, 0.3)]);
+    }
+    return {
+      dates: ['WEEK(Order Date)'],
+      detail: ['Campaign Phase'],
+      measures: ['AVG(Sales Index)', 'AVG(Baseline)'],
+      rows: rows,
+      preset: {
+        background: { field: 'Campaign Phase' },
+        series: { 'AVG(Sales Index)': { color: '#EB644C', width: 2.5 }, 'AVG(Baseline)': { color: '#8C96A3', style: 'dashed', width: 1.5 } },
+        axisX: { dateFormat: 'MMM yyyy' },
+        title: { text: 'Sales index around the campaign' }
+      }
+    };
+  }
+
+  var DATASETS = { phases: phases, monthly: monthly, channels: channels, forecast: forecast, daily: daily, yearmonth: yearmonth, negative: negative, single: single };
   var dsName = params.get('data') || localStorage.getItem(DS_KEY) || 'monthly';
   if (!DATASETS[dsName]) dsName = 'monthly';
   var DS = DATASETS[dsName]();
@@ -168,12 +192,13 @@
     DS.dates.forEach(function (d) {
       columns.push({ fieldName: d, fieldId: '[' + d + ']', dataType: /^(YEAR|MONTH)\(/.test(d) ? 'int' : 'date', index: columns.length });
     });
+    (DS.detail || []).forEach(function (d) { columns.push({ fieldName: d, fieldId: '[' + d + ']', dataType: 'string', index: columns.length }); });
     if (DS.color) columns.push({ fieldName: DS.color, fieldId: '[' + DS.color + ']', dataType: 'string', index: columns.length });
     DS.measures.forEach(function (ms, j) {
       var n = RENAME && j === 0 ? 'Calculation_4410' : ms;
       columns.push({ fieldName: n, fieldId: '[' + n + ']', dataType: 'float', index: columns.length });
     });
-    var nd = DS.dates.length + (DS.color ? 1 : 0);
+    var nd = DS.dates.length + (DS.detail || []).length + (DS.color ? 1 : 0);
     var data = DS.rows.map(function (r) {
       return r.map(function (v, k) {
         if (k < nd) return v;
@@ -187,6 +212,7 @@
     var enc = [];
     DS.dates.forEach(function (d) { enc.push({ id: 'date', field: m(d) }); });
     DS.measures.forEach(function (s, j) { enc.push({ id: 'measures', field: m(pillName(s, j)) }); });
+    (DS.detail || []).forEach(function (d) { enc.push({ id: 'detail', type: 'detail', field: Object.assign(m(d), { role: 'dimension' }) }); });
     if (DS.color) enc.push({ id: 'color', field: m(DS.color) });
     return enc;
   }

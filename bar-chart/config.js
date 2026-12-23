@@ -395,6 +395,15 @@
       lineColor: '#55606E'
     },
 
+    // ---- Background zones by a field (shared/zones.js; Format → Background) ----
+    background: {
+      field: '', // pill name of a field on Detail, Tooltip or the axis tile ('' = off)
+      opacity: 10, // %
+      colors: {}, // value → '#hex', or 'none' = not painted; others take the automatic colours
+      tooltip: true, // the zone's value as a tooltip row
+      labels: { show: true, position: 'below', size: 11, weight: 500, color: '#68707D' } // position: below | top | bottom
+    },
+
     // ---- Small multiples (Grouping tab → a field set to Panels) ---------------------------
     panels: {
       display: 'all', // all (every panel at the same time) | rotate (one at a time)

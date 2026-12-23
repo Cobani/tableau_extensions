@@ -276,6 +276,17 @@
       "bandColor": "#FFFFFF",
       "lineColor": "#55606E"
     },
+    "background": {
+      "opacity": 10,
+      "tooltip": true,
+      "labels": {
+        "show": true,
+        "position": "below",
+        "size": 11,
+        "weight": 500,
+        "color": "#68707D"
+      }
+    },
     "panels": {
       "display": "all",
       "rotateAuto": true,

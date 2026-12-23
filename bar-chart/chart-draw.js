@@ -206,6 +206,8 @@
     var groupGapPx = showGroups ? Math.max(0, B.S.cfg.spacing.groupGap) : 0;
 
     var M = { l: 4, r: 4, t: 8, b: 4 }; // margins around the plot (top 8 = line-chart)
+    var zf = ExtZones.find(B.S.raw.zoneFields, B.S.cfg.background); // background painted by a field
+    var zoneH = 0; // zone names under the chart
     var catLabelThick = 0;
     var iconThick = axisIcons ? B.iconBox() + IC.gap + (IC.accent ? 6 : 0) : 0;
     var groupThick = 0;
@@ -237,6 +239,7 @@
       var bottomStuff = catLabelThick + iconThick + groupThick + catTitle;
       if (centerDiv) bottomStuff = iconThick + groupThick + catTitle;
       if (AC.position === 'opposite') M.t += bottomStuff; else M.b += bottomStuff;
+      if (zf && !opts.hideCatAxis) { zoneH = ExtZones.belowRoom(B.S.cfg.background); M.b += zoneH; }
     } else {
       var vOnBottom = AV.position !== 'opposite';
       if (vOnBottom) { M.b += tickThick + vTitle; M.t += lThick; } else { M.t += tickThick + vTitle; M.b += lThick; }
@@ -373,6 +376,25 @@
       var a = XY(plotC0, p); var b = XY(plotC1, p);
       g.appendChild(node('line', Object.assign({ x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, attrs)));
     };
+
+    // background zones by a field (under everything else)
+    if (zf) {
+      var zBack = node('g', { class: 'layer-zones' });
+      svg.insertBefore(zBack, Lo.back);
+      var zFront = node('g', { class: 'layer-zonenames' });
+      svg.appendChild(zFront);
+      var zEdge = function (i) { // the middle of the gap before bar i; the first and last zone reach the plot's edge
+        return i <= 0 ? plotC0 : i >= N ? Math.max(plotC1, cStart[N - 1] + slot) : (cStart[i - 1] + slot + cStart[i]) / 2;
+      };
+      ExtZones.draw({
+        bg: B.S.cfg.background, vert: vert, lo: vert ? py0 : px0, hi: vert ? py1 : px1,
+        below: zoneH ? py1 + (AC.position === 'opposite' ? 0 : (centerDiv ? 0 : catLabelThick) + iconThick + groupThick) + 2 : null,
+        zones: ExtZones.runs(nodes.map(function (n) { return B.zoneValue(n, zf); })).map(function (r) {
+          return { value: r.value, color: ExtZones.colorOf(B.S.cfg.background, r.value, zf.list), a: zEdge(r.i0), b: zEdge(r.i1 + 1) };
+        }),
+        back: scrollWrap(zBack), front: scrollWrap(zFront), node: node, ellipsize: B.ellipsize, family: family
+      });
+    }
 
     // group bands
     if (showGroups && G.band) {
