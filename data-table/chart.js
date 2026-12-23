@@ -32,6 +32,7 @@
     open: {}, // row key → column key it is opened by, '' = closed by the viewer
     sel: [], // keys of the selected rows
     widths: null, // column key → px while dragging, and for the session where the workbook can't be saved (viewers)
+    plain: false, // drawing for a picture: nothing frozen
     drawn: 0, // rows in the page so far (more are added while scrolling)
     ttRow: null, // summary-data row index Tableau's own tooltip is showing for
     ttOff: false // this Tableau has no hoverTupleAsync: use our own tooltip
@@ -50,7 +51,8 @@
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
     el.scroll.addEventListener('pointerdown', onResizeStart);
-    el.scroll.addEventListener('scroll', function () { hideTooltip(); drawMore(); });
+    // Scroll events don't bubble: caught on the way down. The frozen parts follow sideways.
+    el.scroll.addEventListener('scroll', function (e) { if (e.target === el.sb) { hideTooltip(); followScroll(); drawMore(); } }, true);
     el.clearBtn.addEventListener('click', function (e) { e.stopPropagation(); clearFilters(); });
     el.exportBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -502,7 +504,7 @@
       (s.letterSpacing ? ';letter-spacing:' + (s.letterSpacing / 100) + 'em' : '');
   }
 
-  /** Opaque fill for frozen cells, so scrolled rows don't show through: Card colour, area fill, then `over`. */
+  /** Opaque fill for a frozen first column, which rows do pass under: Card colour, area fill, then `over`. */
   function solidBg (over, opacity) {
     var c = cfg.card;
     var bg = c.bgColor || '#FFFFFF';
@@ -530,19 +532,17 @@
     s.push('.dt .pill{padding-top:0;padding-bottom:0;line-height:' + Math.max(R.text.size + 1, Math.min(Math.ceil(R.text.size * 1.25) + 6, R.height - 4)) + 'px}');
     s.push('.dt .em{color:' + R.emptyColor + ';font-style:' + (R.emptyItalic ? 'italic' : 'normal') + '}');
     s.push('.dt .ic.on{color:' + H.iconColor + '}');
-    s.push('.dt th .ov{background:' + solidBg(H.bg, H.bgOpacity) + '}');
+    s.push('.dt th .ov{background:' + (cfg.card.bgOpacity > 0 || cfg.card.plotBgOpacity > 0 || H.bgOpacity > 0 ? solidBg(H.bg, H.bgOpacity) : 'transparent') + '}');
     m.cols.forEach(function (col, i) {
       var c = col.c; var a = alignOf(col); var q = '.dt .k' + i;
       s.push(q + '{text-align:' + a + '}' + q + ' .in,' + q + ' .hd{justify-content:' + (a === 'right' ? 'flex-end' : a === 'center' ? 'center' : 'flex-start') + '}');
-      if (c.wrap) s.push('.dt td.k' + i + ' .tx{white-space:normal}');
       s.push('.dt tr.r:not(.sub) td.k' + i + ' .tx{font-weight:' + (c.weight || (i === 0 ? R.firstWeight : c.display === 'pill' ? 700 : R.text.weight)) +
         (c.color ? ';color:' + c.color : '') + (c.italic ? ';font-style:italic' : '') + '}');
     });
-    // Frozen parts are opaque only while the table scrolls, so a transparent card stays transparent.
-    if (R.freezeHeader) s.push('.dt thead th{position:sticky;top:0;z-index:3}.dt tr.tot td{position:sticky;z-index:2}' + (T.place === 'top' ? '.dt tr.tot td{top:' + (H.show ? H.height : 0) + 'px}' : '.dt tr.tot td{bottom:0}'));
-    if (R.freezeFirst) s.push('.dt td.k0,.dt th.k0{position:sticky;left:0;z-index:1}.dt thead th.k0{z-index:4}.dt tr.tot td.k0{z-index:3}');
-    s.push('.dt.scrolls thead th{background:' + solidBg(H.bg, H.bgOpacity) + '}.dt.scrolls tr.tot td{background-color:' + solidBg() + '}' +
-      (R.freezeFirst ? '.dt.scrolls td.k0{background-color:' + solidBg() + '}' : ''));
+    if (R.freezeFirst) {
+      s.push('.dt td.k0,.dt th.k0{position:sticky;left:0;z-index:1}.dt thead th.k0{z-index:4}');
+      s.push('.dt.hs td.k0{background-color:' + solidBg() + '}.dt.hs th.k0{background:' + solidBg(H.bg, H.bgOpacity) + '}');
+    }
     return s.join('\n');
   }
 
@@ -560,13 +560,27 @@
   /** With every column at a set width, an empty last column takes what is left, so rows still run to the edge. */
   function needsFiller (m) { return m.cols.every(function (c) { return widthOf(c) > 0; }); }
 
+  /**
+   * Text that doesn't fit a set width goes on to more lines, in cells and headers. Numbers are never
+   * broken in the middle: they end in "…". With wrapping off (Columns tab) texts end in "…" too.
+   */
   function widthCss (m) {
+    var R = cfg.rows;
+    // Air above and below wrapped lines, only as much as a one-line row has to spare.
+    var air = function (h, size) { return Math.max(0, Math.min(3, Math.floor((h - 1 - Math.ceil(size * 1.25)) / 2))); };
     return m.cols.map(function (col, i) {
       var w = widthOf(col);
       if (!w) return '';
       var q = '.dt .k' + i;
-      return q + '{width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px}.dt td.k' + i + '{overflow:hidden}' +
-        q + ' .tx,' + q + ' .lb,' + q + ' .s2{overflow:hidden;text-overflow:ellipsis}' + q + ' .s2{min-width:0;flex-shrink:1000}';
+      var cut = 'overflow:hidden;text-overflow:ellipsis';
+      var out = q + '{width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px}.dt td.k' + i + '{overflow:hidden}';
+      if (!col.c.wrap) return out + q + ' .tx,' + q + ' .lb,' + q + ' .s2{' + cut + '}' + q + ' .s2{min-width:0;flex-shrink:1000}';
+      out += q + ' .hd{padding:' + air(cfg.headers.height, cfg.headers.style.size) + 'px 0}' + q + ' .lb{white-space:normal;overflow-wrap:anywhere}' +
+        q + ' .bd{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:' + (col.c.display === 'pill' ? 1 : air(R.height, R.text.size)) + 'px 0}' +
+        q + ' .bd .s2{margin-left:0}' + q + ' .pill{max-width:100%;vertical-align:middle}';
+      return out + (col.field.role === 'measure'
+        ? q + ' .tx,' + q + ' .s2{display:inline-block;max-width:100%;vertical-align:bottom;white-space:nowrap;' + cut + '}'
+        : q + ' .tx,' + q + ' .s2{white-space:inherit}');
     }).join('');
   }
 
@@ -579,7 +593,7 @@
     return out;
   }
 
-  function putWidths () { el.scroll.querySelector('style.w').textContent = widthCss(model); }
+  function putWidths () { el.scroll.querySelector('style.w').textContent = widthCss(model); syncFrozen(); }
 
   var resizing = false;
 
@@ -644,7 +658,7 @@
 
   function keepWidths () {
     var env = tableau.extensions.environment;
-    if (!env || env.mode !== 'authoring') { markScroll(); return; }
+    if (!env || env.mode !== 'authoring') { syncFrozen(); return; }
     var w = state.widths;
     Object.keys(w).forEach(function (k) {
       if (!cfg.columns[k] || typeof cfg.columns[k] !== 'object') cfg.columns[k] = {};
@@ -715,24 +729,25 @@
     }
     var text = esc(x.text);
     if (x.empty) text = '<span class="em"' + (x.noRule ? ' title="This row holds several marks and ' + esc(labelOf(col)) + ' is a calculation. Pick how it adds up in Format Extension → Columns → Totals."' : '') + '>' + text + '</span>';
-    var lead = h; // indent and arrow stay in front of both lines
+    var lead = h; // indent, arrow, marker and bar stay in front of every line
     h = '';
     var idx = x.member != null && col.field.members ? col.field.members[x.member] : 0;
     if (x.text && x.member != null && c.display === 'pill') {
       var pc = Dt.memberColor(c, x.member, idx);
       h += '<span class="pill" style="background:' + Dt.rgba(pc, 0.14) + ';color:' + (c.color || Dt.mix(pc, cfg.rows.text.color, 0.4)) + '"><i style="background:' + pc + '"></i><span class="tx" style="color:inherit">' + text + '</span></span>';
     } else {
-      if (x.text && x.member != null && c.display === 'marker') h += '<i class="mk' + (c.marker === 'dot' ? ' dot' : '') + '" style="background:' + Dt.memberColor(c, x.member, idx) + '"></i>';
+      if (x.text && x.member != null && c.display === 'marker') lead += '<i class="mk' + (c.marker === 'dot' ? ' dot' : '') + '" style="background:' + Dt.memberColor(c, x.member, idx) + '"></i>';
       if (c.display === 'bar' && x.v != null && !row.total && m.bars[col.key] > 0) {
         var w = Math.round(Math.min(1, Math.abs(x.v) / m.bars[col.key]) * c.bar.width);
-        h += '<i class="bar" style="width:' + (x.v ? Math.max(2, w) : 0) + 'px;height:' + c.bar.height + 'px;background:' + (x.v < 0 ? c.bar.negColor : c.bar.color) + '"></i>';
+        lead += '<i class="bar" style="width:' + (x.v ? Math.max(2, w) : 0) + 'px;height:' + c.bar.height + 'px;background:' + (x.v < 0 ? c.bar.negColor : c.bar.color) + '"></i>';
       }
       h += '<span class="tx">' + text + '</span>';
     }
     var two = !!x.second && c.second.below && !c.second.same; // the second value on its own line
     var sec = x.second ? '<span class="' + (c.second.same ? 'tx s1' : 's2' + (two ? ' bl' : '')) + '">' + esc(c.second.before + x.second + c.second.after) + '</span>' : '';
     var sym = x.symbol ? '<span class="sy"' + (c.symbol.color ? ' style="color:' + c.symbol.color + '"' : '') + '>' + esc(x.symbol) + '</span>' : '';
-    h = two ? '<span class="st"><span class="in">' + h + sym + '</span>' + sec + '</span>' : h + sec + sym;
+    // .bd is the flowing text of the cell: value, second value, symbol. The two spaces only show once it wraps.
+    h = two ? '<span class="st"><span class="bd">' + h + sym + '</span>' + sec + '</span>' : '<span class="bd">' + h + (sec && !c.second.same ? '  ' : '') + sec + sym + '</span>';
     return '<td class="k' + i + '"><div class="in">' + lead + h + '</div></td>';
   }
 
@@ -745,39 +760,84 @@
   var CHUNK = 200;
 
   function drawTable (m) {
-    var keep = { top: el.scroll.scrollTop, left: el.scroll.scrollLeft };
+    var keep = el.sb ? { top: el.sb.scrollTop, left: el.sb.scrollLeft } : { top: 0, left: 0 };
     var n = Math.min(m.rows.length, Math.max(CHUNK, state.drawn));
-    var h = ['<style>' + css(m) + '</style><style class="w">' + widthCss(m) + '</style><table class="dt' + (cfg.interaction.selectInTableau ? ' can-sel' : '') + '">'];
-    if (cfg.headers.show) h.push('<thead>' + headHtml(m) + '</thead>');
-    h.push('<tbody>');
-    var tot = m.rows.length && cfg.totals.place !== 'none' ? rowHtml(m, m.total, 0) : '';
-    if (cfg.totals.place === 'top') h.push(tot);
-    for (var i = 0; i < n; i++) h.push(rowHtml(m, m.rows[i], i));
-    if (!m.rows.length) h.push('<tr class="none"><td colspan="' + (m.cols.length + 1) + '">No rows match the filters. <button type="button" class="link">Clear filters</button></td></tr>');
-    if (cfg.totals.place === 'bottom') h.push(tot);
-    h.push('</tbody></table>');
-    el.scroll.innerHTML = h.join('');
-    el.table = el.scroll.querySelector('table');
+    var T = cfg.totals;
+    var cls = '<table class="dt' + (cfg.interaction.selectInTableau ? ' can-sel' : '') + '">';
+    var head = cfg.headers.show ? headHtml(m) : '';
+    var tot = m.rows.length && T.place !== 'none' ? rowHtml(m, m.total, 0) : '';
+    var body = '';
+    for (var i = 0; i < n; i++) body += rowHtml(m, m.rows[i], i);
+    if (!m.rows.length) body = '<tr class="none"><td colspan="' + (m.cols.length + 1) + '">No rows match the filters. <button type="button" class="link">Clear filters</button></td></tr>';
+    var h = '<style>' + css(m) + '</style><style class="w">' + widthCss(m) + '</style>';
+    if (cfg.rows.freezeHeader && !state.plain && (head || tot)) {
+      // Header and total are tables of their own above and below the scrolling rows, so rows never pass
+      // under them and they can be fully transparent. The rows' table keeps a hidden copy of both (.ghost),
+      // moved out of sight: it makes the columns wide enough for them, and syncFrozen copies the widths.
+      if (head || T.place === 'top') h += '<div class="sh">' + cls + '<thead>' + head + '</thead><tbody>' + (T.place === 'top' ? tot : '') + '</tbody></table></div>';
+      h += '<div class="sb">' + cls + '<thead class="ghost" aria-hidden="true">' + head + tot + '</thead><tbody>' + body + '</tbody></table></div>';
+      if (T.place === 'bottom' && tot) h += '<div class="sf">' + cls + '<tbody>' + tot + '</tbody></table></div>';
+    } else {
+      h += '<div class="sb">' + cls + (head ? '<thead>' + head + '</thead>' : '') + '<tbody>' + (T.place === 'top' ? tot : '') + body + (T.place === 'bottom' ? tot : '') + '</tbody></table></div>';
+    }
+    el.scroll.innerHTML = h;
+    el.sb = el.scroll.querySelector('.sb');
+    el.table = el.sb.querySelector('table');
     state.drawn = n;
-    el.scroll.scrollTop = keep.top;
-    el.scroll.scrollLeft = keep.left;
-    markScroll();
+    syncFrozen();
+    el.sb.scrollTop = keep.top;
+    el.sb.scrollLeft = keep.left;
+    followScroll();
+    watchWidths();
   }
 
-  function markScroll () {
-    var sc = el.scroll;
-    el.table.classList.toggle('scrolls', sc.scrollHeight > sc.clientHeight + 1 || sc.scrollWidth > sc.clientWidth + 1);
+  function frozenParts () { return Array.prototype.slice.call(el.scroll.querySelectorAll('.sh,.sf')); }
+
+  /** Gives the frozen header and total the column widths of the rows' table. */
+  function syncFrozen () {
+    if (!el.table) return;
+    var ghost = el.table.querySelector('thead.ghost');
+    if (ghost) {
+      el.table.style.marginTop = -ghost.getBoundingClientRect().height + 'px';
+      var cols = '<colgroup>' + Array.prototype.map.call(ghost.rows[0].cells, function (c) { return '<col style="width:' + c.getBoundingClientRect().width + 'px">'; }).join('') + '</colgroup>';
+      var width = el.table.getBoundingClientRect().width + 'px';
+      var bar = el.sb.offsetWidth - el.sb.clientWidth + 'px'; // room of the vertical scroll bar
+      frozenParts().forEach(function (box) {
+        var t = box.firstChild;
+        var old = t.querySelector('colgroup');
+        if (old) old.remove();
+        t.insertAdjacentHTML('afterbegin', cols);
+        t.style.width = width;
+        box.style.marginRight = bar;
+      });
+    }
+    var hs = el.sb.scrollWidth > el.sb.clientWidth + 1;
+    Array.prototype.forEach.call(el.scroll.querySelectorAll('.dt'), function (t) { t.classList.toggle('hs', hs); });
+  }
+
+  function followScroll () {
+    frozenParts().forEach(function (box) { box.scrollLeft = el.sb.scrollLeft; });
+  }
+
+  /** Widths can still change after drawing (a font arrives, more rows are added): the frozen parts follow. */
+  function watchWidths () {
+    if (!window.ResizeObserver) return;
+    if (el.ro) el.ro.disconnect();
+    var ghost = el.table.querySelector('thead.ghost');
+    if (!ghost) return;
+    el.ro = new ResizeObserver(function () { requestAnimationFrame(function () { syncFrozen(); followScroll(); }); });
+    Array.prototype.forEach.call(ghost.rows[0].cells, function (c) { el.ro.observe(c); });
   }
 
   /** Adds the next portion when the end of the drawn rows comes near; all = every row (pictures). */
   function drawMore (all) {
     if (!model || !el.table || state.drawn >= model.rows.length) return;
-    var sc = el.scroll;
+    var sc = el.sb;
     if (!all && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 600) return;
     var to = all ? model.rows.length : Math.min(model.rows.length, state.drawn + CHUNK);
     var h = '';
     for (var i = state.drawn; i < to; i++) h += rowHtml(model, model.rows[i], i);
-    var tot = cfg.totals.place === 'bottom' ? el.table.querySelector('tr.tot') : null;
+    var tot = cfg.totals.place === 'bottom' ? el.table.querySelector('tbody tr.tot') : null;
     if (tot) tot.insertAdjacentHTML('beforebegin', h); else el.table.tBodies[0].insertAdjacentHTML('beforeend', h);
     state.drawn = to;
   }
@@ -798,7 +858,7 @@
     if (dir) rest.push({ key: key, dir: dir });
     state.sorts = rest;
     if (!rest.length) { sortSig = null; syncSort(); }
-    el.scroll.scrollTop = 0;
+    if (el.sb) el.sb.scrollTop = 0;
     paint();
   }
 
@@ -848,7 +908,7 @@
     Object.keys(change).forEach(function (k) { f[k] = change[k]; });
     if (DtModel.isActive(f)) state.filters[key] = f; else delete state.filters[key];
     state.drawn = 0;
-    el.scroll.scrollTop = 0;
+    if (el.sb) el.sb.scrollTop = 0;
     paint();
   }
 
@@ -1276,8 +1336,14 @@
     ExtSnapshot.menuItems({ element: el.card, title: function () { return cfg.export.fileName || ExtText.fill(cfg.title.text) || defaultTitle(); }, full: true }).forEach(function (it) {
       out.push([it.label, function () {
         var p;
-        drawMore(true); // every row, not only the ones scrolled to so far
-        try { p = it.run(); } catch (e) { p = Promise.reject(e); }
+        // The whole table for the picture: every row, nothing frozen, the card as large as it needs.
+        state.plain = true;
+        state.drawn = model.rows.length;
+        el.card.classList.add('snap');
+        paint();
+        try { p = Promise.resolve(it.run()); } catch (e) { p = Promise.reject(e); }
+        var back = function () { state.plain = false; el.card.classList.remove('snap'); paint(); };
+        p.then(back, back);
         if (p && p.catch) p.catch(function (err) { console.error(err); toast('Couldn’t save the picture. ' + (err && err.message ? err.message : ''), true); });
       }]);
     });

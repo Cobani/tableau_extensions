@@ -2,6 +2,11 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `data-table.trex`.
 
+## 1.2.0 — 2026-12-23
+- Text and headers that don't fit a column's width go on to a second, third … line, and the row grows with them (Format → Columns → Wrap what doesn't fit; numbers still end in "…").
+- The header and total row are really transparent now when their opacity is 0, also while the table scrolls: rows scroll between them instead of under them.
+- Save as picture now takes the whole table, also the rows that are out of view.
+
 ## 1.1.0 — 2026-12-23
 - Column widths by mouse: drag the right edge of a header, or double-click it to fit the content. Widths dragged while editing the workbook are saved in it; a viewer's last until the dashboard is closed. Format → Columns has Reset all column widths; dragging can be switched off in Format → Sort & filter.
 

@@ -106,7 +106,7 @@
     show: 'auto', // auto (hidden when another column uses it) | yes | no
     align: 'auto', // auto (text left, numbers right) | left | center | right
     width: 0, // px; 0 = by content
-    wrap: false, // long text on several lines (needs a width)
+    wrap: true, // with a set width: text (and the header) that doesn't fit goes on to more lines; off = ends in "…"
     display: 'text', // text | marker | pill | bar, see DISPLAYS
     weight: 0, // 0 = automatic (first column bold, others as on the Rows tab)
     color: '', // empty → text colour of the Rows tab

@@ -42,6 +42,7 @@ works as a text column, but rows can't be selected in Tableau by it.
   (`700M`, `12%`). A column with a hierarchy can be filtered on each of its levels. Totals follow. **Clear filter** at the top right removes them all.
 - **Resize**: drag the right edge of a header; double-click it to fit the content. While editing the workbook the widths are saved in it (also under
   *Format → Columns → Width*); a viewer's last until the dashboard is closed. *Reset all column widths* goes back to automatic.
+  Text and headers that don't fit a set width go on to more lines (off per column: *Wrap what doesn't fit*); numbers end in "…".
 - **Expand**: the arrow in front of a value opens the next level; the arrow in the header opens or closes every row.
 - **Highlight**: the row under the mouse is tinted, the clicked row a little darker (*Format → Tooltip & actions*).
 - **Click a row** to select its marks in Tableau, so filter, highlight and go-to actions set on the sheet run on the other sheets. Click it

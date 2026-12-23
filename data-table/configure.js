@@ -294,7 +294,8 @@
       g.appendChild(segRow('Align', at('align'), [['auto', 'Auto'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
       g.appendChild(numberRow('Width (px)', at('width'), 0, 1200, 1));
       g.appendChild(help('0 = as wide as its content needs. You can also drag the right edge of a header in the table, or double-click it to fit the content.'));
-      if (!measure) g.appendChild(checkboxRow('Wrap long text', at('wrap')));
+      g.appendChild(checkboxRow('Wrap what doesn’t fit', at('wrap')));
+      g.appendChild(help(measure ? 'The header goes on to more lines when the column is too narrow. Numbers are never broken up: they end in “…”.' : 'Text and header go on to more lines when the column is too narrow. Off: they end in “…”.'));
       g.appendChild(selectRow('Weight', at('weight'), [[0, 'Automatic']].concat(WEIGHTS)));
       optColorRow(g, 'Text color', at('color'), cfg.rows.text.color);
       g.appendChild(checkboxRow('Italic', at('italic')));
@@ -454,6 +455,7 @@
     if (cfg.rows.banding) g1.appendChild(colorRow('Shade', 'rows.bandColor'));
     g1.appendChild(checkboxRow('Headers and total stay in view', 'rows.freezeHeader'));
     g1.appendChild(checkboxRow('First column stays in view', 'rows.freezeFirst'));
+    g1.appendChild(help('While the table is scrolled sideways, the first column is filled with the Card color, because the other columns pass under it.'));
 
     var g2 = group(p, 'Text');
     fontRows(g2, 'rows.text');
@@ -589,7 +591,7 @@
     var g2 = group(p, 'Background');
     g2.appendChild(colorRow('Color', 'card.bgColor'));
     g2.appendChild(rangeRow('Opacity', 'card.bgOpacity', 0, 100, 1, '%'));
-    g2.appendChild(help('0% is fully transparent. Set worksheet and container shading to None in Tableau to see through. When the table scrolls, frozen headers and the total row are filled with this colour so cells don\'t show through them: match it to the dashboard background.'));
+    g2.appendChild(help('0% is fully transparent. Set worksheet and container shading to None in Tableau to see through.'));
 
     var g3 = group(p, 'Table area background');
     g3.appendChild(colorRow('Color', 'card.plotBg'));

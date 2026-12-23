@@ -201,7 +201,14 @@ body {
 /* ---- Table ----------------------------------------------------------- */
 .card { position: relative; }
 .plot { display: flex; }
-.scroll { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; position: relative; }
+.scroll { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.sb { flex: 0 1 auto; min-height: 0; overflow: auto; position: relative; }
+.sh, .sf { flex: none; overflow: hidden; }
+.sh .dt, .sf .dt { table-layout: fixed; }
+.dt .ghost { visibility: hidden; pointer-events: none; }
+/* While a picture is taken: the card grows to the whole table. */
+.card.snap { width: max-content; min-width: 100%; height: auto; min-height: 100%; overflow: visible; }
+.card.snap .body, .card.snap .plot, .card.snap .scroll, .card.snap .sb { flex: none; overflow: visible; }
 
 /* Explanation beside the title */
 .head.ex-right { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; }
@@ -215,7 +222,9 @@ body {
 .dt td { background-image: linear-gradient(var(--tint, transparent), var(--tint, transparent)), linear-gradient(var(--row, transparent), var(--row, transparent)); }
 .dt.can-sel tr.r { cursor: pointer; }
 .dt .in, .dt .hd { display: flex; align-items: center; min-width: 0; }
+.dt .bd { display: contents; } /* a flowing block once the column has a set width: widthCss in chart.js */
 .dt .st { display: flex; flex-direction: column; min-width: 0; }
+.dt .st .bd { display: flex; align-items: center; min-width: 0; }
 .dt .tx { white-space: pre; min-width: 0; }
 .dt .s2 { white-space: pre; margin-left: 7px; }
 .dt .s2.bl { margin-left: 0; }
@@ -241,6 +250,7 @@ body {
 .dt .lb { white-space: nowrap; }
 .dt .lb.can { cursor: pointer; }
 .dt .ov { position: absolute; top: 50%; transform: translateY(-50%); display: none; border-radius: 3px; z-index: 2; }
+.dt .ov { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); } /* readable over a neighbour's label on a transparent header */
 .dt .ov.or { left: 100%; padding-left: 2px; }
 .dt .ov.ol { right: 100%; padding-right: 2px; }
 .dt th:hover { z-index: 5 !important; }
