@@ -157,3 +157,18 @@ test('pill colors: known words get their tone, a picked color wins, others go by
   assert.equal(Dt.memberColor(c, 'Over', 5), '#123456');
   assert.equal(Dt.memberColor(c, 'Something', 1), Dt.PALETTE[1]);
 });
+
+test('clicking: the selected row again clears it, Ctrl adds and removes, a plain click on one of several keeps that one', function () {
+  const c = function (sel, key, add) { return plain(M.clickSelection(sel, key, add)); };
+  assert.deepEqual(c([], 'a'), ['a']);
+  assert.deepEqual(c(['a'], 'a'), []);
+  assert.deepEqual(c(['a'], 'b'), ['b']);
+  assert.deepEqual(c(['a'], 'b', true), ['a', 'b']);
+  assert.deepEqual(c(['a', 'b'], 'a', true), ['b']);
+  assert.deepEqual(c(['a', 'b'], 'a'), ['a']);
+});
+
+test('clearing runs before the selection list is emptied (else the row stays selected in Tableau)', function () {
+  const src = /function selectRow[\s\S]*?\n  }\n/.exec(h.read('data-table/chart.js'))[0];
+  assert.ok(src.indexOf('clearRows()') > 0 && src.indexOf('clearRows()') < src.indexOf('state.sel = next'));
+});

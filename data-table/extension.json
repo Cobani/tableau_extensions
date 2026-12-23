@@ -1,7 +1,7 @@
 {
   "file": "data-table.trex",
   "id": "com.ilyascoban.vizext.datatable",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "Data Table",
   "description": "Table with a sort and a filter list in every header, rows that expand into sub-levels, status pills, colored markers, bars, a second value in a cell and a total row. Click a row to run dashboard actions.",
   "author": {

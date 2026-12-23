@@ -1014,11 +1014,10 @@
    * clicking the selected row again, or an empty part of the table, clears it. Ctrl / Cmd adds rows.
    */
   function selectRow (row, add) {
-    var on = state.sel.indexOf(row.key) >= 0;
-    if (on && (add || state.sel.length === 1)) state.sel = state.sel.filter(function (k) { return k !== row.key; });
-    else state.sel = add ? state.sel.concat(row.key) : [row.key];
-    var rows = model.rows.filter(function (r) { return state.sel.indexOf(r.key) >= 0; });
-    if (!rows.length) { clearRows(); return; }
+    var next = DtModel.clickSelection(state.sel, row.key, add);
+    var rows = model.rows.filter(function (r) { return next.indexOf(r.key) >= 0; });
+    if (!rows.length) { clearRows(); return; } // before state.sel changes: clearRows does nothing when it is empty
+    state.sel = next;
     var filtered = Object.keys(state.filters).map(function (k) { return model.info.at[k]; }).filter(function (f) { return f != null && raw.fields[f].role === 'dim'; });
     var s = DtModel.selection(raw, rows, filtered);
     ExtCore.select(worksheet, s.criteria.map(function (c) { return { fieldName: raw.fields[c.f].fieldName, value: c.values }; }), 'Data Table');

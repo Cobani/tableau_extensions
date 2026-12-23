@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `data-table.trex`.
 
+## 1.0.2 — 2026-12-23
+- Clicking the selected row again now deselects it, in the table and in Tableau, so dashboard actions clear too.
+
 ## 1.0.1 — 2026-12-23
 - Status pills get slimmer in low rows, so they no longer touch each other or stretch the row.
 - New default look, more compact: rows 20 px and headers 25 px high, 12 px text, softer row text color, first column and total row in Bold. Tables with saved format settings keep their look; the Scorecard preset still gives the larger one.

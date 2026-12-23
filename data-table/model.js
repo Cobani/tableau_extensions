@@ -385,8 +385,14 @@
     return { criteria: (hit || make(all)).map(function (c) { return { f: c.f, values: c.values }; }), exact: !!hit };
   }
 
+  /** The selected row keys after a click: the only selected row again → none; add (Ctrl / Cmd) → that row on or off. */
+  function clickSelection (sel, key, add) {
+    if (sel.indexOf(key) >= 0 && (add || sel.length === 1)) return sel.filter(function (k) { return k !== key; });
+    return add ? sel.concat(key) : [key];
+  }
+
   window.DtModel = {
     columns: columns, build: build, value: value, member: member, rollOf: rollOf, choices: choices,
-    isActive: isActive, selection: selection, nextLevel: nextLevel, isNull: isNull
+    isActive: isActive, selection: selection, clickSelection: clickSelection, nextLevel: nextLevel, isNull: isNull
   };
 })();
