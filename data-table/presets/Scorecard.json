@@ -1,0 +1,155 @@
+{
+  "type": "tableau-data-table-preset",
+  "version": 1,
+  "name": "Scorecard",
+  "scope": "look",
+  "exported": "2026-12-23T00:00:00.000Z",
+  "settings": {
+    "icon": {
+      "show": true,
+      "source": "builtin",
+      "builtinId": "fg-bar-chart-solid",
+      "size": 19,
+      "color": "#EB5A3C",
+      "dataUrl": "",
+      "name": ""
+    },
+    "title": {
+      "show": true,
+      "align": "left",
+      "font": "Lato",
+      "size": 21,
+      "weight": 400,
+      "color": "#1D2433",
+      "italic": false
+    },
+    "explanation": {
+      "show": true,
+      "reserveSpace": false,
+      "place": "right",
+      "font": "Lato",
+      "size": 15,
+      "weight": 400,
+      "color": "#6B7489",
+      "italic": true
+    },
+    "data": {
+      "maxRows": 1000
+    },
+    "card": {
+      "padding": 15,
+      "bgColor": "#FFFFFF",
+      "bgOpacity": 0,
+      "gap": 8,
+      "plotBg": "#FFFFFF",
+      "plotBgOpacity": 0
+    },
+    "numbers": {
+      "font": "Lato"
+    },
+    "format": {
+      "scale": "short",
+      "decimals": 1,
+      "pctFromRatio": true,
+      "thousands": true,
+      "unit": "",
+      "unitPosition": "suffix",
+      "unitSpace": true,
+      "plusSign": false,
+      "negStyle": "minus"
+    },
+    "rows": {
+      "height": 33,
+      "padX": 8,
+      "text": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 400,
+        "color": "#1D2433",
+        "italic": false
+      },
+      "firstWeight": 800,
+      "second": {
+        "font": "Lato",
+        "size": 13,
+        "weight": 400,
+        "color": "#6B7489",
+        "italic": false
+      },
+      "emptyColor": "#6B7489",
+      "emptyItalic": true,
+      "line": true,
+      "lineColor": "#ECEEF1",
+      "lineWidth": 1,
+      "banding": false,
+      "bandColor": "#F7F8FA",
+      "freezeHeader": true,
+      "freezeFirst": false
+    },
+    "headers": {
+      "show": true,
+      "style": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 700,
+        "color": "#6B7489",
+        "italic": false,
+        "upper": false,
+        "letterSpacing": 0
+      },
+      "height": 34,
+      "bg": "#FFFFFF",
+      "bgOpacity": 0,
+      "line": true,
+      "lineColor": "#E2E4E8",
+      "icons": "hover",
+      "iconColor": "#EB5A3C"
+    },
+    "expand": {
+      "start": "collapsed",
+      "icon": "chevron",
+      "indent": 18,
+      "repeat": false,
+      "weight": 400,
+      "color": "#55606E",
+      "bg": "#8A93A6",
+      "bgOpacity": 5
+    },
+    "totals": {
+      "place": "bottom",
+      "label": "Total",
+      "weight": 800,
+      "color": "#1D2433",
+      "bg": "#FFFFFF",
+      "bgOpacity": 0,
+      "line": false,
+      "lineColor": "#C9CEDA"
+    },
+    "sort": {
+      "dir": "desc"
+    },
+    "tooltip": {
+      "show": "auto",
+      "fullNumbers": true
+    },
+    "interaction": {
+      "rightClickMenu": true,
+      "sort": true,
+      "filter": true,
+      "hover": true,
+      "hoverColor": "#EB5A3C",
+      "hoverOpacity": 9,
+      "selectColor": "#EB5A3C",
+      "selectOpacity": 17,
+      "dblclick": "format",
+      "dialog": "onTop",
+      "selectInTableau": true,
+      "tableauTooltip": false
+    },
+    "export": {
+      "button": "hover",
+      "includeTitle": true,
+      "picture": true
+    }
+  }
+}

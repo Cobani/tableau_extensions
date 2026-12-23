@@ -2,7 +2,7 @@
 
 # Tableau Viz Extensions
 
-**Fifteen viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
+**Eighteen viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
 Drop fields on the Marks card, style everything from a Format dialog, no code in the workbook.
 
 ![Tableau Extensions API 1.17](https://img.shields.io/badge/Tableau%20Extensions%20API-1.17-1f77b4)
@@ -11,7 +11,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 ![Hosted on GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-222)
 
 [KPI Card](#kpi-card) · [KPI Card Multi](#kpi-card-multi) · [Waterfall](#waterfall) · [Line Chart](#line-chart) · [Bar Chart](#bar-chart) · [Matrix](#matrix) · [Data Lineage](#data-lineage)<br>
-[Sankey](#sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix)
+[Sankey](#sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix) · [Data Table](#data-table)
 
 </div>
 
@@ -51,6 +51,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 | <img src="narrative-card/examples/example-1.png" width="120"> | [**Narrative Card**](#narrative-card) | Sentences you write, with live numbers, changes and conditions inside | Measures · Date | [`narrative-card.trex`](narrative-card/narrative-card.trex) |
 | <img src="calendar-filter/examples/example-1.png" width="120"> | [**Calendar Filter**](#calendar-filter) | A text box that opens a calendar window and sets the date filter on the Filters shelf (year, month, week or day) | Start date, End date | [`calendar-filter.trex`](calendar-filter/calendar-filter.trex) |
 | <img src="measure-values-matrix/examples/example-1.png" width="120"> | [**Measure Values Matrix**](#measure-values-matrix) | Measure Names / Measure Values as a matrix with measure groups, expand / collapse and roll-up rules | Rows · Columns · Measure Values | [`measure-values-matrix.trex`](measure-values-matrix/measure-values-matrix.trex) |
+| <img src="data-table/examples/example-1.png" width="120"> | [**Data Table**](#data-table) | A table with sort and filter in every header, expandable sub-levels, pills, markers, bars and a total row | Columns · Sub-levels · Extra fields | [`data-table.trex`](data-table/data-table.trex) |
 
 ## What every extension can do
 
@@ -470,6 +471,28 @@ Measure Names / Measure Values as a matrix, with your own measure groups and exp
 - **Export** to Excel and CSV (as shown or all expanded, or the data), copy, and save as picture.
 
 [Full documentation →](measure-values-matrix/README.md)
+
+## Data Table
+
+<p>
+  <img src="data-table/examples/example-1.png" alt="Data Table example 1" width="100%">
+</p>
+<p>
+  <img src="data-table/examples/example-2.png" alt="Data Table example 2" width="100%">
+</p>
+
+One row per combination of the dimensions on Columns, one table column per field.
+
+**Tiles:** `Columns` (dimensions and measures, in table order) · `Sub-levels` (dimensions, optional) · `Extra fields` (optional).
+
+- **Sort** by clicking a header (Shift adds a column) and **filter** with a searchable list in every header, without the Format dialog.
+- **Hierarchy** for any text or date column: rows expand level by level, with every measure worked out for each level.
+- Rows highlight under the mouse, darker when clicked; a click runs the dashboard's **filter, highlight and go-to actions**.
+- Cells as text, colored **marker**, status **pill** or number with a **bar**; a second value (`Name CODE`, `4.75% (3.25%)`, `15 Feb – 28 Feb`) and a symbol by condition.
+- **Total row** with a rule per measure: sum, average, weighted average, ratio, formula, min, max.
+- **Export** to Excel and CSV, copy, and save as picture.
+
+[Full documentation →](data-table/README.md)
 ## Getting started in Tableau
 
 1. Download the extension's `.trex` file from the table above (or from its folder).
@@ -544,6 +567,7 @@ Then open a browser preview with sample data, no Tableau needed (add `?debug` fo
 | Narrative Card | http://localhost:8766/narrative-card/dev/preview.html |
 | Calendar Filter | http://localhost:8766/calendar-filter/dev/preview.html |
 | Measure Values Matrix | http://localhost:8766/measure-values-matrix/dev/preview.html |
+| Data Table | http://localhost:8766/data-table/dev/preview.html |
 
 Every preview runs on one shared stand-in for Tableau (`shared/dev/mock-tableau.js`); each extension's `dev/mock.js` only
 holds its sample data sets. Any preview page (`<extension>/index.html?mock`) also takes `&cfg=<settings JSON>` to start

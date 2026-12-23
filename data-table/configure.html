@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Data Table — Format</title>
+    <link rel="stylesheet" href="../shared/fonts/fonts.css?v=ab949029bd" />
+    <link rel="stylesheet" href="../shared/dialog.css?v=ff9c2d2efc" />
+    <link rel="stylesheet" href="./configure.css?v=240dc6665d" />
+  </head>
+
+  <body>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+
+    <main class="body" id="panels"></main>
+
+    <footer class="footer">
+      <button class="btn" id="reset-tab" type="button" title="Restore the defaults for this tab">Reset tab</button>
+      <span class="status" id="status"></span>
+      <button class="btn" id="cancel" type="button">Cancel</button>
+      <button class="btn btn--primary" id="done" type="button">Done</button>
+    </footer>
+
+    <script src="../shared/boot.js?v=74fa795513" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=677504261a" data-name="Data Table — Format" data-ext-version="1.0.0"></script>
+    <script src="../shared/core.js?v=a7787baa89"></script>
+    <script src="../shared/text.js?v=51494e3054"></script>
+    <script src="../shared/params.js?v=4faa86aee0"></script>
+    <script src="../shared/theme.js?v=cbd846f937"></script>
+    <script src="../shared/dialog.js?v=e36758a22e"></script>
+    <script src="../shared/params-dialog.js?v=170f0bcf1f"></script>
+    <script src="../shared/formula.js?v=39331cf8b8"></script>
+    <script src="./icons.js?v=899a3f9c7f"></script>
+    <script src="./config.js?v=b38c5770ba"></script>
+    <script src="./model.js?v=f73665bec2"></script>
+    <script src="./configure.js?v=3a2919dba2"></script>
+    <script>
+      if (window.ExtBoot) {
+        ExtBoot.start(function () { if (!window.DataTableConfigure) return false; window.DataTableConfigure.init(); return true; }, { dialog: true });
+      } else {
+        console.error('Could not load the Data Table files.');
+      }
+    </script>
+  </body>
+</html>

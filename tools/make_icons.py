@@ -179,6 +179,15 @@ def glyph_measure_values_matrix(d):
             rr(d, (x, y, x + 38, y + 28), 6, WHITE if row else (255, 255, 255, 200))
 
 
+def glyph_data_table(d):
+    rr(d, (48, 54, 232, 82), 8, ACCENT)                  # header
+    for row in range(4):
+        y = 98 + row * 34
+        rr(d, (48 + (18 if row in (1, 2) else 0), y, 140, y + 20), 6, WHITE if row in (0, 3) else (255, 255, 255, 150))
+        rr(d, (156, y, 188, y + 20), 6, (255, 255, 255, 110))
+        rr(d, (200, y, 232, y + 20), 6, WHITE if row in (0, 3) else (255, 255, 255, 150))
+
+
 ICONS = {
     "kpi-card": ("kpi-card/kpiCard.trex", glyph_kpi_card),
     "kpi-card-multi": ("kpi-card-multi/kpiCardMulti.trex", glyph_kpi_card_multi),
@@ -197,6 +206,7 @@ ICONS = {
     "narrative-card": ("narrative-card/narrative-card.trex", glyph_narrative_card),
     "calendar-filter": ("calendar-filter/calendar-filter.trex", glyph_calendar_filter),
     "measure-values-matrix": ("measure-values-matrix/measure-values-matrix.trex", glyph_measure_values_matrix),
+    "data-table": ("data-table/data-table.trex", glyph_data_table),
 }
 
 ICON_RE = re.compile(r"<icon\s*/>|<icon>.*?</icon>", re.S)

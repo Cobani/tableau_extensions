@@ -18,6 +18,7 @@ const ext = {};
   'NarrativeCard', 'Nc', 'NarrativeCardConfigure',
   'CalendarFilter', 'Cf', 'CalendarFilterConfigure', 'CalendarFilterPicker',
   'MeasureValuesMatrix', 'Mv', 'MeasureValuesMatrixConfigure', 'MvExport',
+  'DataTable', 'Dt', 'DataTableConfigure', 'DtExport', 'DtModel',
   'ChartExport', 'MxExport', 'KPI_ICONS', 'EXT_ICONS'].forEach(function (n) { ext[n] = 'writable'; });
 
 module.exports = [

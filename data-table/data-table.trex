@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.ilyascoban.vizext.datatable" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Table with a sort and a filter list in every header, rows that expand into sub-levels, status pills, colored markers, bars, a second value in a cell and a total row. Click a row to run dashboard actions.</description>
+    <author name="Ilyas Coban" email="ilyas.cbn@gmail.com" organization="Ilyas Coban" website="https://www.linkedin.com/in/ilyascoban/"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>https://cobani.github.io/tableau_extensions/data-table/</url>
+    </source-location>
+    <icon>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</icon>
+
+    <!-- Adds the "Format Extension" button that opens configure.html -->
+    <context-menu>
+      <configure-context-menu-item />
+    </context-menu>
+
+    <encoding id="columns">
+      <display-name resource-id="columns-name">Columns</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-dimension</role-type>
+        <role-type>continuous-measure</role-type>
+        <role-type>discrete-measure</role-type>
+      </role-spec>
+      <fields max-count="40"/>
+      <tooltip resource-id="columns-tooltip">Required. Dimensions and measures, one table column each, in this order. A row is one combination of the dimensions here.</tooltip>
+    </encoding>
+
+    <encoding id="levels">
+      <display-name resource-id="levels-name">Sub-levels</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-dimension</role-type>
+      </role-spec>
+      <fields max-count="12"/>
+      <tooltip resource-id="levels-tooltip">Optional. Dimensions that rows can expand into, outermost first (e.g. Region, then Store). By default they open the first text column; set a hierarchy for any column in Format Extension &gt; Columns.</tooltip>
+    </encoding>
+
+    <encoding id="extra">
+      <display-name resource-id="extra-name">Extra fields</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>continuous-dimension</role-type>
+        <role-type>continuous-measure</role-type>
+        <role-type>discrete-measure</role-type>
+      </role-spec>
+      <fields max-count="30"/>
+      <tooltip resource-id="extra-tooltip">Optional. Fields used inside other columns, without a column of their own: a code next to a name, an end date, a weight for totals.</tooltip>
+    </encoding>
+  </worksheet-extension>
+
+  <resources>
+    <resource id="name"><text locale="en_US">Data Table</text></resource>
+    <resource id="columns-name"><text locale="en_US">Columns</text></resource>
+    <resource id="columns-tooltip"><text locale="en_US">Required. Dimensions and measures, one table column each, in this order. A row is one combination of the dimensions here.</text></resource>
+    <resource id="levels-name"><text locale="en_US">Sub-levels</text></resource>
+    <resource id="levels-tooltip"><text locale="en_US">Optional. Dimensions that rows can expand into, outermost first (e.g. Region, then Store). By default they open the first text column; set a hierarchy for any column in Format Extension &gt; Columns.</text></resource>
+    <resource id="extra-name"><text locale="en_US">Extra fields</text></resource>
+    <resource id="extra-tooltip"><text locale="en_US">Optional. Fields used inside other columns, without a column of their own: a code next to a name, an end date, a weight for totals.</text></resource>
+  </resources>
+</manifest>
