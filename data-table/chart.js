@@ -32,6 +32,7 @@
     open: {}, // row key → column key it is opened by, '' = closed by the viewer
     sel: [], // keys of the selected rows
     widths: null, // column key → px while dragging, and for the session where the workbook can't be saved (viewers)
+    rowH: 0, // row height while dragging, and for the session like widths; 0 = the setting
     plain: false, // drawing for a picture: nothing frozen
     drawn: 0, // rows in the page so far (more are added while scrolling)
     ttRow: null, // summary-data row index Tableau's own tooltip is showing for
@@ -51,6 +52,7 @@
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
     el.scroll.addEventListener('pointerdown', onResizeStart);
+    el.scroll.addEventListener('mousemove', showEdge);
     // Scroll events don't bubble: caught on the way down. The frozen parts follow sideways.
     el.scroll.addEventListener('scroll', function (e) { if (e.target === el.sb) { hideTooltip(); followScroll(); drawMore(); } }, true);
     el.clearBtn.addEventListener('click', function (e) { e.stopPropagation(); clearFilters(); });
@@ -517,7 +519,8 @@
     var R = cfg.rows; var H = cfg.headers; var E = cfg.expand; var T = cfg.totals; var I = cfg.interaction;
     var fill = function (c, o) { return o > 0 ? Dt.rgba(c, o / 100) : 'transparent'; };
     var s = [];
-    s.push('.dt td{height:' + R.height + 'px;padding:0 ' + R.padX + 'px;' + textCss(R.text) + '}');
+    var rh = rowHeight();
+    s.push('.dt td{height:' + rh + 'px;padding:0 ' + R.padX + 'px;' + textCss(R.text) + '}');
     s.push('.dt th{height:' + H.height + 'px;padding:0 ' + R.padX + 'px;background:' + fill(H.bg, H.bgOpacity) + ';' + textCss(H.style) +
       ';border-bottom:' + (H.line ? '1px solid ' + H.lineColor : '0') + '}');
     if (R.line) s.push('.dt tr.r td{border-bottom:' + R.lineWidth + 'px solid ' + R.lineColor + '}');
@@ -529,7 +532,8 @@
     if (T.line) s.push('.dt tr.tot td{border-' + (T.place === 'top' ? 'bottom' : 'top') + ':1px solid ' + T.lineColor + '}');
     s.push('.dt .s2{' + textCss(R.second) + '}');
     // Pills get slimmer in low rows, so they neither touch nor make the row higher than it is set.
-    s.push('.dt .pill{padding-top:0;padding-bottom:0;line-height:' + Math.max(R.text.size + 1, Math.min(Math.ceil(R.text.size * 1.25) + 6, R.height - 4)) + 'px}');
+    s.push('.dt .pill{padding-top:0;padding-bottom:0;line-height:' + Math.max(R.text.size + 1, Math.min(Math.ceil(R.text.size * 1.25) + 6, rh - 4)) + 'px}');
+    s.push('.dt td .tw{height:' + Math.min(18, rh - 2) + 'px}');
     s.push('.dt .em{color:' + R.emptyColor + ';font-style:' + (R.emptyItalic ? 'italic' : 'normal') + '}');
     s.push('.dt .ic.on{color:' + H.iconColor + '}');
     s.push('.dt th .ov{background:' + (cfg.card.bgOpacity > 0 || cfg.card.plotBgOpacity > 0 || H.bgOpacity > 0 ? solidBg(H.bg, H.bgOpacity) : 'transparent') + '}');
@@ -576,7 +580,7 @@
       var out = q + '{width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px}.dt td.k' + i + '{overflow:hidden}';
       if (!col.c.wrap) return out + q + ' .tx,' + q + ' .lb,' + q + ' .s2{' + cut + '}' + q + ' .s2{min-width:0;flex-shrink:1000}';
       out += q + ' .hd{padding:' + air(cfg.headers.height, cfg.headers.style.size) + 'px 0}' + q + ' .lb{white-space:normal;overflow-wrap:anywhere}' +
-        q + ' .bd{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:' + (col.c.display === 'pill' ? 1 : air(R.height, R.text.size)) + 'px 0}' +
+        q + ' .bd{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;padding:' + (col.c.display === 'pill' ? 1 : air(rowHeight(), R.text.size)) + 'px 0}' +
         q + ' .bd .s2{margin-left:0}' + q + ' .pill{max-width:100%;vertical-align:middle}';
       return out + (col.field.role === 'measure'
         ? q + ' .tx,' + q + ' .s2{display:inline-block;max-width:100%;vertical-align:bottom;white-space:nowrap;' + cut + '}'
@@ -584,43 +588,88 @@
     }).join('');
   }
 
-  /** The widths as they are on screen now. */
+  /** The widths as they are on screen now, from any row that has every column. */
   function measureWidths () {
     var out = {};
-    Array.prototype.forEach.call(el.table.querySelectorAll('thead th[data-c]'), function (th) {
-      out[model.cols[Number(th.getAttribute('data-c'))].key] = Math.round(th.getBoundingClientRect().width);
-    });
+    var tr = el.table.querySelector('thead tr') || el.table.querySelector('tbody tr:not(.none)');
+    if (tr) model.cols.forEach(function (c, i) { out[c.key] = Math.round(tr.cells[i].getBoundingClientRect().width); });
     return out;
   }
 
-  function putWidths () { el.scroll.querySelector('style.w').textContent = widthCss(model); syncFrozen(); }
+  function putSizes () {
+    el.scroll.querySelector('style.m').textContent = css(model);
+    el.scroll.querySelector('style.w').textContent = widthCss(model);
+    syncFrozen();
+  }
+
+  /** Height of the rows: from the settings, or dragged. */
+  function rowHeight () { return state.rowH || cfg.rows.height; }
+
+  var EDGE = 4; // px on each side of a column's edge that grab it
+  var MIN_ROW = 14;
+
+  /**
+   * What the mouse can resize where it is: { col: index } on a column's edge (the grip in a header, or
+   * anywhere down the rows and the total), { row: tr } on the line under a row; null = nothing.
+   */
+  function edgeAt (e) {
+    if (!cfg || !cfg.interaction.resize || !model || !e.target.closest) return null;
+    var grip = e.target.closest('.rz');
+    if (grip) return { col: Number(grip.closest('th').getAttribute('data-c')), grip: true };
+    var td = e.target.closest('td');
+    if (!td || td.hasAttribute('colspan') || e.target.closest('button') || e.pointerType === 'touch') return null;
+    var r = td.getBoundingClientRect();
+    if (e.clientX >= r.right - EDGE && td.cellIndex < model.cols.length) return { col: td.cellIndex };
+    if (e.clientX < r.left + EDGE && td.cellIndex > 0) return { col: td.cellIndex - 1 };
+    var tr = td.parentNode;
+    if (!tr.classList.contains('r')) return null;
+    if (e.clientY >= r.bottom - 3) return { row: tr };
+    if (e.clientY < r.top + 1 && tr.previousElementSibling && tr.previousElementSibling.classList.contains('r')) return { row: tr.previousElementSibling };
+    return null;
+  }
+
+  function showEdge (e) {
+    var g = resizing || fx ? null : edgeAt(e);
+    el.scroll.classList.toggle('at-col', !!g && g.col != null);
+    el.scroll.classList.toggle('at-row', !!g && !!g.row);
+  }
 
   var resizing = false;
 
   /**
-   * Drag the right edge of a header. The moment it moves, every column is fixed at the width it has, so
-   * only the dragged one changes. An author's widths go into the workbook; a viewer's last for the session.
+   * Drag a column's edge, or the line under a row (all rows get that height). When a column moves, every
+   * column is first fixed at the width it has, so only the dragged one changes. An author's sizes go into
+   * the workbook; a viewer's last for the session. Esc cancels.
    */
   function onResizeStart (e) {
-    var grip = e.target.closest ? e.target.closest('.rz') : null;
-    if (!grip || e.button !== 0 || !model) return;
-    e.preventDefault();
-    var key = model.cols[Number(grip.closest('th').getAttribute('data-c'))].key;
-    var x0 = e.clientX;
-    var before = state.widths;
+    var g = e.button === 0 ? edgeAt(e) : null;
+    if (!g) return;
+    if (g.grip) e.preventDefault();
+    var isCol = g.col != null;
+    var key = isCol ? model.cols[g.col].key : '';
+    var x0 = e.clientX; var y0 = e.clientY;
+    var before = { widths: state.widths, rowH: state.rowH };
     var start = 0;
+    var high = isCol ? 0 : Math.round(g.row.getBoundingClientRect().height); // more than the setting when its text is on several lines
+    var set = rowHeight();
+    var mode = isCol ? 'is-resizing' : 'is-resizing-row';
     var move = function (ev) {
+      var d = isCol ? ev.clientX - x0 : ev.clientY - y0;
       if (!resizing) {
-        if (Math.abs(ev.clientX - x0) < 3) return;
+        if (Math.abs(d) < 3) return;
         resizing = true;
         closeFilter();
-        state.widths = measureWidths();
-        start = state.widths[key];
-        paint();
-        document.body.classList.add('is-resizing');
+        hideTooltip();
+        document.body.classList.add(mode);
+        if (isCol) {
+          state.widths = measureWidths();
+          start = state.widths[key];
+          paint();
+        }
       }
-      state.widths[key] = Math.max(MIN_WIDTH, start + ev.clientX - x0);
-      putWidths();
+      if (isCol) state.widths[key] = Math.max(MIN_WIDTH, start + d);
+      else state.rowH = Math.max(MIN_ROW, Math.min(160, (d > 0 ? high : set) + d));
+      putSizes();
     };
     var stop = function (cancel) {
       document.removeEventListener('pointermove', move);
@@ -629,12 +678,12 @@
       document.removeEventListener('keydown', esc1);
       if (!resizing) return;
       resizing = false;
-      document.body.classList.remove('is-resizing');
+      document.body.classList.remove(mode);
       // The click that ends the drag must not sort, select or clear a row.
       var kill = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', kill, true);
       setTimeout(function () { window.removeEventListener('click', kill, true); }, 0);
-      if (cancel) { state.widths = before; paint(); } else keepWidths();
+      if (cancel) { state.widths = before.widths; state.rowH = before.rowH; paint(); } else keepSizes();
     };
     var up = function () { stop(false); };
     var off = function () { stop(true); };
@@ -651,23 +700,25 @@
     state.widths[col.key] = 0;
     paint();
     el.table.style.width = 'auto';
-    state.widths[col.key] = Math.ceil(el.table.querySelector('th.k' + model.cols.findIndex(function (c) { return c.key === col.key; })).getBoundingClientRect().width) + 1;
+    state.widths[col.key] = Math.ceil(el.table.querySelector('.k' + model.cols.findIndex(function (c) { return c.key === col.key; })).getBoundingClientRect().width) + 1;
     paint();
-    keepWidths();
+    keepSizes();
   }
 
-  function keepWidths () {
+  function keepSizes () {
     var env = tableau.extensions.environment;
     if (!env || env.mode !== 'authoring') { syncFrozen(); return; }
-    var w = state.widths;
+    var w = state.widths || {};
     Object.keys(w).forEach(function (k) {
       if (!cfg.columns[k] || typeof cfg.columns[k] !== 'object') cfg.columns[k] = {};
       cfg.columns[k].width = w[k];
     });
+    if (state.rowH) cfg.rows.height = state.rowH;
     state.widths = null;
+    state.rowH = 0;
     paint();
     Promise.resolve().then(function () { return Dt.write(cfg); }).catch(function (err) {
-      console.warn('Data Table: the column widths could not be saved', err && err.message);
+      console.warn('Data Table: the sizes could not be saved', err && err.message);
     });
   }
 
@@ -769,7 +820,7 @@
     var body = '';
     for (var i = 0; i < n; i++) body += rowHtml(m, m.rows[i], i);
     if (!m.rows.length) body = '<tr class="none"><td colspan="' + (m.cols.length + 1) + '">No rows match the filters. <button type="button" class="link">Clear filters</button></td></tr>';
-    var h = '<style>' + css(m) + '</style><style class="w">' + widthCss(m) + '</style>';
+    var h = '<style class="m">' + css(m) + '</style><style class="w">' + widthCss(m) + '</style>';
     if (cfg.rows.freezeHeader && !state.plain && (head || tot)) {
       // Header and total are tables of their own above and below the scrolling rows, so rows never pass
       // under them and they can be fully transparent. The rows' table keeps a hidden copy of both (.ghost),
@@ -1161,7 +1212,8 @@
     if (!t.closest) return;
     var col = colFromEvent(e);
     if (t.closest('.link')) { clearFilters(); return; }
-    if (t.closest('.rz')) return;
+    var edge = edgeAt(e);
+    if (edge && edge.col != null) return; // a click on a column's edge is a drag that didn't move
     if (t.closest('th')) {
       if (!col) return;
       if (t.closest('.tall')) toggleAll(col);
@@ -1176,7 +1228,8 @@
   }
 
   function onDblClick (e) {
-    if (e.target.closest && e.target.closest('.rz')) { fitColumn(colFromEvent(e)); return; }
+    var edge = edgeAt(e);
+    if (edge) { if (edge.col != null) fitColumn(model.cols[edge.col]); return; }
     if (!cfg || cfg.interaction.dblclick !== 'format' || !e.target.closest || e.target.closest('button')) return;
     if (e.target.closest('th') && cfg.interaction.sort) return; // two quick sort clicks
     var col = colFromEvent(e);

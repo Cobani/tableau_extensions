@@ -293,7 +293,7 @@
       }
       g.appendChild(segRow('Align', at('align'), [['auto', 'Auto'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
       g.appendChild(numberRow('Width (px)', at('width'), 0, 1200, 1));
-      g.appendChild(help('0 = as wide as its content needs. You can also drag the right edge of a header in the table, or double-click it to fit the content.'));
+      g.appendChild(help('0 = as wide as its content needs. You can also drag the column’s right edge in the table, or double-click it to fit the content.'));
       g.appendChild(checkboxRow('Wrap what doesn’t fit', at('wrap')));
       g.appendChild(help(measure ? 'The header goes on to more lines when the column is too narrow. Numbers are never broken up: they end in “…”.' : 'Text and header go on to more lines when the column is too narrow. Off: they end in “…”.'));
       g.appendChild(selectRow('Weight', at('weight'), [[0, 'Automatic']].concat(WEIGHTS)));
@@ -519,9 +519,9 @@
     g1.appendChild(help('First click: largest first (text: A → Z). Second click: the other way. Third click: back to the order below. Shift-click sorts by several columns.'));
     g1.appendChild(selectRow('Order when the table opens', 'sort.field', options(info.fields.filter(function (f) { return f.tile === 'columns'; }), 'As in the worksheet'), null, rebuild));
     if (cfg.sort.field) g1.appendChild(segRow('Direction', 'sort.dir', [['desc', 'Descending'], ['asc', 'Ascending']]));
-    var gw = group(p, 'Column widths');
-    gw.appendChild(checkboxRow('Drag header edges to resize', 'interaction.resize'));
-    gw.appendChild(help('While you edit the workbook the widths are saved in it. For viewers they last until the dashboard is closed. A width can also be typed under Columns.'));
+    var gw = group(p, 'Resizing');
+    gw.appendChild(checkboxRow('Resize with the mouse', 'interaction.resize'));
+    gw.appendChild(help('Drag a column’s edge, in the header or on any row, to change its width; drag the line under a row to change the height of all rows. While you edit the workbook the sizes are saved in it; for viewers they last until the dashboard is closed. They can also be typed: Columns → Width, Rows → Row height.'));
     var g2 = group(p, 'Filtering');
     g2.appendChild(checkboxRow('Filter list in every header', 'interaction.filter'));
     g2.appendChild(help('Header sorts and filters are for the person looking at the table: they last until the dashboard is closed and do not filter other sheets. Click a row for that. Switch sorting or filtering off for single columns under Columns.'));

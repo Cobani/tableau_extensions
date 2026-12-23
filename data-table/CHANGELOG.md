@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `data-table.trex`.
 
+## 1.3.0 — 2026-12-23
+- Resizing works on the rows too: drag a column's edge anywhere down the table (double-click fits the content), and drag the line under a row to change the height of all rows. One switch for both: Format → Sort & filter → Resize with the mouse.
+
 ## 1.2.0 — 2026-12-23
 - Text and headers that don't fit a column's width go on to a second, third … line, and the row grows with them (Format → Columns → Wrap what doesn't fit; numbers still end in "…").
 - The header and total row are really transparent now when their opacity is 0, also while the table scrolls: rows scroll between them instead of under them.

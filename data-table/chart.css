@@ -268,7 +268,8 @@ body {
 .dt .rz::after { content: ""; position: absolute; top: 20%; bottom: 20%; right: 0; width: 2px; border-radius: 1px; background: #a0a8b3; opacity: 0; }
 .dt th:hover .rz::after { opacity: 0.45; }
 .dt .rz:hover::after { opacity: 1; }
-.is-resizing, .is-resizing * { cursor: col-resize !important; }
+.is-resizing, .is-resizing *, .scroll.at-col td, .scroll.at-col td * { cursor: col-resize !important; }
+.is-resizing-row, .is-resizing-row *, .scroll.at-row td, .scroll.at-row td * { cursor: row-resize !important; }
 .dt .fill { padding: 0 !important; }
 
 /* Filter list of a header */

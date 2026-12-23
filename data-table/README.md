@@ -40,8 +40,8 @@ works as a text column, but rows can't be selected in Tableau by it.
   order. **Shift**-click sorts by several columns. Empty values always come last; sub-level rows stay under their row.
 - **Filter**: the funnel in a header opens a searchable tick list, *only* picks one value, and number columns also take **From / To**
   (`700M`, `12%`). A column with a hierarchy can be filtered on each of its levels. Totals follow. **Clear filter** at the top right removes them all.
-- **Resize**: drag the right edge of a header; double-click it to fit the content. While editing the workbook the widths are saved in it (also under
-  *Format → Columns → Width*); a viewer's last until the dashboard is closed. *Reset all column widths* goes back to automatic.
+- **Resize**: drag a column's right edge, in the header or on any row; double-click it to fit the content. Drag the line under a row to change the
+  height of all rows. While editing the workbook the sizes are saved in it (also *Columns → Width* and *Rows → Row height*); a viewer's last until the dashboard is closed. *Reset all column widths* goes back to automatic.
   Text and headers that don't fit a set width go on to more lines (off per column: *Wrap what doesn't fit*); numbers end in "…".
 - **Expand**: the arrow in front of a value opens the next level; the arrow in the header opens or closes every row.
 - **Highlight**: the row under the mouse is tinted, the clicked row a little darker (*Format → Tooltip & actions*).
