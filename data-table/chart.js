@@ -524,6 +524,8 @@
     s.push('.dt tr.tot{--row:' + fill(T.bg, T.bgOpacity) + '}.dt tr.tot td{color:' + T.color + '}.dt tr.tot td .tx{font-weight:' + T.weight + '}');
     if (T.line) s.push('.dt tr.tot td{border-' + (T.place === 'top' ? 'bottom' : 'top') + ':1px solid ' + T.lineColor + '}');
     s.push('.dt .s2{' + textCss(R.second) + '}');
+    // Pills get slimmer in low rows, so they neither touch nor make the row higher than it is set.
+    s.push('.dt .pill{padding-top:0;padding-bottom:0;line-height:' + Math.max(R.text.size + 1, Math.min(Math.ceil(R.text.size * 1.25) + 6, R.height - 4)) + 'px}');
     s.push('.dt .em{color:' + R.emptyColor + ';font-style:' + (R.emptyItalic ? 'italic' : 'normal') + '}');
     s.push('.dt .ic.on{color:' + H.iconColor + '}');
     s.push('.dt th .ov{background:' + solidBg(H.bg, H.bgOpacity) + '}');

@@ -207,10 +207,10 @@
 
     // ---- Rows --------------------------------------------------------------------
     rows: {
-      height: 33, // px
+      height: 20, // px
       padX: 8, // px left and right of every cell
-      text: { font: 'Lato', size: 14, weight: 400, color: '#17202B', italic: false },
-      firstWeight: 800, // weight of the first column
+      text: { font: 'Lato', size: 12, weight: 400, color: '#494F58', italic: false },
+      firstWeight: 700, // weight of the first column
       second: { font: 'Lato', size: 13, weight: 400, color: '#68707D', italic: false },
       emptyColor: '#68707D',
       emptyItalic: true,
@@ -226,8 +226,8 @@
     // ---- Headers -------------------------------------------------------------------
     headers: {
       show: true,
-      style: textStyle({ size: 14, weight: 700, color: '#68707D' }),
-      height: 34,
+      style: textStyle({ size: 12, weight: 700, color: '#68707D' }),
+      height: 25,
       bg: '#FFFFFF',
       bgOpacity: 0,
       line: true,
@@ -252,7 +252,7 @@
     totals: {
       place: 'bottom', // bottom | top | none
       label: 'Total',
-      weight: 800,
+      weight: 700,
       color: '#17202B',
       bg: '#FFFFFF',
       bgOpacity: 0,
@@ -691,7 +691,9 @@
     'fonts.textSize': ['explanation.size'],
     'colors.title': ['title.color'],
     'colors.muted': ['explanation.color', 'rows.second.color', 'rows.emptyColor', 'headers.style.color'],
-    'colors.text': ['rows.text.color', 'totals.color'],
+    // Rows are softer than the Default theme's text colour: the second entry turns that one back into the
+    // table's own grey, so the Default theme changes nothing and every other theme still colours the rows.
+    'colors.text': ['totals.color', 'rows.text.color', { path: 'rows.text.color', map: { '#17202B': '#494F58' } }],
     'colors.axisText': ['expand.color'],
     'colors.grid': ['rows.lineColor'],
     'colors.divider': ['headers.lineColor'],

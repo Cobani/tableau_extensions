@@ -112,8 +112,9 @@
     title: { text: 'Promotion Scorecard', size: 21, weight: 400, color: '#1D2433' },
     explanation: { text: 'click a row to focus every panel on one promotion', size: 15, color: '#6B7489' },
     icon: { size: 19, color: ACCENT },
-    rows: { text: { color: '#1D2433' }, second: { color: '#6B7489' }, emptyColor: '#6B7489' },
-    headers: { style: { color: '#6B7489' }, iconColor: ACCENT },
+    rows: { height: 33, text: { size: 14, color: '#1D2433' }, firstWeight: 800, second: { color: '#6B7489' }, emptyColor: '#6B7489' },
+    headers: { height: 34, style: { size: 14, color: '#6B7489' }, iconColor: ACCENT },
+    totals: { weight: 800, color: '#1D2433' },
     interaction: { hoverColor: ACCENT, selectColor: ACCENT },
     columns: {
       Promotion: { second: { field: 'Code' } },

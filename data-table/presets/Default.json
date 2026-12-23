@@ -59,16 +59,16 @@
       "negStyle": "minus"
     },
     "rows": {
-      "height": 33,
+      "height": 20,
       "padX": 8,
       "text": {
         "font": "Lato",
-        "size": 14,
+        "size": 12,
         "weight": 400,
-        "color": "#17202B",
+        "color": "#494F58",
         "italic": false
       },
-      "firstWeight": 800,
+      "firstWeight": 700,
       "second": {
         "font": "Lato",
         "size": 13,
@@ -90,14 +90,14 @@
       "show": true,
       "style": {
         "font": "Lato",
-        "size": 14,
+        "size": 12,
         "weight": 700,
         "color": "#68707D",
         "italic": false,
         "upper": false,
         "letterSpacing": 0
       },
-      "height": 34,
+      "height": 25,
       "bg": "#FFFFFF",
       "bgOpacity": 0,
       "line": true,
@@ -118,7 +118,7 @@
     "totals": {
       "place": "bottom",
       "label": "Total",
-      "weight": 800,
+      "weight": 700,
       "color": "#17202B",
       "bg": "#FFFFFF",
       "bgOpacity": 0,
