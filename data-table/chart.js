@@ -31,6 +31,7 @@
     filters: {}, // field key → { in, min, max } picked in the header lists
     open: {}, // row key → column key it is opened by, '' = closed by the viewer
     sel: [], // keys of the selected rows
+    widths: null, // column key → px while dragging, and for the session where the workbook can't be saved (viewers)
     drawn: 0, // rows in the page so far (more are added while scrolling)
     ttRow: null, // summary-data row index Tableau's own tooltip is showing for
     ttOff: false // this Tableau has no hoverTupleAsync: use our own tooltip
@@ -48,6 +49,7 @@
     el.scroll.addEventListener('mouseleave', function () { hideTooltip(); });
     el.scroll.addEventListener('click', onClick);
     el.scroll.addEventListener('dblclick', onDblClick);
+    el.scroll.addEventListener('pointerdown', onResizeStart);
     el.scroll.addEventListener('scroll', function () { hideTooltip(); drawMore(); });
     el.clearBtn.addEventListener('click', function (e) { e.stopPropagation(); clearFilters(); });
     el.exportBtn.addEventListener('click', function (e) {
@@ -532,7 +534,6 @@
     m.cols.forEach(function (col, i) {
       var c = col.c; var a = alignOf(col); var q = '.dt .k' + i;
       s.push(q + '{text-align:' + a + '}' + q + ' .in,' + q + ' .hd{justify-content:' + (a === 'right' ? 'flex-end' : a === 'center' ? 'center' : 'flex-start') + '}');
-      if (c.width > 0) s.push(q + '{width:' + c.width + 'px;min-width:' + c.width + 'px;max-width:' + c.width + 'px}' + q + ' .tx,' + q + ' .lb{overflow:hidden;text-overflow:ellipsis}');
       if (c.wrap) s.push('.dt td.k' + i + ' .tx{white-space:normal}');
       s.push('.dt tr.r:not(.sub) td.k' + i + ' .tx{font-weight:' + (c.weight || (i === 0 ? R.firstWeight : c.display === 'pill' ? 700 : R.text.weight)) +
         (c.color ? ';color:' + c.color : '') + (c.italic ? ';font-style:italic' : '') + '}');
@@ -543,6 +544,117 @@
     s.push('.dt.scrolls thead th{background:' + solidBg(H.bg, H.bgOpacity) + '}.dt.scrolls tr.tot td{background-color:' + solidBg() + '}' +
       (R.freezeFirst ? '.dt.scrolls td.k0{background-color:' + solidBg() + '}' : ''));
     return s.join('\n');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Column widths: from the settings, or dragged with the mouse
+  // ---------------------------------------------------------------------------
+  var MIN_WIDTH = 24;
+
+  /** A column's width in px; 0 = by its content. */
+  function widthOf (col) {
+    var w = state.widths && state.widths[col.key] != null ? state.widths[col.key] : Number(col.c.width) || 0;
+    return w > 0 ? Math.max(MIN_WIDTH, Math.round(w)) : 0;
+  }
+
+  /** With every column at a set width, an empty last column takes what is left, so rows still run to the edge. */
+  function needsFiller (m) { return m.cols.every(function (c) { return widthOf(c) > 0; }); }
+
+  function widthCss (m) {
+    return m.cols.map(function (col, i) {
+      var w = widthOf(col);
+      if (!w) return '';
+      var q = '.dt .k' + i;
+      return q + '{width:' + w + 'px;min-width:' + w + 'px;max-width:' + w + 'px}.dt td.k' + i + '{overflow:hidden}' +
+        q + ' .tx,' + q + ' .lb,' + q + ' .s2{overflow:hidden;text-overflow:ellipsis}' + q + ' .s2{min-width:0;flex-shrink:1000}';
+    }).join('');
+  }
+
+  /** The widths as they are on screen now. */
+  function measureWidths () {
+    var out = {};
+    Array.prototype.forEach.call(el.table.querySelectorAll('thead th[data-c]'), function (th) {
+      out[model.cols[Number(th.getAttribute('data-c'))].key] = Math.round(th.getBoundingClientRect().width);
+    });
+    return out;
+  }
+
+  function putWidths () { el.scroll.querySelector('style.w').textContent = widthCss(model); }
+
+  var resizing = false;
+
+  /**
+   * Drag the right edge of a header. The moment it moves, every column is fixed at the width it has, so
+   * only the dragged one changes. An author's widths go into the workbook; a viewer's last for the session.
+   */
+  function onResizeStart (e) {
+    var grip = e.target.closest ? e.target.closest('.rz') : null;
+    if (!grip || e.button !== 0 || !model) return;
+    e.preventDefault();
+    var key = model.cols[Number(grip.closest('th').getAttribute('data-c'))].key;
+    var x0 = e.clientX;
+    var before = state.widths;
+    var start = 0;
+    var move = function (ev) {
+      if (!resizing) {
+        if (Math.abs(ev.clientX - x0) < 3) return;
+        resizing = true;
+        closeFilter();
+        state.widths = measureWidths();
+        start = state.widths[key];
+        paint();
+        document.body.classList.add('is-resizing');
+      }
+      state.widths[key] = Math.max(MIN_WIDTH, start + ev.clientX - x0);
+      putWidths();
+    };
+    var stop = function (cancel) {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', off);
+      document.removeEventListener('keydown', esc1);
+      if (!resizing) return;
+      resizing = false;
+      document.body.classList.remove('is-resizing');
+      // The click that ends the drag must not sort, select or clear a row.
+      var kill = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', kill, true);
+      setTimeout(function () { window.removeEventListener('click', kill, true); }, 0);
+      if (cancel) { state.widths = before; paint(); } else keepWidths();
+    };
+    var up = function () { stop(false); };
+    var off = function () { stop(true); };
+    var esc1 = function (ev) { if (ev.key === 'Escape') stop(true); };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', off);
+    document.addEventListener('keydown', esc1);
+  }
+
+  /** Double-click on the edge: as wide as the header and the drawn rows need. */
+  function fitColumn (col) {
+    state.widths = measureWidths();
+    state.widths[col.key] = 0;
+    paint();
+    el.table.style.width = 'auto';
+    state.widths[col.key] = Math.ceil(el.table.querySelector('th.k' + model.cols.findIndex(function (c) { return c.key === col.key; })).getBoundingClientRect().width) + 1;
+    paint();
+    keepWidths();
+  }
+
+  function keepWidths () {
+    var env = tableau.extensions.environment;
+    if (!env || env.mode !== 'authoring') { markScroll(); return; }
+    var w = state.widths;
+    Object.keys(w).forEach(function (k) {
+      if (!cfg.columns[k] || typeof cfg.columns[k] !== 'object') cfg.columns[k] = {};
+      cfg.columns[k].width = w[k];
+    });
+    state.widths = null;
+    paint();
+    Promise.resolve().then(function () { return Dt.write(cfg); }).catch(function (err) {
+      console.warn('Data Table: the column widths could not be saved', err && err.message);
+    });
   }
 
   var ICON = {
@@ -585,8 +697,8 @@
       var lb = '<span class="lb' + (sortable ? ' can' : '') + '" title="' + esc(name) + '">' + esc(name) + '</span>';
       return '<th class="k' + i + '" data-c="' + i + '" scope="col"' + (so ? ' aria-sort="' + (so.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><div class="hd">' + tall +
         '<span class="lw">' + (right ? (over ? '<span class="ov ol">' + over + '</span>' : '') + inl + lb : lb + inl + (over ? '<span class="ov or">' + over + '</span>' : '')) +
-        '</span></div></th>';
-    }).join('') + '</tr>';
+        '</span></div>' + (I.resize ? '<span class="rz" title="Drag to change the width, double-click to fit"></span>' : '') + '</th>';
+    }).join('') + (needsFiller(m) ? '<th class="fill"></th>' : '') + '</tr>';
   }
 
   function cellHtml (m, row, col, i) {
@@ -626,7 +738,7 @@
 
   function rowHtml (m, row, n) {
     var cls = row.total ? 'tot' : 'r' + (row.hier ? ' sub' : '') + (n % 2 ? ' odd' : '') + (state.sel.indexOf(row.key) >= 0 ? ' sel' : '');
-    return '<tr class="' + cls + '"' + (row.total ? '' : ' data-i="' + n + '"') + '>' + m.cols.map(function (c, i) { return cellHtml(m, row, c, i); }).join('') + '</tr>';
+    return '<tr class="' + cls + '"' + (row.total ? '' : ' data-i="' + n + '"') + '>' + m.cols.map(function (c, i) { return cellHtml(m, row, c, i); }).join('') + (needsFiller(m) ? '<td class="fill"></td>' : '') + '</tr>';
   }
 
   // Rows are drawn in portions: a table of thousands of rows opens as fast as a short one.
@@ -635,13 +747,13 @@
   function drawTable (m) {
     var keep = { top: el.scroll.scrollTop, left: el.scroll.scrollLeft };
     var n = Math.min(m.rows.length, Math.max(CHUNK, state.drawn));
-    var h = ['<style>' + css(m) + '</style><table class="dt' + (cfg.interaction.selectInTableau ? ' can-sel' : '') + '">'];
+    var h = ['<style>' + css(m) + '</style><style class="w">' + widthCss(m) + '</style><table class="dt' + (cfg.interaction.selectInTableau ? ' can-sel' : '') + '">'];
     if (cfg.headers.show) h.push('<thead>' + headHtml(m) + '</thead>');
     h.push('<tbody>');
     var tot = m.rows.length && cfg.totals.place !== 'none' ? rowHtml(m, m.total, 0) : '';
     if (cfg.totals.place === 'top') h.push(tot);
     for (var i = 0; i < n; i++) h.push(rowHtml(m, m.rows[i], i));
-    if (!m.rows.length) h.push('<tr class="none"><td colspan="' + m.cols.length + '">No rows match the filters. <button type="button" class="link">Clear filters</button></td></tr>');
+    if (!m.rows.length) h.push('<tr class="none"><td colspan="' + (m.cols.length + 1) + '">No rows match the filters. <button type="button" class="link">Clear filters</button></td></tr>');
     if (cfg.totals.place === 'bottom') h.push(tot);
     h.push('</tbody></table>');
     el.scroll.innerHTML = h.join('');
@@ -912,7 +1024,7 @@
   }
 
   function onHover (e) {
-    if (!cfg || fx || el.menu.style.display === 'block') return;
+    if (!cfg || fx || resizing || el.menu.style.display === 'block') return;
     var row = rowFromEvent(e);
     if (!row) { hideTooltip(); return; }
     if (cfg.interaction.tableauTooltip && !state.ttOff) {
@@ -989,6 +1101,7 @@
     if (!t.closest) return;
     var col = colFromEvent(e);
     if (t.closest('.link')) { clearFilters(); return; }
+    if (t.closest('.rz')) return;
     if (t.closest('th')) {
       if (!col) return;
       if (t.closest('.tall')) toggleAll(col);
@@ -1003,6 +1116,7 @@
   }
 
   function onDblClick (e) {
+    if (e.target.closest && e.target.closest('.rz')) { fitColumn(colFromEvent(e)); return; }
     if (!cfg || cfg.interaction.dblclick !== 'format' || !e.target.closest || e.target.closest('button')) return;
     if (e.target.closest('th') && cfg.interaction.sort) return; // two quick sort clicks
     var col = colFromEvent(e);

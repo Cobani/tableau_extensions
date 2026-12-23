@@ -46,7 +46,7 @@
     { id: 'headers', label: 'Headers', build: buildHeadersTab, keys: ['headers'] },
     { id: 'expand', label: 'Expand', build: buildExpandTab, keys: ['expand'] },
     { id: 'totals', label: 'Total row', build: buildTotalsTab, keys: ['totals'] },
-    { id: 'sort', label: 'Sort & filter', build: buildSortTab, keys: ['sort', 'interaction.sort', 'interaction.filter'] },
+    { id: 'sort', label: 'Sort & filter', build: buildSortTab, keys: ['sort', 'interaction.sort', 'interaction.filter', 'interaction.resize'] },
     { id: 'tooltip', label: 'Tooltip & actions', build: buildTooltipTab, keys: ['tooltip', 'interaction'] },
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers', 'format'] },
@@ -210,6 +210,12 @@
     var box = h('div', { className: 'memberlist collist' });
     L.all.forEach(function (key, i) { box.appendChild(fieldRow(L, key, i)); });
     g.appendChild(box);
+    if (info.fields.some(function (f) { return colCfg(f.key).width > 0; })) {
+      var bw = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Reset all column widths', title: 'Every column as wide as its content needs' });
+      bw.style.marginTop = '8px';
+      bw.addEventListener('click', function () { Object.keys(cfg.columns).forEach(function (k) { if (cfg.columns[k]) delete cfg.columns[k].width; }); changed(); rebuild(); });
+      g.appendChild(bw);
+    }
     box.addEventListener('scroll', function () { ui.scroll = box.scrollTop; });
     var keep = ui.scroll;
     setTimeout(function () { box.scrollTop = keep; }, 0); // the list is redrawn after every click: stay where it was
@@ -287,7 +293,7 @@
       }
       g.appendChild(segRow('Align', at('align'), [['auto', 'Auto'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
       g.appendChild(numberRow('Width (px)', at('width'), 0, 1200, 1));
-      g.appendChild(help('0 = as wide as its content needs. The columns share what is left of the width.'));
+      g.appendChild(help('0 = as wide as its content needs. You can also drag the right edge of a header in the table, or double-click it to fit the content.'));
       if (!measure) g.appendChild(checkboxRow('Wrap long text', at('wrap')));
       g.appendChild(selectRow('Weight', at('weight'), [[0, 'Automatic']].concat(WEIGHTS)));
       optColorRow(g, 'Text color', at('color'), cfg.rows.text.color);
@@ -511,6 +517,9 @@
     g1.appendChild(help('First click: largest first (text: A → Z). Second click: the other way. Third click: back to the order below. Shift-click sorts by several columns.'));
     g1.appendChild(selectRow('Order when the table opens', 'sort.field', options(info.fields.filter(function (f) { return f.tile === 'columns'; }), 'As in the worksheet'), null, rebuild));
     if (cfg.sort.field) g1.appendChild(segRow('Direction', 'sort.dir', [['desc', 'Descending'], ['asc', 'Ascending']]));
+    var gw = group(p, 'Column widths');
+    gw.appendChild(checkboxRow('Drag header edges to resize', 'interaction.resize'));
+    gw.appendChild(help('While you edit the workbook the widths are saved in it. For viewers they last until the dashboard is closed. A width can also be typed under Columns.'));
     var g2 = group(p, 'Filtering');
     g2.appendChild(checkboxRow('Filter list in every header', 'interaction.filter'));
     g2.appendChild(help('Header sorts and filters are for the person looking at the table: they last until the dashboard is closed and do not filter other sheets. Click a row for that. Switch sorting or filtering off for single columns under Columns.'));

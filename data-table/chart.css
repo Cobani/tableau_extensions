@@ -251,6 +251,16 @@ body {
 }
 .dt .ic:hover { background: rgba(104, 112, 125, 0.16); }
 
+/* Right edge of a header: drag to change the width */
+.dt th { position: relative; }
+.dt .hd, .dt .lw { max-width: 100%; }
+.dt .rz { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; z-index: 3; cursor: col-resize; touch-action: none; }
+.dt .rz::after { content: ""; position: absolute; top: 20%; bottom: 20%; right: 0; width: 2px; border-radius: 1px; background: #a0a8b3; opacity: 0; }
+.dt th:hover .rz::after { opacity: 0.45; }
+.dt .rz:hover::after { opacity: 1; }
+.is-resizing, .is-resizing * { cursor: col-resize !important; }
+.dt .fill { padding: 0 !important; }
+
 /* Filter list of a header */
 .fpop {
   display: none; position: fixed; z-index: 30; flex-direction: column; gap: 7px; width: 236px; max-width: calc(100vw - 8px); padding: 9px 10px;

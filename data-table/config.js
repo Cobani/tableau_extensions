@@ -275,6 +275,7 @@
       rightClickMenu: true,
       sort: true, // click a header to sort
       filter: true, // filter list in every header
+      resize: true, // drag the edge of a header to change the column's width
       hover: true, // tint the row under the mouse
       hoverColor: '#EB644C',
       hoverOpacity: 9,

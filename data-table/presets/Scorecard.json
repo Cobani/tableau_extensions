@@ -136,6 +136,7 @@
       "rightClickMenu": true,
       "sort": true,
       "filter": true,
+      "resize": true,
       "hover": true,
       "hoverColor": "#EB5A3C",
       "hoverOpacity": 9,
