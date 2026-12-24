@@ -86,6 +86,7 @@
       unitSize: 24,
       unitPosition: 'suffix', // suffix | prefix
       shrinkToFit: true,
+      position: 'middle', // middle (of the free space) | top (right under the title)
       pctFromRatio: true // percent formats: metric is a 0–1 ratio (0.4523 → 45.23%)
     },
     change: {

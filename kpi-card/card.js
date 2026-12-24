@@ -56,6 +56,8 @@
         document.getElementById(id);
     });
 
+    // Text is measured before Lato has arrived the first time: fit it again once it has.
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', layout);
     el.card.addEventListener('mousemove', onCardHover);
     el.card.addEventListener('mouseleave', onCardLeave);
     el.card.addEventListener('click', onCardClick);
@@ -1600,68 +1602,31 @@
   // ---------------------------------------------------------------------------
   var layoutQueued = false;
 
-  /**
-   * Zone too low for the text: give up empty space first, then size. In this order: the blank
-   * explanation line, the padding above and below (down to 4 px), and last the text itself
-   * (only with "Shrink to fit" on). A card whose text fits is left exactly as it is.
-   * → true when something had to give: there is no room for a trend line then.
-   */
-  function fitHeight () {
+  /** Number right under the title (Format → Big number → Position) instead of in the middle of the free space. */
+  function atTop () { return cfg.number.position === 'top'; }
+
+  function hasExplanation () { return cfg.explanation.show && !!String(cfg.explanation.text || '').trim(); }
+
+  /** Everything back to the settings (the zone may have grown again), then shrunk to the card's width. */
+  function resetSizes () {
     var n = cfg.number;
+    var c = cfg.change;
     var ex = cfg.explanation;
     var pad = Number(cfg.card.padding) || 0;
-    var hasText = ex.show && !!String(ex.text || '').trim();
-    var head = el.icon.parentNode;
-
-    // Back to the settings first: the zone may have grown again.
     el.card.style.paddingTop = el.card.style.paddingBottom = pad + 'px';
-    el.explanation.style.display = hasText || ex.reserveSpace ? '' : 'none';
+    el.card.classList.toggle('num-top', atTop());
+    el.card.classList.toggle('text-follows', atTop() && cfg.bottom.mode === 'text');
+    el.icon.parentNode.style.minHeight = '';
+    el.icon.style.zoom = '';
     el.title.style.fontSize = cfg.title.size + 'px';
     el.explanation.style.fontSize = ex.size + 'px';
     el.bottomText.style.fontSize = ex.size + 'px';
     el.number.style.fontSize = n.size + 'px';
-    el.icon.style.zoom = '';
-    updateIconSpan();
-
-    var H = el.card.clientHeight;
-    if (H <= 0) return false;
-    var need = function () {
-      return head.offsetHeight + el.metricRow.offsetHeight + (cfg.bottom.mode === 'text' ? el.bottomText.offsetHeight : 0);
-    };
-    var h = need();
-    if (h <= H - 2 * pad) return false;
-
-    if (!hasText && ex.reserveSpace) {
-      el.explanation.style.display = 'none';
-      updateIconSpan();
-      h = need();
-    }
-    var tight = Math.min(pad, Math.max(4, Math.floor((H - h) / 2)));
-    el.card.style.paddingTop = el.card.style.paddingBottom = tight + 'px';
-    if (h <= H - 2 * tight || !n.shrinkToFit) return true;
-
-    var nodes = [el.title, el.explanation, el.bottomText, el.number, el.value, el.unitPre, el.unitPost, el.change];
-    var sizes = nodes.map(function (x) { return parseFloat(x.style.fontSize); });
-    var f = 1;
-    // A few rounds, because a smaller title can also wrap onto fewer lines.
-    for (var i = 0; i < 5 && h > H - 2 * tight && f > 0.35; i++) {
-      f = Math.max(0.35, f * Math.min(0.97, (H - 2 * tight) / h));
-      nodes.forEach(function (x, j) { x.style.fontSize = (sizes[j] * f) + 'px'; });
-      el.icon.style.zoom = String(f);
-      updateIconSpan();
-      h = need();
-    }
-    return true;
-  }
-
-  function layout () {
-    if (!cfg || el.card.classList.contains('is-empty')) return;
-
-    var n = cfg.number;
-    var c = cfg.change;
     el.value.style.fontSize = n.size + 'px';
     el.unitPre.style.fontSize = el.unitPost.style.fontSize = n.unitSize + 'px';
     el.change.style.fontSize = c.size + 'px';
+    // "Keep space when empty" would push the number away from the title again, so not with Position = top.
+    showBlankLine(!atTop());
 
     // Shrink the number row if it would overflow the card width.
     if (n.shrinkToFit) {
@@ -1675,7 +1640,59 @@
         el.change.style.fontSize = Math.max(9, c.size * k) + 'px';
       }
     }
+    var nodes = [el.title, el.explanation, el.bottomText, el.number, el.value, el.unitPre, el.unitPost, el.change];
+    fitNodes = nodes.map(function (x) { return { x: x, size: parseFloat(x.style.fontSize) }; });
+  }
 
+  var fitNodes = [];
+
+  /** The explanation line: always there with a text, blank only when kept free and `on`. */
+  function showBlankLine (on) {
+    el.explanation.style.display = hasExplanation() || (on && cfg.explanation.reserveSpace) ? '' : 'none';
+    updateIconSpan();
+  }
+
+  function scaleText (f) {
+    fitNodes.forEach(function (o) { o.x.style.fontSize = (o.size * f) + 'px'; });
+    el.icon.style.zoom = f === 1 ? '' : String(f);
+    updateIconSpan();
+  }
+
+  /** Height of the text below the title block. */
+  function restHeight () {
+    return el.metricRow.offsetHeight + (atTop() ? 4 : 0) + (cfg.bottom.mode === 'text' ? el.bottomText.offsetHeight : 0);
+  }
+
+  /**
+   * Fits the text of the card to the zone's height. Zone too low: give up empty space first, then
+   * size, in this order: the blank explanation line, the padding above and below (down to 4 px),
+   * and last the text itself (only with "Shrink to fit" on). Text that fits is left as it is.
+   * → true when something had to give: there is no room for a trend line then.
+   */
+  function fitHeight () {
+    var n = cfg.number;
+    var pad = Number(cfg.card.padding) || 0;
+    var H = el.card.clientHeight;
+    if (H <= 0) return false;
+    var need = function () { return el.icon.parentNode.offsetHeight + restHeight(); };
+    var h = need();
+    if (h <= H - 2 * pad) return false;
+    showBlankLine(false);
+    h = need();
+    var tight = Math.min(pad, Math.max(4, Math.floor((H - h) / 2)));
+    el.card.style.paddingTop = el.card.style.paddingBottom = tight + 'px';
+    // A few rounds, because a smaller title can also wrap onto fewer lines.
+    for (var i = 0, f = 1; n.shrinkToFit && i < 5 && h > H - 2 * tight && f > 0.35; i++) {
+      f = Math.max(0.35, f * Math.min(0.97, (H - 2 * tight) / h));
+      scaleText(f);
+      h = need();
+    }
+    return true;
+  }
+
+  function layout () {
+    if (!cfg || el.card.classList.contains('is-empty')) return;
+    resetSizes();
     var tight = fitHeight();
 
     // Chart height as a share of the card (Figma: 108 of 245 px), but never

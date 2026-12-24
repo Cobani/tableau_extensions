@@ -42,6 +42,7 @@ body {
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   align-items: center;
+  align-content: start;
   min-width: 0;
   flex: none;
 }
@@ -99,6 +100,16 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+/* Number right under the title (Big number → Position); the change text follows it */
+.card.num-top .metric {
+  justify-content: flex-start;
+  padding-top: 4px;
+}
+
+.card.text-follows .metric {
+  flex: none;
 }
 
 .metric-row {

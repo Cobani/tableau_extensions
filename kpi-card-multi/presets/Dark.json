@@ -46,6 +46,7 @@
       "unitSize": 24,
       "unitPosition": "suffix",
       "shrinkToFit": true,
+      "position": "middle",
       "pctFromRatio": true
     },
     "change": {

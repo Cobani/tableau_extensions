@@ -1,7 +1,7 @@
 {
   "file": "kpiCardMulti.trex",
   "id": "com.ilyascoban.vizext.kpicardmulti",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "name": "KPI Card Multi",
   "description": "Several KPI cards in one zone: one card per measure on the Measures tile (latest value by date, % / pp change, trend line). One extension load for the whole row.",
   "author": {

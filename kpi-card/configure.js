@@ -354,6 +354,8 @@
 
     var g2 = group(p, 'Style');
     fontRows(g2, 'number', true);
+    g2.appendChild(segRow('Position', 'number.position', [['middle', 'Middle'], ['top', 'Under the title']]));
+    g2.appendChild(help('Under the title: no empty space between title and number. Use it for low zones: Tableau can draw the sheet taller than the zone and cut off the rest, so a number in the middle can fall outside it.'));
     g2.appendChild(checkboxRow('Shrink to fit', 'number.shrinkToFit'));
 
     buildCalcGroup(p);

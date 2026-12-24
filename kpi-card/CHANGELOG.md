@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCard.trex`.
 
+## 2.9.0 — 2026-12-24
+- Big number → Position → Under the title: no empty space between title and number, so low dashboard zones show the number instead of cutting it off. Middle stays the default.
+
 ## 2.8.1 — 2026-12-24
 - Low zones: the card gives up its empty space (blank explanation line, padding) and then makes the text smaller (Big number → Shrink to fit), instead of cutting off the number.
 

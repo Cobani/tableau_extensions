@@ -50,6 +50,11 @@ function api (slug, saved) { return h.configApi(h.sandbox(h.configScripts(slug),
   });
 });
 
+test('the number stays in the middle until Position is changed, also for old workbooks', function () {
+  assert.equal(api('kpi-card', '{"number":{"size":40}}').read().number.position, 'middle');
+  assert.equal(api('kpi-card-multi', '{"shared":{"number":{"size":40}},"cards":{}}').read().shared.number.position, 'middle');
+});
+
 test('kpi-card-multi: every card keeps its own change field', function () {
   const K = api('kpi-card-multi');
   const store = K.normalizeStore(null);

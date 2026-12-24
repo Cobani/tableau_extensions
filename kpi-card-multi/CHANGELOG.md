@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.8.0 — 2026-12-24
+- Big numbers in a row line up even when only some titles wrap onto a second line.
+- Big number → Position → Under the title: no empty space between title and number, so low dashboard zones show the number instead of cutting it off. Middle stays the default.
+
 ## 1.7.1 — 2026-12-24
 - Low zones: cards give up their empty space (blank explanation line, padding) and then make the text smaller (Big number → Shrink to fit), instead of cutting off the number.
 

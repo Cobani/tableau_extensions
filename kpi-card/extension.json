@@ -1,7 +1,7 @@
 {
   "file": "kpiCard.trex",
   "id": "com.ilyascoban.vizext.kpicard",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "name": "KPI Card",
   "description": "KPI card: latest value of a measure by date, % / pp change vs the previous date, and a trend line with tooltips.",
   "author": {
