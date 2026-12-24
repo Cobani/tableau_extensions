@@ -1,0 +1,40 @@
+{
+  "file": "measure-sankey.trex",
+  "id": "com.ilyascoban.vizext.measuresankey",
+  "version": "1.0.0",
+  "name": "Measure Sankey",
+  "description": "Sankey flow diagram made from measures: each measure is a node, you choose which level (column) it stands on and which measures it comes from. Hover to follow a flow.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/measure-sankey/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "values",
+      "name": "Measures",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 40,
+      "icon": "metric",
+      "tooltip": "Required. Drop measures one by one, or drop Measure Values here and Measure Names on the tile below. Each measure becomes a node. Choose its level in Format Extension → Levels."
+    },
+    {
+      "id": "names",
+      "name": "Measure Names",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Only needed with Measure Values: drop Measure Names here so the measures arrive one by one."
+    }
+  ]
+}

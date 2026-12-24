@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.ilyascoban.vizext.measuresankey" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Sankey flow diagram made from measures: each measure is a node, you choose which level (column) it stands on and which measures it comes from. Hover to follow a flow.</description>
+    <author name="Ilyas Coban" email="ilyas.cbn@gmail.com" organization="Ilyas Coban" website="https://www.linkedin.com/in/ilyascoban/"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>https://cobani.github.io/tableau_extensions/measure-sankey/</url>
+    </source-location>
+    <icon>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</icon>
+
+    <!-- Adds the "Format Extension" button that opens configure.html -->
+    <context-menu>
+      <configure-context-menu-item />
+    </context-menu>
+
+    <encoding id="values">
+      <display-name resource-id="values-name">Measures</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="40"/>
+      <encoding-icon token="metric"/>
+      <tooltip resource-id="values-tooltip">Required. Drop measures one by one, or drop Measure Values here and Measure Names on the tile below. Each measure becomes a node. Choose its level in Format Extension → Levels.</tooltip>
+    </encoding>
+
+    <encoding id="names">
+      <display-name resource-id="names-name">Measure Names</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="names-tooltip">Only needed with Measure Values: drop Measure Names here so the measures arrive one by one.</tooltip>
+    </encoding>
+  </worksheet-extension>
+
+  <resources>
+    <resource id="name"><text locale="en_US">Measure Sankey</text></resource>
+    <resource id="values-name"><text locale="en_US">Measures</text></resource>
+    <resource id="values-tooltip"><text locale="en_US">Required. Drop measures one by one, or drop Measure Values here and Measure Names on the tile below. Each measure becomes a node. Choose its level in Format Extension → Levels.</text></resource>
+    <resource id="names-name"><text locale="en_US">Measure Names</text></resource>
+    <resource id="names-tooltip"><text locale="en_US">Only needed with Measure Values: drop Measure Names here so the measures arrive one by one.</text></resource>
+  </resources>
+</manifest>

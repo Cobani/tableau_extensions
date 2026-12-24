@@ -105,6 +105,15 @@ def glyph_sankey(d):
     d.polygon([(76, 96), (204, 62), (204, 98), (76, 128)], fill=(255, 255, 255, 70))
 
 
+def glyph_measure_sankey(d):
+    rr(d, (50, 80, 78, 200), 6, WHITE)             # one total splitting into three measures
+    for y, c in [(52, WHITE), (118, ACCENT), (184, WHITE)]:
+        rr(d, (202, y, 230, y + 44), 6, c)
+    d.polygon([(78, 82), (202, 54), (202, 94), (78, 120)], fill=(255, 255, 255, 110))
+    d.polygon([(78, 122), (202, 120), (202, 160), (78, 158)], fill=(242, 107, 78, 150))
+    d.polygon([(78, 160), (202, 186), (202, 226), (78, 198)], fill=(255, 255, 255, 70))
+
+
 def glyph_funnel(d):
     for i, (w, c) in enumerate([(176, WHITE), (132, WHITE), (88, ACCENT), (48, WHITE)]):
         y = 58 + i * 43
@@ -197,6 +206,7 @@ ICONS = {
     "matrix-table": ("matrix-table/matrix-table.trex", glyph_matrix_table),
     "data-lineage": ("data-lineage/data-lineage.trex", glyph_data_lineage),
     "sankey": ("sankey/sankey.trex", glyph_sankey),
+    "measure-sankey": ("measure-sankey/measure-sankey.trex", glyph_measure_sankey),
     "funnel": ("funnel/funnel.trex", glyph_funnel),
     "bullet-gauge": ("bullet-gauge/bullet-gauge.trex", glyph_bullet_gauge),
     "cohort-grid": ("cohort-grid/cohort-grid.trex", glyph_cohort_grid),

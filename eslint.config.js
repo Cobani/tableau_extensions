@@ -9,6 +9,7 @@ const ext = {};
   'Waterfall', 'Wf', 'WaterfallConfigure', 'LineChart', 'Lc', 'LineChartConfigure', 'BarChart', 'Bc', 'BarChartConfigure',
   'MatrixTable', 'Mx', 'MatrixTableConfigure', 'DataLineage', 'Dl', 'DataLineageConfigure',
   'Sankey', 'Sk', 'SankeyConfigure',
+  'MeasureSankey', 'Ms', 'MeasureSankeyConfigure', 'MsModel',
   'Funnel', 'Fn', 'FunnelConfigure',
   'BulletGauge', 'Bg', 'BulletGaugeConfigure',
   'CgExport', 'CohortGrid', 'Cg', 'CohortGridConfigure',

@@ -2,7 +2,7 @@
 
 # Tableau Viz Extensions
 
-**Eighteen viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
+**Nineteen viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
 Drop fields on the Marks card, style everything from a Format dialog, no code in the workbook.
 
 ![Tableau Extensions API 1.17](https://img.shields.io/badge/Tableau%20Extensions%20API-1.17-1f77b4)
@@ -11,7 +11,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 ![Hosted on GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-222)
 
 [KPI Card](#kpi-card) · [KPI Card Multi](#kpi-card-multi) · [Waterfall](#waterfall) · [Line Chart](#line-chart) · [Bar Chart](#bar-chart) · [Matrix](#matrix) · [Data Lineage](#data-lineage)<br>
-[Sankey](#sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix) · [Data Table](#data-table)
+[Sankey](#sankey) · [Measure Sankey](#measure-sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix) · [Data Table](#data-table)
 
 </div>
 
@@ -42,6 +42,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 | <img src="matrix-table/examples/example-1.png" width="120"> | [**Matrix**](#matrix) | Crosstab with heat map, totals and Excel export | Rows · Columns · Measure · Color | [`matrix-table.trex`](matrix-table/matrix-table.trex) |
 | <img src="data-lineage/examples/example-1.png" width="120"> | [**Data Lineage**](#data-lineage) | Sankey-style lineage flow with search | Levels · Details | [`data-lineage.trex`](data-lineage/data-lineage.trex) |
 | <img src="sankey/examples/example-1.png" width="120"> | [**Sankey**](#sankey) | Flow between levels, link thickness by a measure | Levels · Value | [`sankey.trex`](sankey/sankey.trex) |
+| <img src="measure-sankey/examples/example-1.png" width="120"> | [**Measure Sankey**](#measure-sankey) | Flow between measures: you choose the level of each measure and what it comes from | Measures · Measure Names | [`measure-sankey.trex`](measure-sankey/measure-sankey.trex) |
 | <img src="funnel/examples/example-1.png" width="120"> | [**Funnel**](#funnel) | Stages of a process with conversion and drop-off | Stages (measures) or Stage · Value | [`funnel.trex`](funnel/funnel.trex) |
 | <img src="bullet-gauge/examples/example-1.png" width="120"> | [**Bullet & Gauge**](#bullet--gauge) | Actual against target with ranges, as bullets, gauges or progress bars | Category · Actual · Target · Ranges · Comparison | [`bullet-gauge.trex`](bullet-gauge/bullet-gauge.trex) |
 | <img src="cohort-grid/examples/example-1.png" width="120"> | [**Cohort Grid**](#cohort-grid) | Retention triangle: cohorts by periods since start, shaded by value | Cohort · Period · Value · Cohort size | [`cohort-grid.trex`](cohort-grid/cohort-grid.trex) |
@@ -101,7 +102,7 @@ The title and the explanation line of every extension can show values from the w
 - Numbers are written as 1.3M / 250K / 42 unless you add an override.
 - *First* and *last* follow the first date on the worksheet, earliest first (`{Order Date.last}` is the latest date); without a date, the order of the rows.
 - Text in braces or angle brackets that matches nothing stays as you typed it, so older titles look the same.
-- Sankey and Data Lineage also have their own `{total}`, `{nodes}`, `{links}`, `{paths}` and `{flow}`.
+- Sankey, Measure Sankey and Data Lineage also have their own `{total}`, `{nodes}`, `{links}`, `{paths}` and `{flow}`.
 
 ---
 
@@ -284,6 +285,27 @@ A flow diagram where **link thickness is a measure**: each dimension on Levels i
 - **Presets** for the look.
 
 [Full documentation →](sankey/README.md)
+
+## Measure Sankey
+
+<p>
+  <img src="measure-sankey/examples/example-1.png" alt="Measure Sankey example 1" width="100%">
+</p>
+<p>
+  <img src="measure-sankey/examples/example-2.png" alt="Measure Sankey example 2" width="100%">
+</p>
+
+A flow diagram made from **measures** instead of dimensions: each measure is a node, as tall as its value, and you choose which level (column) it stands on.
+
+**Tiles:** `Measures` (measures one by one, or Measure Values) · `Measure Names` (only with Measure Values).
+
+- **Levels** in the Format dialog: drag each measure to its level (up to 8), or pick it from a list.
+- **Comes from**: choose the measures that feed a measure, or let the level before be shared out automatically.
+- **Hover** a measure to light up everything before and after it.
+- Negative measures (costs) can be drawn by size with their real value as label.
+- Colors by level, measure or main source, or a color of its own per measure; **presets** for the look.
+
+[Full documentation →](measure-sankey/README.md)
 
 ## Funnel
 
@@ -558,6 +580,7 @@ Then open a browser preview with sample data, no Tableau needed (add `?debug` fo
 | Matrix | http://localhost:8766/matrix-table/dev/preview.html |
 | Data Lineage | http://localhost:8766/data-lineage/dev/preview.html |
 | Sankey | http://localhost:8766/sankey/dev/preview.html |
+| Measure Sankey | http://localhost:8766/measure-sankey/dev/preview.html |
 | Funnel | http://localhost:8766/funnel/dev/preview.html |
 | Bullet & Gauge | http://localhost:8766/bullet-gauge/dev/preview.html |
 | Cohort Grid | http://localhost:8766/cohort-grid/dev/preview.html |
