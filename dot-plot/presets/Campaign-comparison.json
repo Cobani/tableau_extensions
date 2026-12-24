@@ -1,0 +1,163 @@
+{
+  "type": "tableau-dot-plot-preset",
+  "version": 1,
+  "name": "Campaign comparison",
+  "scope": "look",
+  "settings": {
+    "icon": {
+      "show": true,
+      "source": "builtin",
+      "builtinId": "dp-swap",
+      "size": 24,
+      "color": "#E8563F",
+      "dataUrl": "",
+      "name": ""
+    },
+    "title": {
+      "font": "Lato",
+      "size": 22,
+      "weight": 500,
+      "color": "#2B3242",
+      "italic": false
+    },
+    "explanation": {
+      "show": true,
+      "place": "right",
+      "font": "Lato",
+      "size": 16,
+      "weight": 400,
+      "color": "#6B7385",
+      "italic": true
+    },
+    "data": {},
+    "card": {
+      "padding": 20,
+      "bgColor": "#FFFFFF",
+      "bgOpacity": 0,
+      "divider": false,
+      "dividerColor": "#E2E4E8",
+      "gap": 14
+    },
+    "numbers": {
+      "font": "Lato"
+    },
+    "format": {
+      "scale": "dynamic",
+      "decimals": 1,
+      "pctFromRatio": true,
+      "unit": "",
+      "unitPosition": "suffix",
+      "plusSign": true,
+      "negStyle": "minus"
+    },
+    "dots": {
+      "size": 11,
+      "ring": 2,
+      "ringColor": "#FFFFFF",
+      "front": "value",
+      "values": "none",
+      "palette": [
+        "#9AA1B0",
+        "#E8563F",
+        "#2F6FB8",
+        "#1D8A68",
+        "#D99A1E",
+        "#7A5BB5",
+        "#3BA7B8",
+        "#B4457E"
+      ]
+    },
+    "connector": {
+      "show": true,
+      "color": "#C9CED8",
+      "width": 2
+    },
+    "headline": {
+      "show": true,
+      "kind": "pct",
+      "method": "total",
+      "decimals": 1,
+      "lowerIsBetter": false,
+      "goodColor": "#1D8A68",
+      "badColor": "#C8412E",
+      "neutralColor": "#6B7385",
+      "gap": 36,
+      "label": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 400,
+        "color": "#6B7385",
+        "italic": false
+      },
+      "value": {
+        "font": "Lato",
+        "size": 26,
+        "weight": 900,
+        "color": "#1D8A68",
+        "italic": false
+      }
+    },
+    "rows": {
+      "fit": true,
+      "height": 31,
+      "minHeight": 22,
+      "sort": "none",
+      "sortDir": "desc",
+      "topN": 0,
+      "combine": "sum",
+      "tooltip": true,
+      "rightClickMenu": true
+    },
+    "axis": {
+      "show": true,
+      "ticks": 0,
+      "grid": true,
+      "gridColor": "#E3E6EC",
+      "label": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 400,
+        "color": "#7A8292",
+        "italic": false
+      }
+    },
+    "labels": {
+      "show": true,
+      "align": "right",
+      "category": {
+        "font": "Lato",
+        "size": 15,
+        "weight": 500,
+        "color": "#2B3242",
+        "italic": false
+      },
+      "width": 32,
+      "value": {
+        "font": "Lato",
+        "size": 12,
+        "weight": 600,
+        "color": "#4D5566",
+        "italic": false
+      }
+    },
+    "legend": {
+      "show": true,
+      "place": "bottom",
+      "align": "left",
+      "text": {
+        "font": "Lato",
+        "size": 15,
+        "weight": 500,
+        "color": "#4D5566",
+        "italic": false
+      }
+    },
+    "interaction": {
+      "selectInTableau": true,
+      "tableauTooltip": false
+    },
+    "export": {
+      "picture": true
+    }
+  }
+}

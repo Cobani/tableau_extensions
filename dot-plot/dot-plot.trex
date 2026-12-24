@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.ilyascoban.vizext.dotplot" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>Dot plot (dumbbell chart): one row per category with a dot per measure or period, joined by a line on a shared axis, e.g. before / during / after; headline changes against a baseline on top.</description>
+    <author name="Ilyas Coban" email="ilyas.cbn@gmail.com" organization="Ilyas Coban" website="https://www.linkedin.com/in/ilyascoban/"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>https://cobani.github.io/tableau_extensions/dot-plot/</url>
+    </source-location>
+    <icon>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</icon>
+
+    <!-- Adds the "Format Extension" button that opens configure.html -->
+    <context-menu>
+      <configure-context-menu-item />
+    </context-menu>
+
+    <encoding id="category">
+      <display-name resource-id="category-name">Rows</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="2"/>
+      <tooltip resource-id="category-tooltip">Up to two dimensions, one row per member (e.g. campaign, store).</tooltip>
+    </encoding>
+
+    <encoding id="values">
+      <display-name resource-id="values-name">Values</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="8"/>
+      <encoding-icon token="metric"/>
+      <tooltip resource-id="values-tooltip">Required: the measures to compare, one dot each (e.g. Before, During, After). With a dimension on Dots, one measure.</tooltip>
+    </encoding>
+
+    <encoding id="series">
+      <display-name resource-id="series-name">Dots</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="series-tooltip">Optional: a dimension that splits one measure into dots, one per member (e.g. Period).</tooltip>
+    </encoding>
+
+    <encoding id="weight">
+      <display-name resource-id="weight-name">Weight</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="weight-tooltip">Optional: how much each row counts in the headline change, e.g. the number of customers for a per-customer ratio.</tooltip>
+    </encoding>
+  </worksheet-extension>
+
+  <resources>
+    <resource id="name"><text locale="en_US">Dot Plot</text></resource>
+    <resource id="category-name"><text locale="en_US">Rows</text></resource>
+    <resource id="category-tooltip"><text locale="en_US">Up to two dimensions, one row per member (e.g. campaign, store).</text></resource>
+    <resource id="values-name"><text locale="en_US">Values</text></resource>
+    <resource id="values-tooltip"><text locale="en_US">Required: the measures to compare, one dot each (e.g. Before, During, After). With a dimension on Dots, one measure.</text></resource>
+    <resource id="series-name"><text locale="en_US">Dots</text></resource>
+    <resource id="series-tooltip"><text locale="en_US">Optional: a dimension that splits one measure into dots, one per member (e.g. Period).</text></resource>
+    <resource id="weight-name"><text locale="en_US">Weight</text></resource>
+    <resource id="weight-tooltip"><text locale="en_US">Optional: how much each row counts in the headline change, e.g. the number of customers for a per-customer ratio.</text></resource>
+  </resources>
+</manifest>

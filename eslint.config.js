@@ -12,6 +12,7 @@ const ext = {};
   'MeasureSankey', 'Ms', 'MeasureSankeyConfigure', 'MsModel',
   'Funnel', 'Fn', 'FunnelConfigure',
   'BulletGauge', 'Bg', 'BulletGaugeConfigure',
+  'DotPlot', 'Dp', 'DotPlotConfigure', 'DpModel',
   'CgExport', 'CohortGrid', 'Cg', 'CohortGridConfigure',
   'TreemapDonut', 'Td', 'TreemapDonutConfigure',
   'MaturityLadder', 'Ml', 'MaturityLadderConfigure',

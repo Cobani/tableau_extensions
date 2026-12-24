@@ -1,6 +1,6 @@
 # AGENTS.md — how to work on this repo (for any AI model or person)
 
-Tableau **viz (worksheet) extensions**, hosted on GitHub Pages. Nineteen extensions, one folder each, no
+Tableau **viz (worksheet) extensions**, hosted on GitHub Pages. Twenty extensions, one folder each, no
 dependencies, no build step. Read this file before touching anything; it replaces exploring the tree.
 `BACKLOG.md` lists the work that is planned next, each item written as a ready-to-run task.
 
@@ -48,7 +48,7 @@ elegance.
 | No outside hosts, CDNs, analytics, or new runtime dependencies | The hosting network blocks them; one safe-list entry must cover everything |
 | Example, mock and screenshot data is made up: generic retail names, invented place names (Harbor St, Northland), no real companies, banks, products, systems, countries or cities | The repo is public |
 | Secrets never go in tracked files, remote URLs, logs or chat | — |
-| `shared/` changes need a test and a check of every extension | One file, nineteen extensions |
+| `shared/` changes need a test and a check of every extension | One file, twenty extensions |
 | Bundled presets hold **every** setting of their chart (field-specific paths excepted) | `tests/presets.test.js` enforces it |
 | Do not edit `shared/lib/`, `**/icons.js` by hand, or anything third-party | Generated / vendored |
 | Right-click shows **only "Format Extension…"**: every extension calls `ExtCore.formatMenu({ open, enabled, before })` once at start-up and adds no `contextmenu` listener or menu of its own (`tests/repo.test.js` enforces it) | Owner's standard, Dec 2026 |
@@ -116,6 +116,7 @@ tools/make_icons.py manifest icons (icons/trex-icon.png)
 | calendar-filter | chart.js (+ picker.js: the calendar window) | CalendarFilter / Cf / CalendarFilterConfigure (+ CalendarFilterPicker) | calendarFilter1 | calendar-filter.trex |
 | measure-values-matrix | chart.js (+ export.js) | MeasureValuesMatrix / Mv / MeasureValuesMatrixConfigure (+ MvExport) | measureValuesMatrix1 | measure-values-matrix.trex |
 | data-table | chart.js (+ model.js: rows, sub-levels, totals, filters; export.js) | DataTable / Dt / DataTableConfigure (+ DtModel, DtExport) | dataTable1 | data-table.trex |
+| dot-plot | chart.js (+ model.js: rows, dots, headline changes, axis scale) | DotPlot / Dp / DotPlotConfigure (+ DpModel) | dotPlot1 | dot-plot.trex |
 
 Versions: `python3 release.py versions`. Manifest id: `com.ilyascoban.vizext.<slug without dashes>`;
 hosted at `https://cobani.github.io/tableau_extensions/<slug>/`.

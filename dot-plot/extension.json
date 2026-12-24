@@ -1,0 +1,61 @@
+{
+  "file": "dot-plot.trex",
+  "id": "com.ilyascoban.vizext.dotplot",
+  "version": "1.0.0",
+  "name": "Dot Plot",
+  "description": "Dot plot (dumbbell chart): one row per category with a dot per measure or period, joined by a line on a shared axis, e.g. before / during / after; headline changes against a baseline on top.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/dot-plot/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "category",
+      "name": "Rows",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 2,
+      "tooltip": "Up to two dimensions, one row per member (e.g. campaign, store)."
+    },
+    {
+      "id": "values",
+      "name": "Values",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 8,
+      "icon": "metric",
+      "tooltip": "Required: the measures to compare, one dot each (e.g. Before, During, After). With a dimension on Dots, one measure."
+    },
+    {
+      "id": "series",
+      "name": "Dots",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional: a dimension that splits one measure into dots, one per member (e.g. Period)."
+    },
+    {
+      "id": "weight",
+      "name": "Weight",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional: how much each row counts in the headline change, e.g. the number of customers for a per-customer ratio."
+    }
+  ]
+}

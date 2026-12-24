@@ -197,6 +197,13 @@ def glyph_data_table(d):
         rr(d, (200, y, 232, y + 20), 6, WHITE if row in (0, 3) else (255, 255, 255, 150))
 
 
+def glyph_dot_plot(d):
+    for y, a, b in [(88, 70, 176), (140, 104, 210), (192, 62, 140)]:
+        rr(d, (a, y - 5, b, y + 5), 5, FAINT)
+        d.ellipse((a - 17, y - 17, a + 17, y + 17), fill=WHITE)
+        d.ellipse((b - 17, y - 17, b + 17, y + 17), fill=ACCENT)
+
+
 ICONS = {
     "kpi-card": ("kpi-card/kpiCard.trex", glyph_kpi_card),
     "kpi-card-multi": ("kpi-card-multi/kpiCardMulti.trex", glyph_kpi_card_multi),
@@ -217,6 +224,7 @@ ICONS = {
     "calendar-filter": ("calendar-filter/calendar-filter.trex", glyph_calendar_filter),
     "measure-values-matrix": ("measure-values-matrix/measure-values-matrix.trex", glyph_measure_values_matrix),
     "data-table": ("data-table/data-table.trex", glyph_data_table),
+    "dot-plot": ("dot-plot/dot-plot.trex", glyph_dot_plot),
 }
 
 ICON_RE = re.compile(r"<icon\s*/>|<icon>.*?</icon>", re.S)

@@ -1,0 +1,163 @@
+{
+  "type": "tableau-dot-plot-preset",
+  "version": 1,
+  "name": "Dark",
+  "scope": "look",
+  "settings": {
+    "icon": {
+      "show": true,
+      "source": "builtin",
+      "builtinId": "dp-swap",
+      "size": 24,
+      "color": "#FF7A5C",
+      "dataUrl": "",
+      "name": ""
+    },
+    "title": {
+      "font": "Lato",
+      "size": 22,
+      "weight": 500,
+      "color": "#E6EBF2",
+      "italic": false
+    },
+    "explanation": {
+      "show": true,
+      "place": "right",
+      "font": "Lato",
+      "size": 16,
+      "weight": 400,
+      "color": "#9AA7B8",
+      "italic": true
+    },
+    "data": {},
+    "card": {
+      "padding": 15,
+      "bgColor": "#17202B",
+      "bgOpacity": 100,
+      "divider": false,
+      "dividerColor": "#2A3646",
+      "gap": 14
+    },
+    "numbers": {
+      "font": "Lato"
+    },
+    "format": {
+      "scale": "dynamic",
+      "decimals": 1,
+      "pctFromRatio": true,
+      "unit": "",
+      "unitPosition": "suffix",
+      "plusSign": true,
+      "negStyle": "minus"
+    },
+    "dots": {
+      "size": 11,
+      "ring": 2,
+      "ringColor": "#17202B",
+      "front": "value",
+      "values": "none",
+      "palette": [
+        "#8592A6",
+        "#FF7A5C",
+        "#5AA2F0",
+        "#4CC79A",
+        "#F2B84B",
+        "#A98BE8",
+        "#5CC9D8",
+        "#E07AAE"
+      ]
+    },
+    "connector": {
+      "show": true,
+      "color": "#3B4A5E",
+      "width": 2
+    },
+    "headline": {
+      "show": true,
+      "kind": "pct",
+      "method": "total",
+      "decimals": 1,
+      "lowerIsBetter": false,
+      "goodColor": "#4CC79A",
+      "badColor": "#FF7A6B",
+      "neutralColor": "#9AA7B8",
+      "gap": 36,
+      "label": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 400,
+        "color": "#9AA7B8",
+        "italic": false
+      },
+      "value": {
+        "font": "Lato",
+        "size": 26,
+        "weight": 900,
+        "color": "#4CC79A",
+        "italic": false
+      }
+    },
+    "rows": {
+      "fit": true,
+      "height": 31,
+      "minHeight": 22,
+      "sort": "none",
+      "sortDir": "desc",
+      "topN": 0,
+      "combine": "sum",
+      "tooltip": true,
+      "rightClickMenu": true
+    },
+    "axis": {
+      "show": true,
+      "ticks": 0,
+      "grid": true,
+      "gridColor": "#263445",
+      "label": {
+        "font": "Lato",
+        "size": 14,
+        "weight": 400,
+        "color": "#9AA7B8",
+        "italic": false
+      }
+    },
+    "labels": {
+      "show": true,
+      "align": "right",
+      "category": {
+        "font": "Lato",
+        "size": 15,
+        "weight": 500,
+        "color": "#E6EBF2",
+        "italic": false
+      },
+      "width": 32,
+      "value": {
+        "font": "Lato",
+        "size": 12,
+        "weight": 600,
+        "color": "#C5CEDA",
+        "italic": false
+      }
+    },
+    "legend": {
+      "show": true,
+      "place": "bottom",
+      "align": "left",
+      "text": {
+        "font": "Lato",
+        "size": 15,
+        "weight": 500,
+        "color": "#C5CEDA",
+        "italic": false
+      }
+    },
+    "interaction": {
+      "selectInTableau": true,
+      "tableauTooltip": false
+    },
+    "export": {
+      "picture": true
+    }
+  }
+}
