@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.9.0 — 2026-12-24
+- Big number → Position → Custom: set the space above and below the big number yourself, in px. Middle stays the default.
+
 ## 1.8.0 — 2026-12-24
 - Big numbers in a row line up even when only some titles wrap onto a second line.
 - Big number → Position → Under the title: no empty space between title and number, so low dashboard zones show the number instead of cutting it off. Middle stays the default.

@@ -86,7 +86,9 @@
       unitSize: 24,
       unitPosition: 'suffix', // suffix | prefix
       shrinkToFit: true,
-      position: 'middle', // middle (of the free space) | top (right under the title)
+      position: 'middle', // middle (of the free space) | top (right under the title) | custom (the two spaces below)
+      spaceAbove: 4, // custom: px between the title block and the number (negative = closer)
+      spaceBelow: 8, // custom: px between the number and the trend line / change text
       pctFromRatio: true // percent formats: metric is a 0–1 ratio (0.4523 → 45.23%)
     },
     change: {

@@ -102,13 +102,12 @@ body {
   justify-content: center;
 }
 
-/* Number right under the title (Big number → Position); the change text follows it */
+/* Number right under the title or at a set distance (Big number → Position; margins set by card.js) */
 .card.num-top .metric {
   justify-content: flex-start;
-  padding-top: 4px;
 }
 
-.card.text-follows .metric {
+.card.bottom-follows .metric {
   flex: none;
 }
 

@@ -55,6 +55,11 @@ test('the number stays in the middle until Position is changed, also for old wor
   assert.equal(api('kpi-card-multi', '{"shared":{"number":{"size":40}},"cards":{}}').read().shared.number.position, 'middle');
 });
 
+test('kpi-card-multi: position and spaces are shared, so the numbers of a row stay lined up', function () {
+  const K = api('kpi-card-multi');
+  ['number.position', 'number.spaceAbove', 'number.spaceBelow'].forEach(function (p) { assert.equal(K.isPerCard(p), false, p); });
+});
+
 test('kpi-card-multi: every card keeps its own change field', function () {
   const K = api('kpi-card-multi');
   const store = K.normalizeStore(null);

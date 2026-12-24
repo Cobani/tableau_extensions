@@ -1603,7 +1603,22 @@
   var layoutQueued = false;
 
   /** Number right under the title (Format → Big number → Position) instead of in the middle of the free space. */
-  function atTop () { return cfg.number.position === 'top'; }
+  function atTop () { return cfg.number.position === 'top' || customSpace(); }
+
+  /** Position = custom: the spaces above and below the number are set by hand (px, may be negative). */
+  function customSpace () { return cfg.number.position === 'custom'; }
+
+  var spaceScale = 1; // the spaces shrink with the text on a low zone
+
+  function spaceAbove () { return customSpace() ? (Number(cfg.number.spaceAbove) || 0) * spaceScale : atTop() ? 4 : 0; }
+
+  function spaceBelow () { return customSpace() && cfg.bottom.mode !== 'none' ? (Number(cfg.number.spaceBelow) || 0) * spaceScale : 0; }
+
+  function applySpaces () {
+    var m = el.metricRow.parentNode;
+    m.style.marginTop = spaceAbove() + 'px';
+    m.style.marginBottom = spaceBelow() + 'px';
+  }
 
   function hasExplanation () { return cfg.explanation.show && !!String(cfg.explanation.text || '').trim(); }
 
@@ -1615,7 +1630,9 @@
     var pad = Number(cfg.card.padding) || 0;
     el.card.style.paddingTop = el.card.style.paddingBottom = pad + 'px';
     el.card.classList.toggle('num-top', atTop());
-    el.card.classList.toggle('text-follows', atTop() && cfg.bottom.mode === 'text');
+    el.card.classList.toggle('bottom-follows', customSpace() || (atTop() && cfg.bottom.mode === 'text'));
+    spaceScale = 1;
+    applySpaces();
     el.icon.parentNode.style.minHeight = '';
     el.icon.style.zoom = '';
     el.title.style.fontSize = cfg.title.size + 'px';
@@ -1655,12 +1672,14 @@
   function scaleText (f) {
     fitNodes.forEach(function (o) { o.x.style.fontSize = (o.size * f) + 'px'; });
     el.icon.style.zoom = f === 1 ? '' : String(f);
+    spaceScale = f;
+    applySpaces();
     updateIconSpan();
   }
 
   /** Height of the text below the title block. */
   function restHeight () {
-    return el.metricRow.offsetHeight + (atTop() ? 4 : 0) + (cfg.bottom.mode === 'text' ? el.bottomText.offsetHeight : 0);
+    return el.metricRow.offsetHeight + spaceAbove() + (cfg.bottom.mode === 'text' ? spaceBelow() + el.bottomText.offsetHeight : 0);
   }
 
   /**
@@ -1700,7 +1719,7 @@
     if (cfg.bottom.mode === 'chart') {
       var cs = getComputedStyle(el.card);
       var inner = el.card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      var used = el.card.querySelector('.head').offsetHeight + el.metricRow.offsetHeight + 6;
+      var used = el.card.querySelector('.head').offsetHeight + el.metricRow.offsetHeight + (customSpace() ? spaceAbove() + spaceBelow() : 6);
       var want = Math.round(el.card.clientHeight * cfg.bottom.heightPct / 100);
       el.bottom.style.height = (tight ? 0 : Math.max(0, Math.min(want, inner - used))) + 'px';
     } else {

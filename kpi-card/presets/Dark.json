@@ -47,6 +47,8 @@
       "unitPosition": "suffix",
       "shrinkToFit": true,
       "position": "middle",
+      "spaceAbove": 4,
+      "spaceBelow": 8,
       "pctFromRatio": true
     },
     "change": {
