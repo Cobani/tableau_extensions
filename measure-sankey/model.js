@@ -9,6 +9,9 @@
  *   - "Comes from" chosen by hand (measures[key].source = 'pick', from: [keys]): only those feed it;
  *   - automatic (source = 'auto'): the level before feeds it, shared by size or filled top to bottom
  *     (cfg.flow.auto).
+ * A middle total (cfg.middle) is a node without a measure: it collects what comes from the left and
+ * passes it on to the right, e.g. five incomes → Total → four kinds of spending. Its level, sources,
+ * name and colour are saved in cfg.measures under its id, like a measure's.
  * A node never gives away or receives more than its own value; what is left over simply has no link.
  */
 (function () {
@@ -19,6 +22,8 @@
     const all = cfg.measures;
     return (all && Object.prototype.hasOwnProperty.call(all, key) && all[key]) || {};
   }
+
+  function middleIds (cfg) { return (cfg.middle || []).map(function (m) { return m.id; }); }
 
   /** The saved level: 1-8, 0 = not shown (chosen), null = never chosen. */
   function savedLevel (cfg, key) {
@@ -32,13 +37,15 @@
    * auto: no level chosen yet → a starting layout: the first measure on level 1, the rest on level 2.
    * Once any level is chosen, a new measure stays out (level null) until it gets one.
    */
-  function placement (cfg, keys) {
+  function placement (cfg, measureKeys) {
     const level = {};
+    const mids = middleIds(cfg);
+    const keys = measureKeys.concat(mids);
     const saved = keys.map(function (k) { return savedLevel(cfg, k); });
-    const auto = saved.every(function (v) { return v == null; });
+    const auto = measureKeys.every(function (k, i) { return saved[i] == null; });
     const order = (cfg.order || []).filter(function (k, i, a) { return keys.indexOf(k) >= 0 && a.indexOf(k) === i; });
     keys.forEach(function (k) { if (order.indexOf(k) < 0) order.push(k); });
-    keys.forEach(function (k, i) { level[k] = auto ? (i === 0 ? 1 : 2) : saved[i]; });
+    keys.forEach(function (k, i) { level[k] = !auto ? saved[i] : i >= measureKeys.length ? 0 : i === 0 ? 1 : 2; });
     return { level: level, order: order, auto: auto };
   }
 
@@ -90,19 +97,151 @@
     });
   }
 
+  function usedLevels (perLevel) {
+    return Object.keys(perLevel).map(Number).filter(function (lv) { return perLevel[lv].length; }).sort(function (a, b) { return a - b; });
+  }
+
+  /** The nodes that may feed n: the chosen ones on earlier levels, or the whole level before. */
+  function sourcesOf (n, before, all, cfg) {
+    const c = measureCfg(cfg, n.key);
+    if (c.source === 'none') return [];
+    if (c.source === 'pick') return all.filter(function (s) { return s.level < n.level && (c.from || []).indexOf(s.key) >= 0; });
+    return cfg.flow.auto === 'none' ? [] : before;
+  }
+
+  /**
+   * Gives every middle total its size: what surely comes in (sources that feed no other total, less
+   * what they give straight to a measure) or what surely flows on (the same, to the right). Default:
+   * the larger one, so neither side is cut; cfg.middle[].value = 'in' | 'out' picks a side. Totals
+   * through which nothing flows are taken out, which can close up their level.
+   */
+  function sizeMiddle (perLevel, cfg, g) {
+    const lvs = usedLevels(perLevel);
+    const all = [].concat.apply([], lvs.map(function (lv) { return perLevel[lv]; }));
+    const mids = all.filter(function (n) { return n.middle; });
+    if (!mids.length) return;
+    const src = new Map(); const tgt = new Map();
+    all.forEach(function (n) { tgt.set(n, []); });
+    lvs.forEach(function (lv, L) {
+      perLevel[lv].forEach(function (n) {
+        const from = sourcesOf(n, L ? perLevel[lvs[L - 1]] : [], all, cfg);
+        src.set(n, from);
+        from.forEach(function (s) { tgt.get(s).push(n); });
+      });
+    });
+    const memo = [new Map(), new Map()];
+    // side 0: what comes in (near = sources, back = their targets); side 1: what flows on (mirrored)
+    const flow = function (n, side) {
+      if (!n.middle) return n.value;
+      if (memo[side].has(n)) return memo[side].get(n);
+      const near = side ? tgt : src; const back = side ? src : tgt;
+      let sure = 0;
+      let split = 0;
+      near.get(n).forEach(function (s) {
+        const others = back.get(s);
+        const taken = others.reduce(function (sum, o) { return sum + (!o.middle && near.get(o).length === 1 ? o.value : 0); }, 0);
+        const totals = others.filter(function (o) { return o.middle; }).length;
+        const have = Math.max(0, flow(s, side) - taken);
+        if (totals === 1) sure += have;
+        split += have / totals;
+      });
+      memo[side].set(n, sure);
+      n.split = Math.max(n.split || 0, split);
+      return sure;
+    };
+    mids.forEach(function (n) {
+      const a = flow(n, 0); const b = flow(n, 1);
+      const want = n.middle.value === 'in' ? a : n.middle.value === 'out' ? b : 0;
+      n.value = n.real = n.need = n.left = want || Math.max(a, b) || n.split || 0;
+    });
+    mids.forEach(function (n) {
+      if (n.value > 0) return;
+      g.emptyMiddle.push(n.label);
+      delete g.byId[n.key];
+      perLevel[n.level] = perLevel[n.level].filter(function (x) { return x !== n; });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Editing middle totals (Format dialog). Both change cfg; the levels must already be saved in it.
+  // ---------------------------------------------------------------------------
+  /** Moves everything above level n one up (a new level n + 1) or down (level n goes): levels of all measures (also those not in the view), names, colours. */
+  function shiftLevels (cfg, n, by) {
+    Object.keys(cfg.measures).forEach(function (k) {
+      const e = cfg.measures[k];
+      if (e && typeof e.level === 'number' && e.level > n) e.level += by;
+    });
+    const names = {};
+    Object.keys(cfg.names).forEach(function (k) { names[Number(k) > n ? Number(k) + by : k] = cfg.names[k]; });
+    cfg.names = names;
+    if (by > 0) cfg.levels.splice(n, 0, cfg.levels.pop());
+    else cfg.levels.push(cfg.levels.splice(n - 1, 1)[0]); // level n is the one that goes
+  }
+
+  function topLevel (cfg) {
+    return Object.keys(cfg.measures).reduce(function (m, k) { return Math.max(m, savedLevel(cfg, k) || 0); }, 0);
+  }
+
+  function newMiddle (cfg, level) {
+    const ids = middleIds(cfg);
+    let i = 1;
+    while (ids.indexOf('middle:' + i) >= 0) i++;
+    const id = 'middle:' + i;
+    cfg.middle.push({ id: id, name: ids.length ? 'Total ' + (ids.length + 1) : 'Total', value: 'larger' });
+    cfg.measures[id] = { level: level };
+    cfg.order = (cfg.order || []).filter(function (k) { return k !== id; }).concat(id);
+    return id;
+  }
+
+  /**
+   * A new level with one total between level n and the next. Measures that came from level n by choice
+   * now come from the total: everything between the two levels goes through it. null = no level left.
+   */
+  function insertMiddle (cfg, n) {
+    if (topLevel(cfg) >= MAX_LEVELS) return null;
+    const onN = Object.keys(cfg.measures).filter(function (k) { return savedLevel(cfg, k) === n; });
+    shiftLevels(cfg, n, 1);
+    const id = newMiddle(cfg, n + 1);
+    Object.keys(cfg.measures).forEach(function (k) {
+      const e = cfg.measures[k];
+      if (!e || e.source !== 'pick' || !(e.level > n + 1) || !(e.from || []).some(function (s) { return onN.indexOf(s) >= 0; })) return;
+      e.from = e.from.filter(function (s) { return onN.indexOf(s) < 0; }).concat(id);
+    });
+    return id;
+  }
+
+  /** Takes a total out; its level closes up when nothing else stands on it. */
+  function removeMiddle (cfg, id) {
+    const lv = savedLevel(cfg, id);
+    cfg.middle = cfg.middle.filter(function (m) { return m.id !== id; });
+    delete cfg.measures[id];
+    cfg.order = (cfg.order || []).filter(function (k) { return k !== id; });
+    Object.keys(cfg.measures).forEach(function (k) {
+      const e = cfg.measures[k];
+      if (!e || !Array.isArray(e.from) || e.from.indexOf(id) < 0) return;
+      e.from = e.from.filter(function (s) { return s !== id; });
+      if (!e.from.length && e.source === 'pick') e.source = 'auto';
+    });
+    if (lv && !Object.keys(cfg.measures).some(function (k) { return savedLevel(cfg, k) === lv; })) {
+      delete cfg.names[lv];
+      shiftLevels(cfg, lv, -1);
+    }
+  }
+
   function byName (a, b) { return String(a.label).localeCompare(String(b.label), undefined, { numeric: true, sensitivity: 'base' }); }
 
   /**
    * measures: [{ key, label, value }] in tile order →
    * { nodes, edges, cols: [[node]], levels: [level number per column], byId, edgeByKey, colTotal,
-   *   auto, unplaced: [label], notDrawn: [label] }
+   *   auto, unplaced: [label], notDrawn: [label], emptyMiddle: [label] }
    * Levels without a measure are left out, so columns are always next to each other.
    */
   function build (measures, cfg) {
     const byKey = {};
     measures.forEach(function (m) { byKey[m.key] = m; });
+    (cfg.middle || []).forEach(function (m) { byKey[m.id] = { key: m.id, label: m.name || 'Total', value: NaN, rawName: null, ri: null, middle: m }; });
     const p = placement(cfg, measures.map(function (m) { return m.key; }));
-    const g = { nodes: [], edges: [], cols: [], levels: [], byId: {}, edgeByKey: {}, colTotal: [], auto: p.auto, unplaced: [], notDrawn: [] };
+    const g = { nodes: [], edges: [], cols: [], levels: [], byId: {}, edgeByKey: {}, colTotal: [], auto: p.auto, unplaced: [], notDrawn: [], emptyMiddle: [] };
     const bySize = cfg.data.negatives === 'size';
     const perLevel = {};
     p.order.forEach(function (key, ord) {
@@ -111,13 +250,14 @@
       const label = measureCfg(cfg, key).label || m.label;
       if (lv == null) { g.unplaced.push(label); return; }
       if (lv === 0) return;
-      const v = bySize ? Math.abs(m.value) : m.value;
-      if (!(v > 0) || !isFinite(v)) { g.notDrawn.push(label); return; }
-      const n = { id: key, key: key, label: label, level: lv, list: ord, value: v, real: m.value, need: v, left: v, in: 0, out: 0, ins: [], outs: [], m: m };
+      const v = m.middle ? 0 : bySize ? Math.abs(m.value) : m.value;
+      if (!m.middle && (!(v > 0) || !isFinite(v))) { g.notDrawn.push(label); return; }
+      const n = { id: key, key: key, label: label, level: lv, list: ord, value: v, real: m.value, need: v, left: v, in: 0, out: 0, ins: [], outs: [], m: m, middle: m.middle || null };
       g.byId[key] = n;
       (perLevel[lv] = perLevel[lv] || []).push(n);
     });
-    Object.keys(perLevel).map(Number).sort(function (a, b) { return a - b; }).forEach(function (lv, L) {
+    sizeMiddle(perLevel, cfg, g);
+    usedLevels(perLevel).forEach(function (lv, L) {
       const col = perLevel[lv];
       if (cfg.data.sort === 'value') col.sort(function (a, b) { return b.value - a.value || a.list - b.list; });
       if (cfg.data.sort === 'name') col.sort(byName);
@@ -204,5 +344,5 @@
     return out;
   }
 
-  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, possibleSources: possibleSources, build: build, trace: trace };
+  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, topLevel: topLevel, newMiddle: newMiddle, insertMiddle: insertMiddle, removeMiddle: removeMiddle, possibleSources: possibleSources, build: build, trace: trace };
 })();

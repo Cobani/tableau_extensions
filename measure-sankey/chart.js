@@ -254,12 +254,13 @@
 
   /** What the dialog needs to list: the measures and parameters. */
   function dialogInfo (focus) {
-    var info = { focus: focus || null, liveId: liveId, measures: [], params: [] };
+    var info = { focus: focus || null, liveId: liveId, measures: [], params: [], middle: {} };
     info.params = Object.keys(params).map(function (k) { return { name: params[k].name, value: params[k].value }; });
     if (!raw) return info;
     info.measures = raw.measures.map(function (m) {
       return { key: m.key, label: m.label, text: Ms.formatNumber(m.value, cfg.numbers) };
     });
+    if (graph) graph.nodes.forEach(function (n) { if (n.middle) info.middle[n.key] = Ms.formatNumber(n.value, cfg.numbers); });
     return info;
   }
 
@@ -466,6 +467,7 @@
     if (g.notDrawn.length) out.push('Not drawn (zero, negative or empty): ' + list(g.notDrawn));
     if (authoring()) {
       if (g.auto && raw.measures.length > 1) out.push('Starting layout. Choose the levels in Format Extension → Levels');
+      if (g.emptyMiddle.length) out.push('Nothing flows through: ' + list(g.emptyMiddle));
       if (g.unplaced.length) out.push('No level yet: ' + list(g.unplaced) + ' (Format Extension → Levels)');
     }
     return out.join(' · ');
@@ -1019,7 +1021,7 @@
   var tableauTooltipRow = null;
   var tableauTooltipFailed = false;
   function hoverTableau (obj, x, y) {
-    var m = obj && (obj.m || obj.a.m);
+    var m = obj && (obj.m || (obj.a.middle ? obj.b.m : obj.a.m)); // a middle total has no row of its own
     var ri = m && m.ri != null ? m.ri : null;
     if (ri === tableauTooltipRow) return; // only when the hovered row changes
     if (ri == null && tableauTooltipRow == null) return;
@@ -1070,6 +1072,7 @@
       if (graph.cols[n.L].length > 1) rows.push(['Share of ' + headerText(n.L), pct(n.value, graph.colTotal[n.L])]);
       if (n.ins.length) rows.push(['Comes in', part(n.in, n.value)]);
       if (n.outs.length) rows.push(['Flows on', part(n.out, n.value)]);
+      if (n.middle && n.ins.length && n.outs.length && Math.abs(n.in - n.out) > n.value * 1e-6) rows.push([n.in > n.out ? 'Left over' : 'Short by', fullNumber(Math.abs(n.in - n.out))]);
     } else {
       var e = obj;
       html = '<div class="tt-level"><span class="lg-sw" style="background:' + e.a.color + '"></span>' + esc(headerText(e.a.L)) + ' → ' + esc(headerText(e.b.L)) + '</div>' +

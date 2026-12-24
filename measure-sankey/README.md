@@ -39,6 +39,19 @@ of the chart until it gets a level; a note in the corner names it (only while ed
 
 To try it without Tableau: `./serve.sh` in the repo root, then <http://localhost:8766/measure-sankey/dev/preview.html>.
 
+## Middle levels
+
+Five incomes and four kinds of spending, with one node between them that collects and distributes: put the incomes on
+level 1 and the spending on level 2, then press **+ Middle level** between the two in Format → Levels.
+
+- The total needs no measure. Its value is worked out: by default the larger of what comes in and what flows on, or
+  always one of the two sides. When they differ, its tooltip shows what is *Left over* or *Short by*.
+- **+ Total** on a level adds another one, for groups: incomes → Total → *Needs* and *Wants* → spending. Set *Comes from*
+  on each kind of spending to its group.
+- A total has a name, a colour, sources and a level like a measure, and can be dragged. *Remove this total* takes it out
+  and closes its level.
+- Sources that were chosen across the new level are moved to the total.
+
 ## How the flows are worked out
 
 A measure is one total, so the data doesn't say how much of it went into another measure. The extension works that out:

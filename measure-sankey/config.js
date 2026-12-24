@@ -102,6 +102,9 @@
     //   label   name shown in the chart ('' = the measure's own)
     //   ownColor, color   a colour of its own instead of Nodes → Color by
     measures: {},
+    // Middle totals: nodes without a measure that collect and pass on. [{ id: 'middle:1', name, value }]
+    //   value  larger (of what comes in and flows on) | in | out. Level, sources, name and colour: measures[id]
+    middle: [],
     order: [], // measure names, top to bottom (the list in Format → Levels)
     names: {}, // level number → column name ('' = "Level 1" …)
     levels: LEVEL_COLORS.map(function (c) { return { color: c }; }),
@@ -274,6 +277,7 @@
     }
     cfg.levels = lv;
     if (!Array.isArray(cfg.order)) cfg.order = [];
+    cfg.middle = (Array.isArray(cfg.middle) ? cfg.middle : []).filter(function (m) { return m && typeof m.id === 'string' && m.id; });
     ['measures', 'names'].forEach(function (k) { if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {}; });
     return cfg;
   }

@@ -110,3 +110,87 @@ test('chart text keeps its size and weight: font names never close the style att
   assert.equal(/font-family:' \+ Ms\.fontStack/.test(src), false);
   assert.match(src, /function fontAttr \(font\) \{ return Ms\.fontStack\(font\)\.replace\(\/"\/g, "'"\); \}/);
 });
+
+// ---- middle totals ----
+const budget = function () {
+  const m = {};
+  ['I1', 'I2', 'I3', 'I4', 'I5'].forEach(function (k) { m[k] = { level: 1 }; });
+  ['S1', 'S2', 'S3', 'S4'].forEach(function (k) { m[k] = { level: 2 }; });
+  return cfgOf({ measures: m, names: { 1: 'Income', 2: 'Spending' } });
+};
+const BUDGET = { I1: 50, I2: 20, I3: 10, I4: 10, I5: 10, S1: 40, S2: 20, S3: 10, S4: 10 };
+
+test('middle level: collects five incomes and distributes to four kinds of spending', function () {
+  const cfg = budget();
+  const id = M.insertMiddle(cfg, 1);
+  const g = M.build(list(BUDGET), cfg);
+  assert.equal(g.byId[id].value, 100);
+  assert.equal(g.byId[id].in, 100);
+  assert.equal(Math.round(g.byId[id].out), 80);
+  assert.equal(g.edges.length, 9);
+  assert.ok(g.edges.every(function (e) { return e.a.key === id || e.b.key === id; }));
+  assert.deepEqual(plain(cfg.names), { 1: 'Income', 3: 'Spending' });
+});
+
+test('middle level: spending above income is still drawn in full; a side can be chosen', function () {
+  const cfg = budget();
+  const id = M.insertMiddle(cfg, 1);
+  const more = Object.assign({}, BUDGET, { S1: 80 });
+  assert.equal(M.build(list(more), cfg).byId[id].value, 120);
+  cfg.middle[0].value = 'in';
+  assert.equal(M.build(list(more), cfg).byId[id].value, 100);
+});
+
+test('middle groups: Total → Needs and Wants take their size from the spending behind them', function () {
+  const cfg = budget();
+  const total = M.insertMiddle(cfg, 1);
+  const needs = M.insertMiddle(cfg, 2);
+  const wants = M.newMiddle(cfg, 3);
+  ['S1', 'S2'].forEach(function (k) { Object.assign(cfg.measures[k], { source: 'pick', from: [needs] }); });
+  ['S3', 'S4'].forEach(function (k) { Object.assign(cfg.measures[k], { source: 'pick', from: [wants] }); });
+  const g = M.build(list(BUDGET), cfg);
+  assert.deepEqual([total, needs, wants].map(function (k) { return g.byId[k].value; }), [100, 60, 20]);
+  assert.equal(flows(g)[total + '>' + needs], 60);
+  assert.equal(flows(g)[total + '>' + wants], 20);
+});
+
+test('middle level: sources chosen across it move to the total; removing it closes the level again', function () {
+  const cfg = budget();
+  Object.assign(cfg.measures.S1, { source: 'pick', from: ['I1'] });
+  const colors = plain(cfg.levels);
+  const id = M.insertMiddle(cfg, 1);
+  assert.deepEqual(plain(cfg.measures.S1), { level: 3, source: 'pick', from: [id] });
+  M.removeMiddle(cfg, id);
+  assert.deepEqual(plain(cfg.measures.S1), { level: 2, source: 'auto', from: [] });
+  assert.deepEqual(plain(cfg.names), { 1: 'Income', 2: 'Spending' });
+  assert.deepEqual(plain(cfg.levels), colors);
+  assert.deepEqual(plain(cfg.middle), []);
+});
+
+test('middle level: nothing through it → left out and named; all 8 levels used → refused', function () {
+  const cfg = budget();
+  const id = M.insertMiddle(cfg, 1);
+  cfg.measures[id].source = 'none';
+  ['S1', 'S2', 'S3', 'S4'].forEach(function (k) { cfg.measures[k].source = 'none'; });
+  const g = M.build(list(BUDGET), cfg);
+  assert.deepEqual(plain(g.emptyMiddle), ['Total']);
+  assert.equal(g.cols.length, 2);
+  cfg.measures.S1.level = 8;
+  assert.equal(M.insertMiddle(cfg, 1), null);
+});
+
+test('middle totals never give or receive more than their value either', function () {
+  let seed = 9;
+  const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let run = 0; run < 200; run++) {
+    const vals = {}; const measures = {}; const keys = []; const middle = [];
+    for (let i = 0; i < 16; i++) {
+      const mid = i % 4 === 3; const k = mid ? 'middle:' + i : 'm' + i;
+      if (mid) middle.push({ id: k, name: k, value: ['larger', 'in', 'out'][run % 3] }); else vals[k] = Math.round(rnd() * 1000) + 1;
+      measures[k] = { level: 1 + Math.floor(rnd() * 5), source: ['auto', 'pick', 'auto', 'none'][Math.floor(rnd() * 4)], from: keys.filter(function () { return rnd() < 0.4; }) };
+      keys.push(k);
+    }
+    const g = M.build(list(vals), cfgOf({ measures: measures, middle: middle, flow: { auto: run % 2 ? 'fill' : 'share' } }));
+    g.nodes.forEach(function (n) { assert.ok(n.value > 0 && n.out <= n.value * (1 + 1e-6) && n.in <= n.value * (1 + 1e-6)); });
+  }
+});

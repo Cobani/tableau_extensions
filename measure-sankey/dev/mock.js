@@ -7,7 +7,7 @@
  * - Settings live in localStorage, so the chart and the Format dialog (two
  *   frames) see each other's changes, like they do inside Tableau. With nothing
  *   saved yet, most data sets start with sample levels (initialSettings).
- * - Sample data (made up): ?data=default | start | auto | pills | negative | big | nonames
+ * - Sample data (made up): ?data=default | start | budget | auto | pills | negative | big | nonames
  * - Like Tableau, Measure Names / Measure Values arrive as one row per measure, last row first.
  */
 (function () {
@@ -21,6 +21,7 @@
     'Gross profit': { level: 3 }, 'Cost of goods': { level: 3 },
     'Net profit': pick(4, 'Gross profit'), Staff: pick(4, 'Gross profit'), Rent: pick(4, 'Gross profit'), Marketing: pick(4, 'Gross profit')
   };
+  var BUDGET = [['Salary', 5200], ['Bonus', 900], ['Rent received', 1400], ['Dividends', 350], ['Side work', 650], ['Housing', 3100], ['Food', 1500], ['Travel', 900], ['Fun', 1300]];
   var INCOME_CFG = {
     title: { text: 'Where the money goes' },
     names: { 1: 'Channels', 2: 'Revenue', 3: 'Margin', 4: 'Result' },
@@ -37,6 +38,13 @@
   var DATASETS = {
     default: { measures: INCOME, cfg: INCOME_CFG },
     start: { measures: INCOME },
+    budget: {
+      measures: BUDGET,
+      cfg: {
+        title: { text: 'Household budget' }, names: { 1: 'Income', 3: 'Spending' }, middle: [{ id: 'middle:1', name: 'Total', value: 'larger' }],
+        measures: BUDGET.reduce(function (o, m, i) { o[m[0]] = { level: i < 5 ? 1 : 3 }; return o; }, { 'middle:1': { level: 2, label: 'Total income' } })
+      }
+    },
     auto: {
       measures: [['Card', 48000], ['Wallet', 27000], ['Bank transfer', 25000], ['Northland', 52000], ['Southland', 30000], ['Midland', 18000], ['Delivered', 83000], ['Returned', 9000]],
       cfg: {

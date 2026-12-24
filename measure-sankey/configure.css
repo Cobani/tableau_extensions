@@ -143,3 +143,11 @@ details.more > summary { cursor: pointer; color: var(--accent); font-size: 12px;
 .mbody { padding: 8px 10px 4px; border-top: 1px solid var(--line); }
 .sources { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px 142px; }
 .sources label { display: flex; align-items: center; gap: 6px; }
+.lvl-add { display: block; width: 100%; margin: -2px 0 6px; padding: 3px; border: 1px dashed transparent; border-radius: 4px; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
+.lvl-add:hover:not(:disabled) { border-color: var(--accent); }
+.lvl-add:disabled { opacity: 0.4; cursor: default; }
+.lvl-total { flex: none; padding: 3px 4px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
+.lvl-total:hover { text-decoration: underline; }
+.mitem.is-middle { border-left: 3px solid var(--accent); }
+.mbadge--mid { color: var(--accent); }
+.mremove { margin: 2px 0 8px; }

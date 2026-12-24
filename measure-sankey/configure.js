@@ -17,7 +17,7 @@
   var saveTimer = null;
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'levels';
-  var info = { liveId: null, focus: null, measures: [], params: [] };
+  var info = { liveId: null, focus: null, measures: [], params: [], middle: {} };
   var openMeasure = null; // measure whose settings are open in the Levels tab
   var dragging = false; // a measure is being dragged: the list must not be rebuilt under it
 
@@ -41,7 +41,7 @@
   var TABS = [
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
-    { id: 'levels', label: 'Levels', build: buildLevelsTab, keys: ['measures', 'order', 'names', 'levels', 'flow', 'data.sort', 'data.negatives'] },
+    { id: 'levels', label: 'Levels', build: buildLevelsTab, keys: ['measures', 'middle', 'order', 'names', 'levels', 'flow', 'data.sort', 'data.negatives'] },
     { id: 'nodes', label: 'Nodes & labels', build: buildNodesTab, keys: ['nodes', 'labels'] },
     { id: 'links', label: 'Links & highlight', build: buildLinksTab, keys: ['links', 'highlight'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers'] },
@@ -149,7 +149,12 @@
   for (var lvN = 1; lvN <= MsModel.MAX_LEVELS; lvN++) LEVEL_OPTIONS.push(lvN);
 
   function keysNow () { return info.measures.map(function (m) { return m.key; }); }
-  function measureOf (key) { return info.measures.find(function (m) { return m.key === key; }) || { key: key, label: key, text: '' }; }
+  function middleOf (key) { return cfg.middle.find(function (m) { return m.id === key; }) || null; }
+  function measureOf (key) {
+    var mid = middleOf(key);
+    if (mid) return { key: key, label: mid.name || 'Total', text: (info.middle && info.middle[key]) || '' };
+    return info.measures.find(function (m) { return m.key === key; }) || { key: key, label: key, text: '' };
+  }
   function shownName (key) { return MsModel.measureCfg(cfg, key).label || measureOf(key).label; }
   function entry (key) { return (cfg.measures[key] = MsModel.measureCfg(cfg, key) === cfg.measures[key] ? cfg.measures[key] : {}); }
 
@@ -189,11 +194,15 @@
     } else {
       var pl = MsModel.placement(cfg, keysNow());
       g.appendChild(help('Drag a measure to the level it belongs to, or pick the level on its row. Level 1 is the left column. Click a measure to choose what it comes from, its name and color.'));
+      g.appendChild(help('“+ Middle level” puts a total between two levels: it collects everything on its left and passes it on to the right, e.g. incomes → Total → spending. “+ Total” adds one to a level, for groups such as Needs and Wants.'));
       if (pl.auto && info.measures.length > 1) g.appendChild(h('p', { className: 'note', textContent: 'No levels chosen yet, so this is a starting layout: the first measure on level 1, the others on level 2.' }));
       var top = Math.max.apply(null, pl.order.map(function (k) { return pl.level[k] || 0; }));
       var shown = Math.min(MsModel.MAX_LEVELS, Math.max(2, top) + 1); // always one empty level to drop into
       var box = h('div', { className: 'lvls' });
-      for (var n = 1; n <= shown; n++) box.appendChild(levelBox(n, pl));
+      for (var n = 1; n <= shown; n++) {
+        box.appendChild(levelBox(n, pl));
+        if (n < top) box.appendChild(insertButton(n));
+      }
       box.appendChild(levelBox(0, pl));
       liveSort(box);
       g.appendChild(box);
@@ -208,6 +217,20 @@
     g3.appendChild(selectRow('Negative measures', 'data.negatives', [['hide', 'Leave out (a note names them)'], ['size', 'Draw by size, e.g. costs stored as −500']]));
   }
 
+  function insertButton (n) {
+    var b = h('button', { type: 'button', className: 'lvl-add', textContent: '+ Middle level', title: 'Put a total between level ' + n + ' and level ' + (n + 1) });
+    b.disabled = MsModel.topLevel(cfg) >= MsModel.MAX_LEVELS;
+    if (b.disabled) b.title = 'All ' + MsModel.MAX_LEVELS + ' levels are in use';
+    b.addEventListener('click', function () {
+      fixPlacement();
+      openMeasure = MsModel.insertMiddle(cfg, n);
+      changed();
+      rebuild();
+      showOpen();
+    });
+    return b;
+  }
+
   function levelBox (n, pl) {
     var b = h('div', { className: 'lvl' + (n ? '' : ' lvl--off') });
     b.setAttribute('data-level', String(n));
@@ -218,7 +241,15 @@
       var nm = h('input', { type: 'text', value: cfg.names[n] || '', placeholder: 'Level ' + n, title: 'Column header' });
       nm.setAttribute('aria-label', 'Name of level ' + n);
       nm.addEventListener('input', function () { set(['names', n], nm.value); });
-      head.append(col, h('b', { textContent: String(n) }), nm);
+      var tot = h('button', { type: 'button', className: 'lvl-total', textContent: '+ Total', title: 'Add a total to this level' });
+      tot.addEventListener('click', function () {
+        fixPlacement();
+        openMeasure = MsModel.newMiddle(cfg, n);
+        changed();
+        rebuild();
+        showOpen();
+      });
+      head.append(col, h('b', { textContent: String(n) }), nm, tot);
     } else head.appendChild(h('b', { textContent: 'Not shown' }));
     b.appendChild(head);
     var list = h('div', { className: 'lvl-list' });
@@ -228,10 +259,11 @@
   }
 
   function measureRow (key, n, pl) {
-    var item = h('div', { className: 'mitem' + (openMeasure === key ? ' is-open' : '') });
+    var item = h('div', { className: 'mitem' + (openMeasure === key ? ' is-open' : '') + (middleOf(key) ? ' is-middle' : '') });
     item.setAttribute('data-key', key);
     var name = h('button', { type: 'button', className: 'mname', title: key });
     name.appendChild(h('span', { className: 'mtext', textContent: shownName(key) }));
+    if (middleOf(key)) name.appendChild(h('span', { className: 'mbadge mbadge--mid', textContent: 'total' }));
     var badge = pl.level[key] == null ? 'new: choose a level' : n ? sourceBadge(key, pl) : '';
     if (badge) name.appendChild(h('span', { className: 'mbadge', textContent: badge }));
     name.addEventListener('click', function () { openMeasure = openMeasure === key ? null : key; rebuild(); showOpen(); });
@@ -280,12 +312,21 @@
         }
       }
     }
+    if (middleOf(key)) {
+      body.appendChild(selectRow('Value', ['middle', cfg.middle.indexOf(middleOf(key)), 'value'], [['larger', 'Larger of the two sides'], ['in', 'What comes in'], ['out', 'What flows on']]));
+      body.appendChild(help('Worked out from the measures on both sides. When they differ, the tooltip shows what is left over or short.'));
+    }
     body.appendChild(textRow('Name in the chart', ['measures', key, 'label'], measureOf(key).label));
     body.appendChild(checkboxRow('Own color', ['measures', key, 'ownColor'], function () {
       if (!entry(key).color) set(['measures', key, 'color'], cfg.levels[Math.max(0, n - 1)].color);
       rebuild();
     }));
     if (MsModel.measureCfg(cfg, key).ownColor) body.appendChild(colorRow('Color', ['measures', key, 'color']));
+    if (middleOf(key)) {
+      var rm = h('button', { type: 'button', className: 'btn btn--small', textContent: 'Remove this total' });
+      rm.addEventListener('click', function () { fixPlacement(); MsModel.removeMiddle(cfg, key); openMeasure = null; changed(); rebuild(); });
+      body.appendChild(h('div', { className: 'mremove' }, [rm]));
+    }
     return body;
   }
 
@@ -575,7 +616,7 @@
    * the measures, level names, title text). "Look only" presets leave them out,
    * and an import keeps the chart's own unless asked otherwise.
    */
-  var FIELD_PATHS = ['paramControls', 'measures', 'order', 'names', 'title.text', 'explanation.text'];
+  var FIELD_PATHS = ['paramControls', 'measures', 'middle', 'order', 'names', 'title.text', 'explanation.text'];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };
 

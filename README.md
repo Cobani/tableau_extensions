@@ -300,6 +300,7 @@ A flow diagram made from **measures** instead of dimensions: each measure is a n
 **Tiles:** `Measures` (measures one by one, or Measure Values) · `Measure Names` (only with Measure Values).
 
 - **Levels** in the Format dialog: drag each measure to its level (up to 8), or pick it from a list.
+- **Middle levels**: a total between two levels collects one side and distributes it to the other, without a measure of its own.
 - **Comes from**: choose the measures that feed a measure, or let the level before be shared out automatically.
 - **Hover** a measure to light up everything before and after it.
 - Negative measures (costs) can be drawn by size with their real value as label.
