@@ -381,7 +381,65 @@
   }
 
   function buildChangeTab (p) {
+    var byField = !!cfg.change.field;
+    buildChangeValue(p);
+    // The comparison still drives the "Change text" at the bottom of the card, so keep it reachable then.
+    if (!byField || cfg.bottom.mode === 'text') buildComparison(p, byField);
+
+    var g1 = group(p, 'Change');
+    g1.appendChild(checkboxRow('Show change', 'change.show'));
+    if (!byField) {
+      g1.appendChild(segRow('Type', 'change.type', [['percent', '% change'], ['pp', 'pp change']], function () { buildTabs(); }));
+      var pp = checkboxRow('Metric is a 0–1 ratio', 'change.ppFromRatio');
+      pp.hidden = cfg.change.type !== 'pp';
+      g1.appendChild(pp);
+      if (!pp.hidden) g1.appendChild(h('div', { className: 'help', textContent: 'On: 0.45 vs 0.40 → +5.00 pp. Off: 45 vs 40 → +5.00 pp.' }));
+    }
+    g1.appendChild(numberRow('Decimal places', 'change.decimals', 0, 6, 1));
+    if (!byField || cfg.change.fieldStyle !== 'plain') {
+      g1.appendChild(checkboxRow('Increase is good', 'change.higherIsBetter'));
+      g1.appendChild(h('div', { className: 'help', textContent: 'Untick for cost, churn or defect metrics so an increase shows in the negative colour.' }));
+    }
+
+    var g2 = group(p, 'Colors');
+    g2.appendChild(colorRow('Positive', 'change.positiveColor'));
+    g2.appendChild(colorRow('Negative', 'change.negativeColor'));
+    g2.appendChild(colorRow('No change', 'change.neutralColor'));
+
+    var g3 = group(p, 'Font');
+    g3.appendChild(fontFamilyRow('Font', 'change.font'));
+    g3.appendChild(numberRow('Size (px)', 'change.size', 6, 72, 1));
+    g3.appendChild(selectRow('Weight', 'change.weight', WEIGHTS));
+  }
+
+  /** Calculated change, or a Tooltip-tile measure shown in its place. */
+  function buildChangeValue (p) {
+    var g = group(p, 'Value');
+    var key = cfg.change.field;
+    var opts = [['', 'Calculated (% or pp)']].concat(detailList.map(function (d) { return [d.key, d.label]; }));
+    if (key && !detailList.some(function (d) { return d.key === key; })) opts.push([key, key + ' (not on the Tooltip tile)']);
+    g.appendChild(selectRow('Change value', 'change.field', opts, null, buildTabs));
+    g.appendChild(help('Show a field from the data instead of the calculated change: put the measure on Tableau\u2019s Tooltip tile (Marks card), open this window again and pick it here. The card shows its value at the latest date, the trend line tooltip its value at the hovered date.'));
+    if (!key) return;
+
+    g.appendChild(segRow('Show as', 'change.fieldStyle', [['change', 'Change (arrow, +/−, colors)'], ['plain', 'Plain value']], function () { buildTabs(); }));
+    g.appendChild(selectRow('Number format', 'change.fieldScale', [
+      ['percent', 'Percentage (%)'], ['pp', 'Percentage points (pp)'],
+      ['dynamic', 'Dynamic (K / M / B)'], ['K', 'Thousands (K)'], ['M', 'Millions (M)'],
+      ['B', 'Billions (B)'], ['none', 'Full number'], ['workbook', 'Workbook format']
+    ], null, buildTabs));
+    if (cfg.change.fieldScale === 'percent' || cfg.change.fieldScale === 'pp') {
+      g.appendChild(checkboxRow('Field is a 0–1 ratio', 'change.fieldFromRatio'));
+      g.appendChild(help('On: 0.05 → 5%. Off: 5 → 5%.'));
+    }
+    if (detailList.some(function (d) { return d.key === key; })) {
+      g.appendChild(checkboxRow('Also list it in the tooltip', 'details.items.' + ensureDetailItem(key) + '.show'));
+    }
+  }
+
+  function buildComparison (p, textOnly) {
     var g0 = group(p, 'Comparison');
+    if (textOnly) g0.appendChild(help('Used by the change text at the bottom of the card. The change next to the big number is the field above.'));
     g0.appendChild(segRow('Compare with', 'change.compareTo',
       [['previous', 'Previous date'], ['prevMonth', 'Same day last month']]));
     g0.appendChild(segRow('Period', 'change.period', [['day', 'Single day'], ['mtd', 'Month to date']], function () { buildTabs(); }));
@@ -393,27 +451,6 @@
       textContent: 'Same day last month: 11 Oct vs 11 Sep (31 Mar vs 28/29 Feb). Month to date: 1–11 Oct vs 1–11 Sep, or vs MTD at the previous date. ' +
         'Both need a real date on the Date tile (exact date or DAY / MONTH as a date), not date parts. Use Sum for flows (volumes, counts) and Average for balances and ratios.'
     }));
-
-    var g1 = group(p, 'Change');
-    g1.appendChild(checkboxRow('Show change', 'change.show'));
-    g1.appendChild(segRow('Type', 'change.type', [['percent', '% change'], ['pp', 'pp change']], function () { buildTabs(); }));
-    var pp = checkboxRow('Metric is a 0–1 ratio', 'change.ppFromRatio');
-    pp.hidden = cfg.change.type !== 'pp';
-    g1.appendChild(pp);
-    if (!pp.hidden) g1.appendChild(h('div', { className: 'help', textContent: 'On: 0.45 vs 0.40 → +5.00 pp. Off: 45 vs 40 → +5.00 pp.' }));
-    g1.appendChild(numberRow('Decimal places', 'change.decimals', 0, 6, 1));
-    g1.appendChild(checkboxRow('Increase is good', 'change.higherIsBetter'));
-    g1.appendChild(h('div', { className: 'help', textContent: 'Untick for cost, churn or defect metrics so an increase shows in the negative colour.' }));
-
-    var g2 = group(p, 'Colors');
-    g2.appendChild(colorRow('Positive', 'change.positiveColor'));
-    g2.appendChild(colorRow('Negative', 'change.negativeColor'));
-    g2.appendChild(colorRow('No change', 'change.neutralColor'));
-
-    var g3 = group(p, 'Font');
-    g3.appendChild(fontFamilyRow('Font', 'change.font'));
-    g3.appendChild(numberRow('Size (px)', 'change.size', 6, 72, 1));
-    g3.appendChild(selectRow('Weight', 'change.weight', WEIGHTS));
   }
 
   function buildBottomTab (p) {
@@ -619,6 +656,7 @@
     'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names this card's measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
+    'change.field', // names a Tooltip-tile measure of this worksheet
     'data.maxRows', // how many rows this worksheet sends
     'calc' // calculated KPI formulas name this worksheet's measures
   ];
@@ -744,7 +782,7 @@
     rScope.appendChild(seg);
     g1.appendChild(rScope);
     g1.appendChild(help(presetUi.scope === 'look'
-      ? 'Icon, big number, % change, bottom, card, tooltip styles… Leaves out what belongs to this sheet’s data: title and explanation text, per-measure tooltip items, row limit.'
+      ? 'Icon, big number, % change, bottom, card, tooltip styles… Leaves out what belongs to this sheet’s data: title and explanation text, per-measure tooltip items, change field, row limit.'
       : 'Every setting, including title and explanation text and per-measure tooltip items. Best for a copy of the same sheet.'));
 
     var ta = h('textarea', { className: 'preset-json', readOnly: true, spellcheck: false });

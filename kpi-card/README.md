@@ -60,7 +60,7 @@ Figma defaults for that tab.
 | Icon | show/hide · **14 built-in icons** from the Figma page *Icons for Extension* (chart icons, others) · **Tableau shapes** (palette picker) · upload PNG/SVG/JPG/GIF · **size** 12–96 px on the longer side (default 24, as in Figma). Larger icons sit beside both the title and the explanation. |
 | Title & text | title show/hide, text, **alignment** (left / center / right), font, size, weight, colour, italic · explanation on/off, **keep space when empty** (on by default, so big numbers line up across cards), text and the same formatting |
 | Big number | show/hide · value: **single day** or **month to date** (sum or average of days) · K / M / B / Dynamic / full / **Percentage** / **Percentage dynamic (K/M/B %)** / workbook format · *Metric is a 0–1 ratio* for the percentage formats · decimals · unit text, position, size (default 24 px) · font, size, weight, colour · shrink-to-fit |
-| % Change | compare with **previous date** or **same day last month** · **single day** or **month to date** (sum or average of days) · on/off · % or pp · decimals · positive/negative/no-change colours · "Increase is good" (untick to swap the colours) · font |
+| % Change | **calculated** or [a field of your own](#a-field-in-place-of-the--change) · compare with **previous date** or **same day last month** · **single day** or **month to date** (sum or average of days) · on/off · % or pp · decimals · positive/negative/no-change colours · "Increase is good" (untick to swap the colours) · font |
 | Bottom | Trend line / Change text / Nothing · smooth (default) or straight line · chart colour, gradient strength, line width, points shown, tooltip on/off, height · period word, decimals, sign |
 | Card | padding · dashed right divider (as in Figma) · background colour and opacity (transparent by default) |
 
@@ -123,6 +123,22 @@ Format Extension → **Tooltip**:
 
 Settings are stored per measure name without aggregation (`details.items`), so SUM → AVG keeps them.
 
+## A field in place of the % change
+
+By default the change next to the big number is calculated from the measure. To show a field of your own instead (vs plan,
+vs last year, a table calculation…):
+
+1. Drop the measure on Tableau's **Tooltip** tile (Marks card).
+2. Format Extension → **% Change** → **Change value**: pick it.
+
+- The card shows the field's value at the latest date; the trend line tooltip shows its value at the hovered date.
+- **Show as**: *Change* (arrow, + / − sign and the positive / negative colours, following *Increase is good*) or *Plain value* (no arrow or +, in the *No change* colour).
+- **Number format**: percentage, percentage points, K / M / B, full number or workbook format, with a 0–1 ratio option for percentages. A value that rounds to 0 counts as no change.
+- *Also list it in the tooltip* keeps or removes its line among the Tooltip tile measures.
+- The value is used as it is on each date: rows that share a date are added up, and month to date (Big number tab) does not roll it up.
+- If the field is taken off the Tooltip tile the card shows "—" rather than a calculated change that could be mistaken for it.
+- The **Change text** at the bottom of the card is still calculated from the measure.
+
 ## Calculated KPI
 
 Format Extension → **Big number** → **Calculated KPI**: the big number, the change and the trend line show a formula of
@@ -176,7 +192,7 @@ The card background is transparent by default. To see the dashboard behind it:
 
 ## Presets
 
-The last tab of the Format window saves and loads every setting of the card. **Export** a preset as "Look only" (leaves out title and explanation text, per-measure tooltip items, row limit) or "Everything"; download it as .json, copy it, or keep it under **My presets** on this computer. **Import** from a file or pasted text; "Keep this card's…" keeps the sheet-specific settings. Presets store only values that differ from the defaults, and carry a version so older files keep working.
+The last tab of the Format window saves and loads every setting of the card. **Export** a preset as "Look only" (leaves out title and explanation text, per-measure tooltip items, change field, row limit) or "Everything"; download it as .json, copy it, or keep it under **My presets** on this computer. **Import** from a file or pasted text; "Keep this card's…" keeps the sheet-specific settings. Presets store only values that differ from the defaults, and carry a version so older files keep working.
 
 Sample files to import: `presets/Default.json` (the default look) and `presets/Dark.json` (dark card, light text) (in the `presets/` folder; the Format window doesn't list them, use Import → Choose file).
 

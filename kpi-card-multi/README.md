@@ -57,9 +57,9 @@ everything else applies to the whole row.
 
 | Per card (tagged *this card*) | Shared by all cards |
 | --- | --- |
-| icon on/off, source, built-in icon, uploaded/shape image · title text · explanation text · big number: single day / MTD, MTD roll-up, number format, decimals, unit, unit position, 0–1 ratio · % change: on/off, compare with, period, roll-up, % / pp, decimals, ratio, increase is good · width weight | fonts, sizes, colours, icon size and colour, alignment, keep explanation space, shrink to fit, change colours, bottom (trend line / text) and chart style, padding, divider, background, layout |
+| icon on/off, source, built-in icon, uploaded/shape image · title text · explanation text · big number: single day / MTD, MTD roll-up, number format, decimals, unit, unit position, 0–1 ratio · % change: on/off, compare with, period, roll-up, % / pp, decimals, ratio, increase is good, [a field in its place](#a-field-in-place-of-the--change) and its format · width weight | fonts, sizes, colours, icon size and colour, alignment, keep explanation space, shrink to fit, change colours, bottom (trend line / text) and chart style, padding, divider, background, layout |
 
-- **Apply to all** (footer) copies the selected card's *this card* settings on the open tab to every card.
+- **Apply to all** (footer) copies the selected card's *this card* settings on the open tab to every card (except the change field: each card keeps its own).
 - **Reset tab** restores the Figma defaults for that tab (shared settings, and the selected card's own).
 - **Layout** tab: minimum card width (default 180 px; cards that don't fit wrap onto the next row and rows share the
   height), gap between cards, and the selected card's **width weight** (2 = twice as wide).
@@ -111,6 +111,22 @@ Format Extension → **Tooltip** (shared by every card):
   (`>`, `≥`, `<`, `≤`, `=`, `≠`, `between`; first match wins, else *Otherwise*). Rules compare the raw value (a ratio stays 0.45, not 45%).
 
 Settings are stored per measure name without aggregation (`details.items`), so SUM → AVG keeps them.
+
+## A field in place of the % change
+
+By default the change next to the big number is calculated from the measure. To show a field of your own instead (vs plan,
+vs last year, a table calculation…):
+
+1. Drop the measure on Tableau's **Tooltip** tile (Marks card).
+2. Format Extension → **% Change** → **Change value**: pick it; each card can use a different field.
+
+- The card shows the field's value at the latest date; the trend line tooltip shows its value at the hovered date.
+- **Show as**: *Change* (arrow, + / − sign and the positive / negative colours, following *Increase is good*) or *Plain value* (no arrow or +, in the *No change* colour).
+- **Number format**: percentage, percentage points, K / M / B, full number or workbook format, with a 0–1 ratio option for percentages. A value that rounds to 0 counts as no change.
+- *Also list it in the tooltip* keeps or removes its line among the Tooltip tile measures (all cards).
+- The value is used as it is on each date: rows that share a date are added up, and month to date (Big number tab) does not roll it up.
+- If the field is taken off the Tooltip tile the card shows "—" rather than a calculated change that could be mistaken for it.
+- The **Change text** at the bottom of the card is still calculated from the measure.
 
 ## Calculated KPIs
 

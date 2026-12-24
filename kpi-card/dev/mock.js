@@ -24,6 +24,7 @@
     nulls: 'Gaps (missing values)',
     nodate: 'No Date tile',
     tooltip: 'Measures on the Tooltip tile',
+    changefield: 'Change fields on the Tooltip tile',
     renamed: 'Pill name differs from column name',
     big: '2,500 daily rows (row limit note)'
   };
@@ -37,7 +38,8 @@
   const END = Date.UTC(2026, 10, 9);
   const START = Date.UTC(2024, 8, 1); // about 26 months
 
-  const TIP = [['SUM(Orders)', 1800, 150], ['AVG(Basket Size)', 42.5, 4], ['SUM(Returns)', 0, 60]];
+  const TIP = [['SUM(Orders)', 1800, 150], ['AVG(Basket Size)', 42.5, 4], ['SUM(Returns)', 0, 60],
+    ['AGG(Sales vs Plan)', 0.034, 0.05], ['AGG(Sales vs Last Year)', -0.021, 0.04]]; // 0–1 ratios to show in place of the % change
 
   function spec () {
     const s = {
@@ -47,6 +49,7 @@
       days: Math.round((END - START) / DAY) + 1
     };
     if (dataName === 'tooltip') s.tips = 3;
+    if (dataName === 'changefield') s.tips = 5;
     if (dataName === 'nodate') s.hasDate = false;
     if (dataName === 'renamed') s.pill = 'SUM(Revenue)';
     if (dataName === 'big') s.days = 2500;
@@ -100,7 +103,7 @@
     row.push(cell(v, 100));
     for (let t = 0; t < s.tips; t++) {
       const m = TIP[t];
-      row.push(cell(Math.round((m[1] + (rnd() - 0.5) * 2 * m[2]) * 100) / 100, 100));
+      row.push(cell(Math.round((m[1] + (rnd() - 0.5) * 2 * m[2]) * (t < 3 ? 100 : 1e4)) / (t < 3 ? 100 : 1e4), t < 3 ? 100 : 1e4));
     }
     return row;
   }

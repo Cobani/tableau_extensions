@@ -97,6 +97,10 @@
       decimals: 2,
       ppFromRatio: true, // pp: metric is a 0–1 ratio, multiply the difference by 100
       higherIsBetter: true,
+      field: '', // Tooltip-tile measure shown in place of the calculated change (its key); '' = calculated
+      fieldStyle: 'change', // change (arrow, +/−, colors) | plain (just the value, "No change" color)
+      fieldScale: 'percent', // percent | pp | dynamic | K | M | B | none | workbook
+      fieldFromRatio: true, // percent / pp: the field is a 0–1 ratio (0.05 → 5%)
       positiveColor: '#2E9E6A',
       negativeColor: '#E35263', // Negative % Change
       neutralColor: '#68707D',
@@ -326,6 +330,31 @@
     return text;
   }
 
+  /**
+   * A field's own value shown in place of the calculated change (% Change tab → Change value).
+   * `c` = the change settings, `v` = the field's value at that date, `fv` = Tableau's formatted value.
+   * → { dir, color, text, arrow } like the calculated change, or null when there is no value.
+   */
+  function fieldChange (c, v, fv) {
+    if (typeof v !== 'number' || !isFinite(v)) return null;
+    var asIs = c.fieldScale === 'workbook' && !!fv; // Tableau's text, sign included
+    var abs = Math.abs(v);
+    var text = asIs ? String(fv)
+      : c.fieldScale === 'pp' ? fixed(c.fieldFromRatio ? abs * 100 : abs, c.decimals) + ' pp'
+        : formatDetail({ scale: c.fieldScale, decimals: c.decimals, pctFromRatio: c.fieldFromRatio, unit: '' }, abs, null);
+    var isZero = asIs ? v === 0 : !/[1-9]/.test(text); // rounds to 0 → no direction, as in the calculated change
+    var dir = isZero ? 'flat' : v > 0 ? 'up' : 'down';
+    var plain = c.fieldStyle === 'plain';
+    if (!asIs) text = (dir === 'down' ? '-' : dir === 'up' && !plain ? '+' : '') + text;
+    var good = c.higherIsBetter ? dir === 'up' : dir === 'down';
+    return {
+      dir: dir,
+      color: plain || dir === 'flat' ? c.neutralColor : good ? c.positiveColor : c.negativeColor,
+      text: text,
+      arrow: !plain
+    };
+  }
+
   function escHtml (s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -393,6 +422,7 @@
     detailItem: detailItem,
     detailColor: detailColor,
     formatDetail: formatDetail,
+    fieldChange: fieldChange,
     detailsHtml: detailsHtml,
     STORAGE_KEY: STORAGE_KEY,
     DEFAULTS: DEFAULTS,

@@ -35,9 +35,10 @@
   var n = Math.max(1, Math.min(12, Number(params.get('n')) || 6));
   var days = Math.max(2, Number(params.get('days')) || 60);
   var meas = MEASURES.slice(0, n);
-  // Tooltip tile measures: ?details=N (default 2, max 3). Net Revenue swings around zero for +/− colors.
-  var DETAILS = [['SUM(Net Revenue)', 0, 4e6], ['AVG(Cost of Goods)', 0.031, 0.002], ['SUM(Active Shoppers)', 312000, 900]];
-  var nd = Math.max(0, Math.min(3, params.has('details') ? Number(params.get('details')) : 2));
+  // Tooltip tile measures: ?details=N (default 2, max 5; the last two are ratios to show in place of the % change). Net Revenue swings around zero for +/− colors.
+  var DETAILS = [['SUM(Net Revenue)', 0, 4e6], ['AVG(Cost of Goods)', 0.031, 0.002], ['SUM(Active Shoppers)', 312000, 900],
+    ['AGG(Stock vs Plan)', 0.034, 0.05], ['AGG(Order Value vs Last Year)', -0.021, 0.04]];
+  var nd = Math.max(0, Math.min(5, params.has('details') ? Number(params.get('details')) : 2));
   var dets = DETAILS.slice(0, nd);
 
   function pad (x) { return (x < 10 ? '0' : '') + x; }

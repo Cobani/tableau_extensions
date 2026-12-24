@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.7.0 — 2026-12-24
+- A field in place of the % change (Format → % Change → Change value): put the measure on the Tooltip tile and pick it, a different field per card if you like. Show it as a change (arrow, sign, colors) or as a plain value, with its own number format. Calculated change stays the default.
+
 ## 1.6.0 — 2026-12-22
 - Tableau parameters as controls inside the chart (Format → Parameters): show or hide each one in the header next to the export button, or in a row above or below, as a dropdown, tabs, buttons, pills, toggle or stepper. Off by default.
 

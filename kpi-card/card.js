@@ -837,6 +837,22 @@
     };
   }
 
+  /** The Tooltip-tile measure shown in place of the change: { label, i }, i < 0 when it's no longer on the tile; null = calculated. */
+  function changeField () {
+    var key = cfg.change.field;
+    if (!key) return null;
+    var list = (lastData.details && lastData.details.list) || [];
+    var i = list.findIndex(function (d) { return d.key === key; });
+    return { label: i < 0 ? key : list[i].label, i: i };
+  }
+
+  /** That field's value at point `p`, ready to show. Never falls back to the calculated change: that would pass for the field. */
+  function fieldChangeAt (f, p) {
+    if (f.i < 0) return { dir: 'flat', color: cfg.change.neutralColor, text: '—', arrow: false };
+    var row = lastData.details.byLabel.get(p.label);
+    return row ? KpiCardConfig.fieldChange(cfg.change, row.v[f.i], row.fv[f.i]) : null;
+  }
+
   /** Rolls days up into one value: `how` = sum | avg (defaults to the % Change setting). */
   function aggregate (vals, how) {
     var sum = vals.reduce(function (s, v) { return s + v; }, 0);
@@ -1207,11 +1223,12 @@
 
   function paintChange (cmp) {
     var c = cfg.change;
-    var ch = c.show && cmp ? change(cmp.cur, cmp.base) : null;
-    el.change.title = cmp ? 'vs ' + cmp.baseLabel : '';
+    var f = changeField();
+    var ch = !c.show ? null : f ? fieldChangeAt(f, lastData.points[lastData.points.length - 1]) : cmp ? change(cmp.cur, cmp.base) : null;
+    el.change.title = f ? f.label + (f.i < 0 ? ' is not on the Tooltip tile' : '') : cmp ? 'vs ' + cmp.baseLabel : '';
     if (!ch) { el.change.hidden = true; return; }
     applyFont(el.change, { font: c.font, size: c.size, weight: c.weight, italic: false, color: ch.color });
-    el.changeArrow.innerHTML = ARROWS[ch.dir];
+    el.changeArrow.innerHTML = ch.arrow === false ? '' : ARROWS[ch.dir];
     el.changeText.textContent = ch.text;
     el.change.hidden = false;
   }
@@ -1400,17 +1417,24 @@
     var all = lastData.points;
     var p = all[best.idx];
     var cmp = comparison(best.idx);
-    var ch = cmp ? change(cmp.cur, cmp.base) : null;
+    var f = changeField();
+    var ch = f ? fieldChangeAt(f, p) : cmp ? change(cmp.cur, cmp.base) : null;
 
     // Full numbers (no K/M/B) in the tooltip.
     var html = '';
     if (p.label) html += '<div class="tt-date">' + esc(p.label) + '</div>';
     html += '<div class="tt-value">' + esc(withUnit(formatFull(p.v))) + '</div>';
-    if (isNumberMtd() || isMtd()) {
+    if (isNumberMtd() || (!f && isMtd())) {
       var how = isNumberMtd() ? cfg.number.mtdAgg : cfg.change.mtdAgg;
       html += '<div class="tt-mtd">MTD ' + esc(withUnit(formatFull(mtdValue(best.idx, how)))) + '</div>';
     }
-    if (ch) {
+    if (f) {
+      if (ch) {
+        html += '<div class="tt-change" style="color:' + ch.color + '">' +
+          (ch.arrow ? '<span class="tt-arrow">' + ARROWS[ch.dir] + '</span>' : '') + esc(ch.text) +
+          ' <span class="tt-abs">' + esc(f.label) + '</span></div>';
+      }
+    } else if (ch) {
       var absDiff = withUnit(formatFull(Math.abs(ch.diff), true));
       html += '<div class="tt-change" style="color:' + ch.color + '">' +
         '<span class="tt-arrow">' + ARROWS[ch.dir] + '</span>' + esc(ch.text) +
