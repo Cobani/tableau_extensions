@@ -82,7 +82,8 @@
       "decimals": 1,
       "unit": "",
       "unitPosition": "suffix",
-      "font": "Lato"
+      "font": "Lato",
+      "significant": false
     },
     "headers": {
       "show": true,
@@ -124,7 +125,10 @@
       "weight": 600,
       "color": "#17202B",
       "valueWeight": 400,
-      "valueColor": "#68707D"
+      "valueColor": "#68707D",
+      "lines": "auto",
+      "percentDecimals": "auto",
+      "levels": {}
     },
     "links": {
       "color": "source",

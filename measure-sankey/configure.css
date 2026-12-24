@@ -151,3 +151,7 @@ details.more > summary { cursor: pointer; color: var(--accent); font-size: 12px;
 .mitem.is-middle { border-left: 3px solid var(--accent); }
 .mbadge--mid { color: var(--accent); }
 .mremove { margin: 2px 0 8px; }
+.cgroup { padding: 0; margin-bottom: 6px; }
+.mdot { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.help + .help { margin-top: 5px; }
+.lvls { margin-top: 8px; }

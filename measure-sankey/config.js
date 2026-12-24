@@ -105,6 +105,8 @@
     // Middle totals: nodes without a measure that collect and pass on. [{ id: 'middle:1', name, value }]
     //   value  larger (of what comes in and flows on) | in | out. Level, sources, name and colour: measures[id]
     middle: [],
+    // Colour groups: [{ id, name, color }], listed in the legend; a measure joins one with measures[key].group
+    groups: [],
     order: [], // measure names, top to bottom (the list in Format → Levels)
     names: {}, // level number → column name ('' = "Level 1" …)
     levels: LEVEL_COLORS.map(function (c) { return { color: c }; }),
@@ -121,6 +123,7 @@
     numbers: {
       scale: 'dynamic', // dynamic (K / M / B) | K | M | B | none (full number) | percent (value is a 0-1 ratio)
       decimals: 1,
+      significant: false, // true: always 3 digits (1.17B, 96.4M, 298M) instead of fixed decimals
       unit: '', // e.g. SAR
       unitPosition: 'suffix', // suffix | prefix
       font: 'Lato' // font of the values in labels, headers and tooltip
@@ -151,9 +154,12 @@
     // ---- Labels (beside the node) ----------------------------------------------
     labels: {
       show: true,
-      side: 'auto', // auto (right of the node, left in the last column) | right | left
+      side: 'auto', // auto (right of the node, left in the last column) | outside (first left, last right, others above) | right | left | above
+      lines: 'auto', // auto (two lines when there is room) | one (value behind the name) | two
       showValue: true,
       showPercent: false, // share of the column total
+      percentDecimals: 'auto', // auto (one below 10%) | 0 | 1
+      levels: {}, // level number → { side, lines, value: 'yes' | 'no', percent: 'yes' | 'no', weight }; missing or '' = as above
       maxWidth: 170, // px; longer names get an ellipsis
       halo: true, // white outline so text stays readable over links
       haloColor: '#FFFFFF',
@@ -167,7 +173,7 @@
 
     // ---- Links (ribbons) -----------------------------------------------------------
     links: {
-      color: 'source', // source | target | gradient (source to target) | single
+      color: 'source', // source | target | outer (the measure's, not the total's) | gradient (source to target) | single
       singleColor: '#C9CDD4',
       opacity: 40 // %
     },
@@ -278,6 +284,7 @@
     cfg.levels = lv;
     if (!Array.isArray(cfg.order)) cfg.order = [];
     cfg.middle = (Array.isArray(cfg.middle) ? cfg.middle : []).filter(function (m) { return m && typeof m.id === 'string' && m.id; });
+    cfg.groups = (Array.isArray(cfg.groups) ? cfg.groups : []).filter(function (g) { return g && typeof g.id === 'string' && g.id; });
     ['measures', 'names'].forEach(function (k) { if (!cfg[k] || typeof cfg[k] !== 'object' || Array.isArray(cfg[k])) cfg[k] = {}; });
     return cfg;
   }
@@ -298,14 +305,24 @@
     return tableau.extensions.settings.saveAsync();
   }
 
+  /** Decimals that leave three digits: 1.17B → 2, 96.4M → 1, 298M → 0. */
+  function threeDigits (v, sc) {
+    var a = Math.abs(v) * (sc === 'percent' ? 100 : 1);
+    var by = { K: 1e3, M: 1e6, B: 1e9 }[sc] || (sc === 'dynamic' ? (a >= 1e12 ? 1e12 : a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : a >= 1e3 ? 1e3 : 1) : 1);
+    a /= by;
+    if (by === 1 && sc !== 'percent' && Number.isInteger(v)) return 0;
+    return a >= 99.95 ? 0 : a >= 9.995 ? 1 : 2;
+  }
+
   /** 1234567 → "1.2M". Settings: numbers.scale / decimals / unit / unitPosition. */
   function formatNumber (v, f) {
     f = f || DEFAULTS.numbers;
     if (v == null || !isFinite(v)) return '—';
     var sc = f.scale === 'percentDynamic' ? 'percent' : (['dynamic', 'K', 'M', 'B', 'none', 'percent'].indexOf(f.scale) < 0 ? 'dynamic' : f.scale);
     var t;
-    if (sc === 'percent') t = ExtCore.fixed(v * 100, f.decimals) + '%';
-    else t = ExtCore.formatScaled(v, sc, f.decimals, sc === 'none' ? '' : undefined);
+    var dec = f.significant ? threeDigits(v, sc) : f.decimals;
+    if (sc === 'percent') t = ExtCore.fixed(v * 100, dec) + '%';
+    else t = ExtCore.formatScaled(v, sc, dec, sc === 'none' ? '' : undefined);
     var u = String(f.unit || '');
     if (!u) return t;
     return f.unitPosition === 'prefix' ? u + ' ' + t : t + ' ' + u;

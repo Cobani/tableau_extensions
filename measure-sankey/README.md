@@ -10,6 +10,9 @@ members, use [Sankey](../sankey/README.md).
 <p>
   <img src="examples/example-2.png" alt="Measure Sankey example 2" width="100%">
 </p>
+<p>
+  <img src="examples/example-3.png" alt="Measure Sankey example 3: sources and uses" width="100%">
+</p>
 
 ```
 extension.json     manifest source; measure-sankey.trex is written from it
@@ -19,7 +22,7 @@ chart.css/js       header, legend, search, data reading, layout, SVG drawing, hi
 configure.*        Format dialog (every option below)
 config.js          shared defaults, settings read / write, number format, colours
 icons.js, icons/   the Figma icons from *Icons for Extension*
-presets/           sample presets (Default, Colorful gradient)
+presets/           sample presets (Default, Colorful gradient, Sources and uses)
 dev/               browser preview with sample data (no Tableau needed)
 ```
 
@@ -52,6 +55,14 @@ level 1 and the spending on level 2, then press **+ Middle level** between the t
   and closes its level.
 - Sources that were chosen across the new level are moved to the total.
 
+## Sources and uses look (example 3)
+
+1. Levels: sources on level 1, uses on level 3, a middle level between them.
+2. Presets → import `presets/Sources-and-uses.json`: labels outside the chart, the middle one above its bar, links in the
+   color of the measure rather than the total, values with three digits (1.17B, 96.4M, 298M).
+3. Levels → **Color groups**: add a named color per kind of source, then click each measure and choose its group. The
+   legend lists the groups. Give the uses an *Own color*.
+
 ## How the flows are worked out
 
 A measure is one total, so the data doesn't say how much of it went into another measure. The extension works that out:
@@ -80,9 +91,9 @@ A measure is one total, so the data doesn't say how much of it went into another
 | Tab | Options |
 | --- | --- |
 | Icon · Title & text | as in every extension. `{total}` (first level), `{nodes}`, `{links}`, `{flow}` and `<Parameter>` work in texts |
-| Levels | up to 8 levels: name, colour, measures (drag, list, order) · per measure: comes from, name, own colour · automatic links · order in columns · negative measures |
-| Nodes & labels | width, radius, gap · colour by level, measure, main source or one colour · labels |
-| Links & highlight | link colour and opacity · hover highlight |
+| Levels | up to 8 levels: name, colour, measures (drag, list, order) · per measure: comes from, name, colour group, own colour · middle totals · colour groups (legend) · automatic links · order in columns · negative measures |
+| Nodes & labels | width, radius, gap · colour by level, measure, main source or one colour · labels: side (also outside or above), one or two lines, value, %, and the same per level |
+| Links & highlight | link colour (source, target, the measure rather than the total, gradient, one colour) and opacity · hover highlight |
 | Numbers · Headers & legend | number format · column headers, totals, legend |
 | Search & actions | search box (off by default) · tooltip · actions · Format window on top or floating |
 | Card · Parameters · Presets | padding, backgrounds, save as picture, maximum rows · parameter controls · presets and brand theme |

@@ -19,6 +19,7 @@
   var activeTab = 'levels';
   var info = { liveId: null, focus: null, measures: [], params: [], middle: {} };
   var openMeasure = null; // measure whose settings are open in the Levels tab
+  var openLabels = {}; // level number → its label settings are unfolded (Nodes & labels)
   var dragging = false; // a measure is being dragged: the list must not be rebuilt under it
 
   var WEIGHTS = ExtDialog.WEIGHTS;
@@ -41,7 +42,7 @@
   var TABS = [
     { id: 'icon', label: 'Icon', build: buildIconTab, keys: ['icon'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'explanation'] },
-    { id: 'levels', label: 'Levels', build: buildLevelsTab, keys: ['measures', 'middle', 'order', 'names', 'levels', 'flow', 'data.sort', 'data.negatives'] },
+    { id: 'levels', label: 'Levels', build: buildLevelsTab, keys: ['measures', 'middle', 'groups', 'order', 'names', 'levels', 'flow', 'data.sort', 'data.negatives'] },
     { id: 'nodes', label: 'Nodes & labels', build: buildNodesTab, keys: ['nodes', 'labels'] },
     { id: 'links', label: 'Links & highlight', build: buildLinksTab, keys: ['links', 'highlight'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['numbers'] },
@@ -208,6 +209,8 @@
       g.appendChild(box);
     }
 
+    buildGroups(p);
+
     var g2 = group(p, 'Automatic links');
     g2.appendChild(selectRow('Shared', 'flow.auto', [['share', 'By size (every source feeds every measure)'], ['fill', 'Top to bottom (fewest links)'], ['none', 'Off (only the sources I choose)']], null, rebuild));
     g2.appendChild(help('Totals don’t say how much of one measure went into another. For measures without a chosen source, the level before is shared out this way. A measure never gives or receives more than its own value.'));
@@ -215,6 +218,62 @@
     var g3 = group(p, 'Order and negative values');
     g3.appendChild(selectRow('Order in columns', 'data.sort', [['list', 'As in the list above'], ['value', 'Value (largest first)'], ['name', 'Name (A–Z)'], ['flow', 'Follow the flow (fewest crossings)']]));
     g3.appendChild(selectRow('Negative measures', 'data.negatives', [['hide', 'Leave out (a note names them)'], ['size', 'Draw by size, e.g. costs stored as −500']]));
+  }
+
+  /** Named colours shared by several measures; the legend lists them. */
+  function buildGroups (p) {
+    var g = group(p, 'Color groups');
+    g.appendChild(help('A color with a name, for measures that belong together, e.g. “New customers”. Add one, then click a measure above and choose its group. With groups in use, the legend lists them.'));
+    cfg.groups.forEach(function (x, i) {
+      var col = h('input', { type: 'color', value: x.color });
+      col.setAttribute('aria-label', 'Color of group ' + (i + 1));
+      col.addEventListener('input', function () { set(['groups', i, 'color'], col.value.toUpperCase()); });
+      var nm = h('input', { type: 'text', value: x.name, placeholder: 'Name in the legend' });
+      nm.addEventListener('input', function () { set(['groups', i, 'name'], nm.value); });
+      nm.addEventListener('change', rebuild);
+      var rm = h('button', { type: 'button', className: 'mini', textContent: '✕', title: 'Remove this group' });
+      rm.addEventListener('click', function () {
+        cfg.groups.splice(i, 1);
+        Object.keys(cfg.measures).forEach(function (k) { if (cfg.measures[k] && cfg.measures[k].group === x.id) delete cfg.measures[k].group; });
+        changed();
+        rebuild();
+      });
+      g.appendChild(h('div', { className: 'lvl-head cgroup' }, [col, nm, rm]));
+    });
+    var add = h('button', { type: 'button', className: 'btn btn--small', textContent: '+ Color group' });
+    add.addEventListener('click', function () {
+      var i = 1;
+      while (cfg.groups.some(function (x) { return x.id === 'g' + i; })) i++;
+      if (!cfg.groups.length) cfg.legend.show = true;
+      cfg.groups.push({ id: 'g' + i, name: 'Group ' + i, color: cfg.nodes.palette[(i - 1) % cfg.nodes.palette.length] });
+      changed();
+      rebuild();
+    });
+    g.appendChild(add);
+  }
+
+  /** Label settings of single levels, over the general ones. */
+  function buildLevelLabels (p) {
+    var g = group(p, 'Labels per level');
+    g.appendChild(help('Only what should differ from the settings above, e.g. the middle level above its bar and without a value.'));
+    var pl = MsModel.placement(cfg, keysNow());
+    var used = pl.order.map(function (k) { return pl.level[k]; }).filter(function (n, i, a) { return n > 0 && a.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
+    used.forEach(function (n) {
+      var own = (cfg.labels.levels || {})[n] || {};
+      var changedOne = Object.keys(own).some(function (k) { return own[k]; });
+      var d = h('details', { className: 'more' });
+      d.open = !!openLabels[n];
+      d.addEventListener('toggle', function () { openLabels[n] = d.open; });
+      d.appendChild(h('summary', { textContent: Ms.levelName(cfg, n) + (changedOne ? ' (changed)' : '') }));
+      var at = function (k) { return ['labels', 'levels', n, k]; };
+      var yesNo = [['', 'As above'], ['yes', 'Show'], ['no', 'Hide']];
+      d.appendChild(selectRow('Position', at('side'), [['', 'As above'], ['left', 'Left of the node'], ['right', 'Right of the node'], ['above', 'Above the node']]));
+      d.appendChild(selectRow('Lines', at('lines'), [['', 'As above'], ['one', 'One (value behind the name)'], ['two', 'Two (value under the name)']]));
+      d.appendChild(selectRow('Value', at('value'), yesNo));
+      d.appendChild(selectRow('% of column', at('percent'), yesNo));
+      d.appendChild(selectRow('Name weight', at('weight'), [['', 'As above']].concat(WEIGHTS)));
+      g.appendChild(d);
+    });
   }
 
   function insertButton (n) {
@@ -262,6 +321,12 @@
     var item = h('div', { className: 'mitem' + (openMeasure === key ? ' is-open' : '') + (middleOf(key) ? ' is-middle' : '') });
     item.setAttribute('data-key', key);
     var name = h('button', { type: 'button', className: 'mname', title: key });
+    var grp = MsModel.groupOf(cfg, key);
+    if (grp) {
+      var dot = h('span', { className: 'mdot', title: grp.name });
+      dot.style.background = grp.color;
+      name.appendChild(dot);
+    }
     name.appendChild(h('span', { className: 'mtext', textContent: shownName(key) }));
     if (middleOf(key)) name.appendChild(h('span', { className: 'mbadge mbadge--mid', textContent: 'total' }));
     var badge = pl.level[key] == null ? 'new: choose a level' : n ? sourceBadge(key, pl) : '';
@@ -317,6 +382,7 @@
       body.appendChild(help('Worked out from the measures on both sides. When they differ, the tooltip shows what is left over or short.'));
     }
     body.appendChild(textRow('Name in the chart', ['measures', key, 'label'], measureOf(key).label));
+    if (cfg.groups.length) body.appendChild(selectRow('Color group', ['measures', key, 'group'], [['', 'None']].concat(cfg.groups.map(function (x) { return [x.id, x.name || 'Unnamed']; })), null, rebuild));
     body.appendChild(checkboxRow('Own color', ['measures', key, 'ownColor'], function () {
       if (!entry(key).color) set(['measures', key, 'color'], cfg.levels[Math.max(0, n - 1)].color);
       rebuild();
@@ -431,13 +497,15 @@
       g1.appendChild(help(cfg.nodes.colorBy === 'source' ? 'A measure takes the color of the measure most of it comes from. The ones that start a flow use these colors in turn.' : 'The colors are used in turn, in the order of the list in Levels.'));
       for (var i = 0; i < cfg.nodes.palette.length; i++) g1.appendChild(colorRow('Palette color ' + (i + 1), ['nodes', 'palette', i]));
     }
-    if (cfg.nodes.colorBy === 'level') g1.appendChild(help('Level colors are set in Levels. A measure’s own color (Levels → click the measure) always wins.'));
+    if (cfg.nodes.colorBy === 'level') g1.appendChild(help('Level colors are set in Levels. A measure’s color group or own color (Levels → click the measure) wins.'));
 
     var g2 = group(p, 'Labels');
     g2.appendChild(checkboxRow('Show labels', 'labels.show'));
-    g2.appendChild(selectRow('Side', 'labels.side', [['auto', 'Auto (right of the node, left in the last column)'], ['right', 'Right of the node'], ['left', 'Left of the node']]));
+    g2.appendChild(selectRow('Side', 'labels.side', [['auto', 'Auto (right of the node, left in the last column)'], ['outside', 'Outside (first left, last right, middle above)'], ['right', 'Right of the node'], ['left', 'Left of the node'], ['above', 'Above the node']]));
+    g2.appendChild(selectRow('Lines', 'labels.lines', [['auto', 'Auto (two when there is room)'], ['one', 'One (value behind the name)'], ['two', 'Two (value under the name)']]));
     g2.appendChild(checkboxRow('Show value', 'labels.showValue'));
     g2.appendChild(checkboxRow('Show % of column total', 'labels.showPercent'));
+    g2.appendChild(selectRow('Decimals of the %', 'labels.percentDecimals', [['auto', 'Auto (one below 10%)'], ['0', 'None'], ['1', 'One']]));
     g2.appendChild(numberRow('Max width (px)', 'labels.maxWidth', 40, 400, 5));
     g2.appendChild(help('Longer names get an ellipsis (hover for the full name). Labels that would overlap are left out, smallest nodes first.'));
     g2.appendChild(checkboxRow('Outline for readability', 'labels.halo'));
@@ -450,6 +518,7 @@
     g3.appendChild(colorRow('Name color', 'labels.color'));
     g3.appendChild(selectRow('Value weight', 'labels.valueWeight', WEIGHTS));
     g3.appendChild(colorRow('Value color', 'labels.valueColor'));
+    buildLevelLabels(p);
   }
 
   // ---------------------------------------------------------------------------
@@ -457,10 +526,11 @@
   // ---------------------------------------------------------------------------
   function buildLinksTab (p) {
     var g1 = group(p, 'Links');
-    var lc = selectRow('Color', 'links.color', [['source', 'From the source node'], ['target', 'From the target node'], ['gradient', 'Gradient (source to target)'], ['single', 'One color']]);
+    var lc = selectRow('Color', 'links.color', [['source', 'From the source node'], ['target', 'From the target node'], ['outer', 'From the measure (not the total)'], ['gradient', 'Gradient (source to target)'], ['single', 'One color']]);
     lc.querySelector('select').addEventListener('change', rebuild);
     g1.appendChild(lc);
     if (cfg.links.color === 'single') g1.appendChild(colorRow('Link color', 'links.singleColor'));
+    if (cfg.links.color === 'outer') g1.appendChild(help('Links into a total take the color of the measure they come from, links out of it the color of the measure they go to.'));
     if (cfg.links.color === 'gradient') g1.appendChild(help('With more than 600 links the gradient falls back to the source color.'));
     g1.appendChild(rangeRow('Opacity', 'links.opacity', 5, 100, 1, '%'));
 
@@ -480,6 +550,8 @@
     var fmtRow = selectRow('Format', 'numbers.scale', [['dynamic', 'Dynamic (K / M / B)'], ['K', 'Thousands (K)'], ['M', 'Millions (M)'], ['B', 'Billions (B)'],
       ['none', 'Full number'], ['percent', 'Percentage (value is a 0–1 ratio)']]);
     g1.appendChild(fmtRow);
+    g1.appendChild(checkboxRow('Always 3 digits', 'numbers.significant'));
+    g1.appendChild(help('1.17B, 96.4M, 298M: as many decimals as leave three digits, instead of the number below.'));
     g1.appendChild(numberRow('Decimal places', 'numbers.decimals', 0, 6, 1));
     g1.appendChild(textRow('Unit', 'numbers.unit', 'e.g. SAR'));
     g1.appendChild(selectRow('Unit position', 'numbers.unitPosition', [['suffix', 'After number'], ['prefix', 'Before number']]));
@@ -512,7 +584,7 @@
 
     var g2 = group(p, 'Legend');
     g2.appendChild(checkboxRow('Show legend', 'legend.show'));
-    g2.appendChild(help('Lists the level colors; only shown when Nodes & labels → Color by is “Level”.'));
+    g2.appendChild(help('Lists the color groups (Levels → Color groups). Without groups, the level colors when Nodes & labels → Color by is “Level”.'));
     g2.appendChild(segRow('Position', 'legend.position', [['header', 'Next to title'], ['top', 'Above chart'], ['bottom', 'Below chart']]));
     g2.appendChild(fontFamilyRow('Font', 'legend.font'));
     g2.appendChild(numberRow('Size (px)', 'legend.size', 7, 24, 1));
@@ -616,7 +688,7 @@
    * the measures, level names, title text). "Look only" presets leave them out,
    * and an import keeps the chart's own unless asked otherwise.
    */
-  var FIELD_PATHS = ['paramControls', 'measures', 'middle', 'order', 'names', 'title.text', 'explanation.text'];
+  var FIELD_PATHS = ['paramControls', 'measures', 'middle', 'groups', 'order', 'names', 'title.text', 'explanation.text'];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };
 
@@ -720,7 +792,7 @@
     rScope.appendChild(seg);
     g1.appendChild(rScope);
     g1.appendChild(help(presetUi.scope === 'look'
-      ? 'Level colours, nodes, links, highlight, headers, legend, search, card… Leaves out what belongs to these measures: their levels, sources, names and colors, the level names, title and explanation text.'
+      ? 'Level colours, nodes, links, highlight, headers, legend, search, card… Leaves out what belongs to these measures: their levels, sources, names, colors and color groups, the level names, title and explanation text.'
       : 'Every setting, including the levels, sources and names of the measures and the title and explanation text. Best for a copy of the same sheet.'));
 
     var ta = h('textarea', { className: 'preset-json', readOnly: true, spellcheck: false });

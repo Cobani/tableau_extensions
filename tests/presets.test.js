@@ -89,14 +89,20 @@ h.extensions().forEach(function (slug) {
       const s = sharedSettings(slug, pr);
       const given = {};
       h.leafPaths(s).forEach(function (p) { given[p] = true; });
+      // a free-form map ({} in DEFAULTS, e.g. labels per level) counts as given when the preset fills it
       const missing = h.leafPaths(api.DEFAULTS).filter(function (p) {
-        return !under(p, info.fieldPaths) && !(p in given) && !h.leafPaths(s).some(function (g) { return p.indexOf(g + '.') === 0; });
+        return !under(p, info.fieldPaths) && !(p in given) && !Object.keys(given).some(function (g) { return g.indexOf(p + '.') === 0; }) && !h.leafPaths(s).some(function (g) { return p.indexOf(g + '.') === 0; });
       });
       assert.deepEqual(missing, [], label + ': missing settings ' + missing.join(', ') +
         ' — add this setting to the preset (or to FIELD_PATHS if it is field-specific) — see AGENTS.md → Presets');
       const stale = h.leafPaths(s).filter(function (p) {
         if (under(p, info.fieldPaths)) return false;
         const parts = p.split('.');
+        // inside a free-form map ({} in DEFAULTS) the keys are the user's
+        for (let i = 1; i < parts.length; i++) {
+          const m = h.getPath(api.DEFAULTS, parts.slice(0, i).join('.'));
+          if (m && typeof m === 'object' && !Array.isArray(m) && !Object.keys(m).length) return false;
+        }
         for (let i = parts.length; i > 0; i--) {
           const v = h.getPath(api.DEFAULTS, parts.slice(0, i).join('.'));
           if (v === undefined) return true;

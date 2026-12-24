@@ -7,7 +7,7 @@
  * - Settings live in localStorage, so the chart and the Format dialog (two
  *   frames) see each other's changes, like they do inside Tableau. With nothing
  *   saved yet, most data sets start with sample levels (initialSettings).
- * - Sample data (made up): ?data=default | start | budget | auto | pills | negative | big | nonames
+ * - Sample data (made up): ?data=default | start | budget | transfers | auto | pills | negative | big | nonames
  * - Like Tableau, Measure Names / Measure Values arrive as one row per measure, last row first.
  */
 (function () {
@@ -20,6 +20,14 @@
     'Online sales': { level: 1 }, 'Store sales': { level: 1 }, 'Wholesale sales': { level: 1 }, 'Total revenue': { level: 2 },
     'Gross profit': { level: 3 }, 'Cost of goods': { level: 3 },
     'Net profit': pick(4, 'Gross profit'), Staff: pick(4, 'Gross profit'), Rent: pick(4, 'Gross profit'), Marketing: pick(4, 'Gross profit')
+  };
+  var TRANSFERS = [['Aster', 212e6], ['Brio', 131e6], ['Cora', 84.6e6], ['Dune', 52.3e6], ['Others', 97e6], ['Current account', 274e6], ['Savings', 188e6], ['Other customers', 161e6],
+    ['Still there', 806e6], ['Back to current account', 197e6], ['Moved away', 121e6], ['Spent', 75.9e6]];
+  // the look of presets/Sources-and-uses.json
+  var SOURCES_LOOK = {
+    title: { show: false }, explanation: { show: false }, headers: { show: false }, levels: [{}, { color: '#28313F' }], nodes: { gap: 7, width: 13 },
+    numbers: { significant: true }, links: { color: 'outer', opacity: 35 }, legend: { show: true, position: 'top', size: 14 },
+    labels: { side: 'outside', lines: 'one', percentDecimals: '0', maxWidth: 240, size: 14, weight: 400, color: '#263244', levels: { 2: { side: 'above', value: 'no', weight: 700 }, 3: { lines: 'two', percent: 'yes' } } }
   };
   var BUDGET = [['Salary', 5200], ['Bonus', 900], ['Rent received', 1400], ['Dividends', 350], ['Side work', 650], ['Housing', 3100], ['Food', 1500], ['Travel', 900], ['Fun', 1300]];
   var INCOME_CFG = {
@@ -44,6 +52,17 @@
         title: { text: 'Household budget' }, names: { 1: 'Income', 3: 'Spending' }, middle: [{ id: 'middle:1', name: 'Total', value: 'larger' }],
         measures: BUDGET.reduce(function (o, m, i) { o[m[0]] = { level: i < 5 ? 1 : 3 }; return o; }, { 'middle:1': { level: 2, label: 'Total income' } })
       }
+    },
+    transfers: {
+      measures: TRANSFERS,
+      cfg: Object.assign({
+        middle: [{ id: 'middle:1', name: 'Total', value: 'larger' }],
+        groups: [{ id: 'g1', name: 'New — from outside', color: '#2B9D7E' }, { id: 'g2', name: 'Own accounts', color: '#E0AE3E' }, { id: 'g3', name: 'From other customers', color: '#5665BB' }],
+        measures: TRANSFERS.reduce(function (o, m, i) {
+          o[m[0]] = i < 8 ? { level: 1, group: i < 5 ? 'g1' : i < 7 ? 'g2' : 'g3' } : { level: 3, ownColor: true, color: ['#2B9D7E', '#E0AE3E', '#C9504A', '#8F94A3'][i - 8] };
+          return o;
+        }, { 'middle:1': { level: 2, label: 'Campaign balances' } })
+      }, SOURCES_LOOK)
     },
     auto: {
       measures: [['Card', 48000], ['Wallet', 27000], ['Bank transfer', 25000], ['Northland', 52000], ['Southland', 30000], ['Midland', 18000], ['Delivered', 83000], ['Returned', 9000]],

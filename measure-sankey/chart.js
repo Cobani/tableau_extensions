@@ -602,19 +602,24 @@
     L.style.fontFamily = Ms.fontStack(lg.font);
     L.style.fontSize = lg.size + 'px';
     L.style.color = lg.color;
-    if (lg.show && cfg.nodes.colorBy === 'level') {
-      graph.levels.forEach(function (lv, i) {
-        var it = document.createElement('span');
-        it.className = 'lg-item';
-        var sw = document.createElement('span');
-        sw.className = 'lg-sw';
-        sw.style.background = Ms.levelCfg(cfg, lv - 1).color;
-        var tx = document.createElement('span');
-        tx.textContent = headerText(i);
-        it.append(sw, tx);
-        L.appendChild(it);
-      });
+    var items = [];
+    if (lg.show) {
+      items = cfg.groups.filter(function (g) { return g.name && graph.nodes.some(function (n) { return MsModel.groupOf(cfg, n.key) === g; }); })
+        .map(function (g) { return { name: g.name, color: g.color }; });
+      // without colour groups: the level colours
+      if (!items.length && cfg.nodes.colorBy === 'level') items = graph.levels.map(function (lv, i) { return { name: headerText(i), color: Ms.levelCfg(cfg, lv - 1).color }; });
     }
+    items.forEach(function (x) {
+      var it = document.createElement('span');
+      it.className = 'lg-item';
+      var sw = document.createElement('span');
+      sw.className = 'lg-sw';
+      sw.style.background = x.color;
+      var tx = document.createElement('span');
+      tx.textContent = x.name;
+      it.append(sw, tx);
+      L.appendChild(it);
+    });
     // where the legend goes
     var inHeader = lg.position === 'header';
     if (inHeader && L.parentNode !== el.tools) el.tools.insertBefore(L, el.searchbox);
@@ -720,7 +725,9 @@
       col.slice().sort(function (a, b) { return a.list - b.list; }).forEach(function (n) {
         var own = MsModel.measureCfg(cfg, n.key);
         var turn = N.colorBy === 'measure' || (N.colorBy === 'source' && !n.ins.length) ? pal[next++ % pal.length] : null;
+        var grp = MsModel.groupOf(cfg, n.key);
         if (own.ownColor && own.color) n.color = own.color;
+        else if (grp) n.color = grp.color;
         else if (N.colorBy === 'single') n.color = N.color;
         else if (turn) n.color = turn;
         else if (N.colorBy === 'source') n.color = n.ins.reduce(function (best, e) { return e.value > best.value ? e : best; }).a.color;
@@ -739,21 +746,24 @@
     var H = Math.max(40, Hall - hdrH - 4);
     var nodeW = Math.max(6, Math.min(40, Number(N.width) || 14));
 
-    // margins: only a forced label side needs room outside the first / last column
+    // margins: room for labels that stand outside the first / last column
     var maxLw = Math.max(40, Number(Lb.maxWidth) || 170);
     var padL = 2; var padR = 2;
-    if (Lb.show && Lb.side === 'right') padR = Math.min(maxLw, W * 0.3) + 10;
-    if (Lb.show && Lb.side === 'left') padL = Math.min(maxLw, W * 0.3) + 10;
+    var labs = g.cols.map(function (c, L) { return MsModel.labelOf(g, cfg, L); });
+    var cap = Math.min(maxLw, W * 0.35);
+    if (Lb.show && labs[0].side === 'left') padL = Math.min(cap, labelsWidth(g, 0, labs[0])) + 8;
+    if (Lb.show && labs[K - 1].side === 'right') padR = Math.min(cap, labelsWidth(g, K - 1, labs[K - 1])) + 8;
     var pitch = K > 1 ? Math.max(10, (W - padL - padR - nodeW) / (K - 1)) : 0;
 
     // vertical scale: one px-per-unit for every column, so heights compare across columns
     var ky = Infinity;
     var gaps = [];
+    var above = g.cols.map(function (c, L) { return Lb.show && labs[L].side === 'above' ? labelHeight(labs[L]) + 4 : 0; }); // labels on top of the nodes need room there
     g.cols.forEach(function (col, L) {
       var n = col.length;
-      var gap = n > 1 ? Math.min(Number(N.gap) || 0, 0.35 * H / (n - 1)) : 0;
+      var gap = n > 1 ? Math.min(Math.max(Number(N.gap) || 0, above[L]), 0.35 * H / (n - 1)) : 0;
       gaps[L] = gap;
-      var room = H - gap * (n - 1);
+      var room = H - gap * (n - 1) - above[L];
       var lo = 0; var hi = room / (g.colTotal[L] || 1);
       for (var it = 0; it < 28; it++) { // nodes never get thinner than 1 px: solve for the scale that still fits
         var mid = (lo + hi) / 2;
@@ -771,7 +781,7 @@
       var total = 0;
       col.forEach(function (n) { n.h = Math.max(1, n.value * ky); total += n.h; });
       total += gaps[L] * (col.length - 1);
-      var y = hdrH + Math.max(0, (H - total) / 2);
+      var y = hdrH + Math.max(above[L], (H - total) / 2);
       col.forEach(function (n) { n.x = padL + L * pitch; n.y = y; y += n.h + gaps[L]; });
     });
 
@@ -793,6 +803,7 @@
       var c = cfg.links.color;
       if (c === 'single') return cfg.links.singleColor;
       if (c === 'target') return e.b.color;
+      if (c === 'outer') return MsModel.outerEnd(g, e).color;
       if (gradient) {
         var x0 = e.a.x + nodeW; var x1 = e.b.x;
         defs.push('<linearGradient id="g' + i + '" gradientUnits="userSpaceOnUse" x1="' + x0.toFixed(1) + '" x2="' + Math.max(x1, x0 + 1).toFixed(1) +
@@ -817,7 +828,7 @@
         '" rx="' + f1(Math.min(Number(N.radius) || 0, nodeW / 2, n.h / 2)) + '" fill="' + n.color + '"/>';
     }).join('');
 
-    var labelHtml = Lb.show ? drawLabels(g, { K: K, W: W, H: H, hdrH: hdrH, padL: padL, pitch: pitch, nodeW: nodeW, maxLw: maxLw, bFont: bFont }) : '';
+    var labelHtml = Lb.show ? drawLabels(g, { K: K, W: W, H: H, hdrH: hdrH, padL: padL, pitch: pitch, labs: labs, nodeW: nodeW, maxLw: maxLw, bFont: bFont }) : '';
 
     // column headers (+ totals)
     var headHtml = '';
@@ -855,46 +866,85 @@
     all('.lb').forEach(function (t) { g.labelEls[t.getAttribute('data-l')] = t; });
   }
 
+  function valueSize () { return Math.max(7, cfg.labels.size - 1); }
+
+  /** "298M · 14%" as the level shows it ('' = name only). */
+  function valueLine (g, n, lab) {
+    var vs = [];
+    if (lab.value) vs.push(Ms.formatNumber(n.real, cfg.numbers)); // the measure's own value, minus sign included
+    if (lab.percent) {
+      var d = cfg.labels.percentDecimals;
+      var t = g.colTotal[n.L];
+      vs.push(d === 'auto' ? pct(n.value, t) : ExtCore.fixed(t > 0 ? n.value / t * 100 : 0, Number(d)) + '%');
+    }
+    return vs.join(' · ');
+  }
+
+  function nameFontOf (lab) { return lab.weight + ' ' + cfg.labels.size + 'px ' + fontAttr(cfg.labels.font); }
+  function valueFontOf () { return cfg.labels.valueWeight + ' ' + valueSize() + 'px ' + fontAttr(cfg.labels.font); }
+  function twoLines (lab) { return (lab.value || lab.percent) && lab.lines === 'two'; }
+  function labelHeight (lab) { return Math.round(twoLines(lab) ? cfg.labels.size * 1.2 + valueSize() * 1.2 : cfg.labels.size * 1.3); }
+
+  /** The width the labels of a column would like to have. */
+  function labelsWidth (g, L, lab) {
+    return g.cols[L].reduce(function (w, n) {
+      var v = valueLine(g, n, lab);
+      var a = textWidth(n.label, nameFontOf(lab), cfg.labels.size);
+      var b = v ? textWidth(v, valueFontOf(), valueSize()) : 0;
+      return Math.max(w, Math.ceil(v && lab.lines === 'one' ? a + 5 + b : Math.max(a, b)) + 2);
+    }, 0);
+  }
+
   /**
-   * Labels beside the nodes (right of the node, left in the last column; Format → Nodes & labels).
-   * Biggest nodes first: a label that would touch one already placed drops to one line, then is hidden.
+   * Labels beside or above the nodes (Format → Nodes & labels; per level: MsModel.labelOf).
+   * Labels that clash move apart a little. Where that isn't enough, biggest nodes first: a label that would touch one already placed drops to one line, then is hidden.
    */
   function drawLabels (g, m) {
-    var Lb = cfg.labels, Nm = cfg.numbers;
-    var K = m.K, pitch = m.pitch, nodeW = m.nodeW, bFont = m.bFont;
-    var nameFont = Lb.weight + ' ' + Lb.size + 'px ' + bFont;
-    var valSize = Math.max(7, Lb.size - 1);
-    var valFont = Lb.valueWeight + ' ' + valSize + 'px ' + bFont;
+    var Lb = cfg.labels;
+    var K = m.K, pitch = m.pitch, nodeW = m.nodeW;
+    var valSize = valueSize();
+    var valFont = valueFontOf();
     var lh1 = Math.round(Lb.size * 1.3);
     var lh2 = Math.round(Lb.size * 1.2 + valSize * 1.2);
     var halo = Lb.halo ? ' stroke="' + Lb.haloColor + '" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' : '';
     var valAttr = ' font-size="' + valSize + '" font-weight="' + Lb.valueWeight + '" fill="' + Lb.valueColor + '"';
     var html = '';
     g.cols.forEach(function (col, L) {
-      var side = Lb.side === 'right' ? 'right' : Lb.side === 'left' ? 'left' : (L === K - 1 && K > 1 ? 'left' : 'right');
+      var lab = m.labs[L];
+      var side = lab.side;
+      var nameFont = nameFontOf(lab);
       var avail;
-      var facing = Lb.side === 'auto' && K > 1 && ((side === 'right' && L === K - 2) || (side === 'left' && L === K - 1));
-      if (side === 'right') avail = L < K - 1 ? pitch - nodeW - 10 : m.W - (m.padL + L * pitch + nodeW + 6) - 2;
+      if (side === 'above') avail = K > 1 ? pitch - 10 : m.W - 4;
+      else if (side === 'right') avail = L < K - 1 ? pitch - nodeW - 10 : m.W - (m.padL + L * pitch + nodeW + 6) - 2;
       else avail = L > 0 ? pitch - nodeW - 10 : m.padL + L * pitch - 6 - 2;
-      if (facing) avail = (pitch - nodeW - 14) / 2; // two labels face each other across this gap
+      // two labels face each other across this gap
+      if ((side === 'right' && L < K - 1 && m.labs[L + 1].side === 'left') || (side === 'left' && L > 0 && m.labs[L - 1].side === 'right')) avail = (pitch - nodeW - 14) / 2;
       avail = Math.min(avail, m.maxLw);
       if (avail < 26) return;
       var placed = [];
+      // first try: every label in full, clashing ones moved apart a little
+      var full = null;
+      if (side !== 'above') {
+        var ys = col.slice().sort(function (p, q) { return p.y - q.y; });
+        var hs = lab.lines !== 'one' && valueLine(g, ys[0], lab) ? lh2 : lh1;
+        var tops = MsModel.spread(ys.map(function (n) { return { top: Math.max(m.hdrH, Math.min(n.y + n.h / 2 - hs / 2, m.hdrH + m.H - hs)), h: hs }; }), m.hdrH, m.hdrH + m.H + 3, lh1);
+        if (tops) { full = {}; ys.forEach(function (n, i) { full[n.id] = tops[i]; }); }
+      }
       col.slice().sort(function (p, q) { return q.value - p.value; }).forEach(function (n) {
         var cy = n.y + n.h / 2;
-        var vs = [];
-        if (Lb.showValue) vs.push(Ms.formatNumber(n.real, Nm)); // the measure's own value, minus sign included
-        if (Lb.showPercent) vs.push(pct(n.value, g.colTotal[L]));
-        var vline = vs.join(' · ');
-        var tryH = vline ? [lh2, lh1] : [lh1];
+        var vline = valueLine(g, n, lab);
+        var tryH = !vline || lab.lines === 'one' ? [lh1] : side === 'above' ? [twoLines(lab) ? lh2 : lh1] : [lh2, lh1];
         for (var k = 0; k < tryH.length; k++) {
           var hh = tryH[k];
-          var top = Math.max(m.hdrH, Math.min(cy - hh / 2, m.hdrH + m.H - hh));
-          if (placed.some(function (p) { return top < p[1] + 1 && top + hh > p[0] - 1; })) continue;
+          var top = full && k === 0 ? full[n.id] : side === 'above' ? n.y - hh - 3 : Math.max(m.hdrH, Math.min(cy - hh / 2, m.hdrH + m.H - hh));
+          if (!full && placed.some(function (p) { return top < p[1] + 1 && top + hh > p[0] - 1; })) continue;
           var two = !!vline && hh === lh2;
-          var x = (side === 'right' ? n.x + nodeW + 6 : n.x - 6).toFixed(1);
+          var cx = n.x + nodeW / 2;
+          var w = Math.min(avail, textWidth(n.label, nameFont, Lb.size));
+          var x = (side === 'right' ? n.x + nodeW + 6 : side === 'left' ? n.x - 6 : K === 1 ? cx : Math.max(w / 2, Math.min(m.W - w / 2, cx))).toFixed(1);
           var body;
           var shownAll = true;
+          var vw = vline ? textWidth(vline, valFont, valSize) + 5 : 0;
           if (two) {
             var fn = fitText(n.label, avail, nameFont, Lb.size);
             var fv = fitText(vline, avail, valFont, valSize);
@@ -902,17 +952,17 @@
             if (!fn) continue;
             body = '<tspan x="' + x + '" y="' + (top + Lb.size * 0.95).toFixed(1) + '">' + esc(fn) + '</tspan>' +
               '<tspan x="' + x + '" y="' + (top + Lb.size * 1.2 + valSize * 0.95).toFixed(1) + '"' + valAttr + '>' + esc(fv) + '</tspan>';
-          } else if (vline && textWidth(n.label + '  ' + vline, nameFont, Lb.size) <= avail) {
-            body = '<tspan x="' + x + '" y="' + (top + Lb.size).toFixed(1) + '">' + esc(n.label) + '</tspan><tspan' + valAttr + ' dx="5">' + esc(vline) + '</tspan>';
           } else {
-            var fn1 = fitText(n.label, avail, nameFont, Lb.size);
+            // one line: the name gives way to the value when the level asks for one line, else the value goes
+            var keep = vline && (textWidth(n.label, nameFont, Lb.size) + vw <= avail || (lab.lines === 'one' && avail - vw >= 30));
+            var fn1 = fitText(n.label, keep ? avail - vw : avail, nameFont, Lb.size);
             if (!fn1) continue;
-            shownAll = fn1 === n.label && !vline;
-            body = '<tspan x="' + x + '" y="' + (top + Lb.size).toFixed(1) + '">' + esc(fn1) + '</tspan>';
+            shownAll = fn1 === n.label && (!vline || keep);
+            body = '<tspan x="' + x + '" y="' + (top + Lb.size).toFixed(1) + '">' + esc(fn1) + '</tspan>' + (keep ? '<tspan' + valAttr + ' dx="5">' + esc(vline) + '</tspan>' : '');
           }
           placed.push([top, top + hh]);
-          html += '<text class="lb" data-l="' + n.i + '" text-anchor="' + (side === 'right' ? 'start' : 'end') + '"' + halo + ' fill="' + Lb.color +
-            '" style="font-family:' + bFont + ';font-size:' + Lb.size + 'px;font-weight:' + Lb.weight + '">' +
+          html += '<text class="lb" data-l="' + n.i + '" text-anchor="' + (side === 'right' ? 'start' : side === 'left' ? 'end' : 'middle') + '"' + halo + ' fill="' + Lb.color +
+            '" style="font-family:' + m.bFont + ';font-size:' + Lb.size + 'px;font-weight:' + lab.weight + '">' +
             (shownAll ? '' : '<title>' + esc(n.label + (vline ? ' · ' + vline : '')) + '</title>') + body + '</text>';
           break;
         }

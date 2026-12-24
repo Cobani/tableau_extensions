@@ -171,9 +171,13 @@
       const e = cfg.measures[k];
       if (e && typeof e.level === 'number' && e.level > n) e.level += by;
     });
-    const names = {};
-    Object.keys(cfg.names).forEach(function (k) { names[Number(k) > n ? Number(k) + by : k] = cfg.names[k]; });
-    cfg.names = names;
+    const moved = function (map) {
+      const out = {};
+      Object.keys(map || {}).forEach(function (k) { out[Number(k) > n ? Number(k) + by : k] = map[k]; });
+      return out;
+    };
+    cfg.names = moved(cfg.names);
+    cfg.labels.levels = moved(cfg.labels.levels);
     if (by > 0) cfg.levels.splice(n, 0, cfg.levels.pop());
     else cfg.levels.push(cfg.levels.splice(n - 1, 1)[0]); // level n is the one that goes
   }
@@ -224,6 +228,7 @@
     });
     if (lv && !Object.keys(cfg.measures).some(function (k) { return savedLevel(cfg, k) === lv; })) {
       delete cfg.names[lv];
+      if (cfg.labels.levels) delete cfg.labels.levels[lv];
       shiftLevels(cfg, lv, -1);
     }
   }
@@ -327,6 +332,70 @@
     for (let L = 1; L < g.cols.length; L++) sortCol(g.cols[L], true);
   }
 
+  /** How the labels of column L look: the level's own settings over the general ones. */
+  function labelOf (g, cfg, L) {
+    const Lb = cfg.labels;
+    const own = (Lb.levels && Lb.levels[g.levels[L]]) || {};
+    const last = L === g.cols.length - 1 && L > 0;
+    const side = own.side || Lb.side;
+    const yes = function (v, dflt) { return v === 'yes' ? true : v === 'no' ? false : !!dflt; };
+    return {
+      side: side === 'outside' ? (L === 0 ? 'left' : last ? 'right' : 'above') : side === 'left' || side === 'right' || side === 'above' ? side : last ? 'left' : 'right',
+      lines: own.lines || Lb.lines || 'auto',
+      value: yes(own.value, Lb.showValue),
+      percent: yes(own.percent, Lb.showPercent),
+      weight: Number(own.weight) || Lb.weight
+    };
+  }
+
+  /**
+   * Label tops moved apart just enough not to touch, each as close as possible to where it wants to be.
+   * items: [{ top, h }] from top to bottom → [top], or null when they don't fit between lo and hi or one
+   * would move further than `limit` from its node.
+   */
+  function spread (items, lo, hi, limit) {
+    const total = items.reduce(function (s, x) { return s + x.h; }, 0);
+    if (total > hi - lo) return null;
+    // without the heights before it, "no overlap" becomes "not above the one before": neighbours that clash share their mean
+    let before = 0;
+    const blocks = [];
+    items.forEach(function (x) {
+      blocks.push({ sum: x.top - before, n: 1 });
+      before += x.h;
+      while (blocks.length > 1) {
+        const b = blocks[blocks.length - 1]; const a = blocks[blocks.length - 2];
+        if (a.sum / a.n <= b.sum / b.n) break;
+        a.sum += b.sum; a.n += b.n;
+        blocks.pop();
+      }
+    });
+    const out = [];
+    let y = 0;
+    blocks.forEach(function (b) {
+      for (let i = 0; i < b.n; i++) {
+        const x = items[out.length];
+        out.push(Math.max(lo, Math.min(hi - total, b.sum / b.n)) + y);
+        y += x.h;
+      }
+    });
+    return out.every(function (t, i) { return Math.abs(t - items[i].top) <= limit; }) ? out : null;
+  }
+
+  /**
+   * The end of a link that gives it its colour with Links → Color "outer": not a total. A total is a
+   * middle total, or a measure standing alone on a level in the middle.
+   */
+  function outerEnd (g, e) {
+    const total = function (n) { return !!n.middle || (g.cols[n.L].length === 1 && n.L > 0 && n.L < g.cols.length - 1); };
+    return total(e.a) && !total(e.b) ? e.b : e.a;
+  }
+
+  /** Colour groups in use, for the legend. */
+  function groupOf (cfg, key) {
+    const id = measureCfg(cfg, key).group;
+    return id ? (cfg.groups || []).find(function (x) { return x.id === id; }) || null : null;
+  }
+
   /** Everything upstream and downstream of a node: { nodes: {id: 1}, edges: {key: 1} }. */
   function trace (g, id) {
     const out = { nodes: {}, edges: {} };
@@ -344,5 +413,5 @@
     return out;
   }
 
-  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, topLevel: topLevel, newMiddle: newMiddle, insertMiddle: insertMiddle, removeMiddle: removeMiddle, possibleSources: possibleSources, build: build, trace: trace };
+  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, topLevel: topLevel, newMiddle: newMiddle, insertMiddle: insertMiddle, removeMiddle: removeMiddle, possibleSources: possibleSources, labelOf: labelOf, spread: spread, outerEnd: outerEnd, groupOf: groupOf, build: build, trace: trace };
 })();

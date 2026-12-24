@@ -194,3 +194,38 @@ test('middle totals never give or receive more than their value either', functio
     g.nodes.forEach(function (n) { assert.ok(n.value > 0 && n.out <= n.value * (1 + 1e-6) && n.in <= n.value * (1 + 1e-6)); });
   }
 });
+
+// ---- labels, colours, numbers ----
+test('three digits: 1.17B, 96.4M, 298M, and fixed decimals stay the default', function () {
+  const f = { scale: 'dynamic', decimals: 1, significant: true, unit: '' };
+  assert.deepEqual([1171e6, 96.4e6, 298.2e6, 9.999e6, -70.1e6, 42].map(function (v) { return Ms.formatNumber(v, f); }), ['1.17B', '96.4M', '298M', '10.0M', '-70.1M', '42']);
+  assert.equal(Ms.formatNumber(298.2e6, Ms.DEFAULTS.numbers), '298.2M');
+});
+
+test('labels: outside = first left, last right, middle above; a level can differ, and moves with its level', function () {
+  const cfg = budget();
+  cfg.labels.side = 'outside';
+  cfg.labels.levels = { 2: { lines: 'two', percent: 'yes' } };
+  M.insertMiddle(cfg, 1);
+  const g = M.build(list(BUDGET), cfg);
+  assert.deepEqual([0, 1, 2].map(function (L) { return M.labelOf(g, cfg, L).side; }), ['left', 'above', 'right']);
+  assert.equal(M.labelOf(g, cfg, 2).percent, true);
+  assert.equal(M.labelOf(g, cfg, 0).percent, false);
+  assert.deepEqual([0, 1, 2].map(function (L) { return M.labelOf(g, cfgOf(), L).side; }), ['right', 'right', 'left']);
+});
+
+test('link colour "outer": the measure on either side of a total, also when the total is a measure itself', function () {
+  const cfg = budget();
+  const id = M.insertMiddle(cfg, 1);
+  M.build(list(BUDGET), cfg).edges.forEach(function (e) { assert.notEqual(M.outerEnd({ cols: [[1, 2], [1], [1, 2]] }, e).key, id); });
+  const c2 = cfgOf({ measures: { A: { level: 1 }, B: { level: 1 }, All: { level: 2 }, X: { level: 3 }, Y: { level: 3 } } });
+  const g = M.build(list({ A: 5, B: 5, All: 10, X: 6, Y: 4 }), c2);
+  g.edges.forEach(function (e) { assert.notEqual(M.outerEnd(g, e).key, 'All'); });
+});
+
+test('labels that clash move apart as little as possible, and give up when it would be too far', function () {
+  assert.deepEqual(plain(M.spread([{ top: 0, h: 10 }, { top: 4, h: 10 }, { top: 40, h: 10 }], -20, 100, 10)), [-3, 7, 40]);
+  assert.deepEqual(plain(M.spread([{ top: 0, h: 10 }, { top: 4, h: 10 }], 0, 100, 10)), [0, 10]);
+  assert.equal(M.spread([{ top: 0, h: 10 }, { top: 0, h: 10 }, { top: 0, h: 10 }, { top: 0, h: 10 }], 0, 100, 10), null);
+  assert.equal(M.spread([{ top: 0, h: 10 }, { top: 5, h: 10 }], 0, 15, 10), null);
+});

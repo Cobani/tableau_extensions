@@ -1,0 +1,181 @@
+{
+  "type": "tableau-measure-sankey-preset",
+  "version": 1,
+  "name": "Sources and uses",
+  "scope": "look",
+  "exported": "2026-12-24T09:30:00.000Z",
+  "settings": {
+    "icon": {
+      "show": false,
+      "source": "builtin",
+      "builtinId": "fg-bar-chart-solid",
+      "size": 24,
+      "color": "#EB644C",
+      "dataUrl": "",
+      "name": "",
+      "mask": false,
+      "w": 0,
+      "h": 0
+    },
+    "title": {
+      "show": false,
+      "align": "left",
+      "font": "Lato",
+      "size": 16,
+      "weight": 700,
+      "color": "#17202B",
+      "italic": false
+    },
+    "explanation": {
+      "show": false,
+      "reserveSpace": false,
+      "font": "Lato",
+      "size": 12,
+      "weight": 400,
+      "color": "#68707D",
+      "italic": false
+    },
+    "card": {
+      "padding": 15,
+      "bgColor": "#FFFFFF",
+      "bgOpacity": 0,
+      "gap": 12,
+      "plotBg": "#FFFFFF",
+      "plotBgOpacity": 0
+    },
+    "levels": [
+      {
+        "color": "#4A5468"
+      },
+      {
+        "color": "#28313F"
+      },
+      {
+        "color": "#7B4FD1"
+      },
+      {
+        "color": "#C2426B"
+      },
+      {
+        "color": "#E08A2E"
+      },
+      {
+        "color": "#2F7FC1"
+      },
+      {
+        "color": "#6E9B3C"
+      },
+      {
+        "color": "#8A5A44"
+      }
+    ],
+    "flow": {
+      "auto": "share"
+    },
+    "data": {
+      "maxRows": 1000,
+      "sort": "list",
+      "negatives": "hide"
+    },
+    "numbers": {
+      "scale": "dynamic",
+      "decimals": 1,
+      "unit": "",
+      "unitPosition": "suffix",
+      "font": "Lato",
+      "significant": true
+    },
+    "headers": {
+      "show": false,
+      "totals": false,
+      "font": "Lato",
+      "size": 11,
+      "weight": 700,
+      "color": "#68707D",
+      "uppercase": true,
+      "spacing": 0.06
+    },
+    "nodes": {
+      "width": 13,
+      "radius": 2,
+      "gap": 7,
+      "colorBy": "level",
+      "color": "#4A5468",
+      "palette": [
+        "#2F4B7C",
+        "#EB644C",
+        "#0F7C7C",
+        "#E0A030",
+        "#7B4FD1",
+        "#2F7FC1",
+        "#C2426B",
+        "#6E9B3C"
+      ]
+    },
+    "labels": {
+      "show": true,
+      "side": "outside",
+      "showValue": true,
+      "showPercent": false,
+      "maxWidth": 240,
+      "halo": true,
+      "haloColor": "#FFFFFF",
+      "font": "Lato",
+      "size": 14,
+      "weight": 400,
+      "color": "#263244",
+      "valueWeight": 400,
+      "valueColor": "#68707D",
+      "lines": "one",
+      "percentDecimals": "0",
+      "levels": {
+        "2": {
+          "side": "above",
+          "value": "no",
+          "weight": 700
+        },
+        "3": {
+          "lines": "two",
+          "percent": "yes"
+        }
+      }
+    },
+    "links": {
+      "color": "outer",
+      "singleColor": "#C9CDD4",
+      "opacity": 35
+    },
+    "highlight": {
+      "hover": true,
+      "linkOpacity": 75,
+      "dimOpacity": 10,
+      "matchColor": "#EB644C"
+    },
+    "legend": {
+      "show": true,
+      "position": "top",
+      "font": "Lato",
+      "size": 14,
+      "color": "#3D4552"
+    },
+    "search": {
+      "show": false,
+      "placeholder": "Search measures…",
+      "mode": "highlight",
+      "width": 180
+    },
+    "tooltip": {
+      "show": true
+    },
+    "interaction": {
+      "rightClickMenu": true,
+      "dblclick": "format",
+      "dialog": "onTop",
+      "selectInTableau": true,
+      "tableauTooltip": false
+    },
+    "export": {
+      "picture": true
+    }
+  }
+}
