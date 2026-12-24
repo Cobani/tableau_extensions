@@ -200,6 +200,7 @@ To see where load time goes, open the dashboard, open DevTools, pick this extens
 
 ## Data limit, errors and privacy
 
+- **Low zones.** When the zone is too low for the text, the card gives up empty space first (the blank explanation line, then the padding above and below) and then makes the text smaller (*Big number → Shrink to fit*). The card itself never scrolls: a scroll bar on the zone is Tableau's, so set the sheet's Fit to **Entire View**.
 - **Maximum rows.** The extension reads at most 1,000 rows from the worksheet by default. Change it in *Format → Card → Maximum rows* (0 = all rows). When rows are left out, a note in the bottom-left corner says "Showing the first N rows".
 - **Errors.** If something goes wrong, a small **!** mark appears in the bottom-right corner. Click it for details you can copy (extension version, Extensions API version, the error) and a Reload button.
 - **Nothing is kept in the browser.** The chart is always drawn from live worksheet data; no data is stored between visits.

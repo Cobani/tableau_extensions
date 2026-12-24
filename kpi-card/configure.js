@@ -354,7 +354,7 @@
 
     var g2 = group(p, 'Style');
     fontRows(g2, 'number', true);
-    g2.appendChild(checkboxRow('Shrink to fit width', 'number.shrinkToFit'));
+    g2.appendChild(checkboxRow('Shrink to fit', 'number.shrinkToFit'));
 
     buildCalcGroup(p);
 

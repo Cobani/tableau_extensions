@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCard.trex`.
 
+## 2.8.1 — 2026-12-24
+- Low zones: the card gives up its empty space (blank explanation line, padding) and then makes the text smaller (Big number → Shrink to fit), instead of cutting off the number.
+
 ## 2.8.0 — 2026-12-24
 - A field in place of the % change (Format → % Change → Change value): put the measure on the Tooltip tile and pick it. Show it as a change (arrow, sign, colors) or as a plain value, with its own number format. Calculated change stays the default.
 

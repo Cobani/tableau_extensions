@@ -1600,6 +1600,60 @@
   // ---------------------------------------------------------------------------
   var layoutQueued = false;
 
+  /**
+   * Zone too low for the text: give up empty space first, then size. In this order: the blank
+   * explanation line, the padding above and below (down to 4 px), and last the text itself
+   * (only with "Shrink to fit" on). A card whose text fits is left exactly as it is.
+   * → true when something had to give: there is no room for a trend line then.
+   */
+  function fitHeight () {
+    var n = cfg.number;
+    var ex = cfg.explanation;
+    var pad = Number(cfg.card.padding) || 0;
+    var hasText = ex.show && !!String(ex.text || '').trim();
+    var head = el.icon.parentNode;
+
+    // Back to the settings first: the zone may have grown again.
+    el.card.style.paddingTop = el.card.style.paddingBottom = pad + 'px';
+    el.explanation.style.display = hasText || ex.reserveSpace ? '' : 'none';
+    el.title.style.fontSize = cfg.title.size + 'px';
+    el.explanation.style.fontSize = ex.size + 'px';
+    el.bottomText.style.fontSize = ex.size + 'px';
+    el.number.style.fontSize = n.size + 'px';
+    el.icon.style.zoom = '';
+    updateIconSpan();
+
+    var H = el.card.clientHeight;
+    if (H <= 0) return false;
+    var need = function () {
+      return head.offsetHeight + el.metricRow.offsetHeight + (cfg.bottom.mode === 'text' ? el.bottomText.offsetHeight : 0);
+    };
+    var h = need();
+    if (h <= H - 2 * pad) return false;
+
+    if (!hasText && ex.reserveSpace) {
+      el.explanation.style.display = 'none';
+      updateIconSpan();
+      h = need();
+    }
+    var tight = Math.min(pad, Math.max(4, Math.floor((H - h) / 2)));
+    el.card.style.paddingTop = el.card.style.paddingBottom = tight + 'px';
+    if (h <= H - 2 * tight || !n.shrinkToFit) return true;
+
+    var nodes = [el.title, el.explanation, el.bottomText, el.number, el.value, el.unitPre, el.unitPost, el.change];
+    var sizes = nodes.map(function (x) { return parseFloat(x.style.fontSize); });
+    var f = 1;
+    // A few rounds, because a smaller title can also wrap onto fewer lines.
+    for (var i = 0; i < 5 && h > H - 2 * tight && f > 0.35; i++) {
+      f = Math.max(0.35, f * Math.min(0.97, (H - 2 * tight) / h));
+      nodes.forEach(function (x, j) { x.style.fontSize = (sizes[j] * f) + 'px'; });
+      el.icon.style.zoom = String(f);
+      updateIconSpan();
+      h = need();
+    }
+    return true;
+  }
+
   function layout () {
     if (!cfg || el.card.classList.contains('is-empty')) return;
 
@@ -1622,6 +1676,8 @@
       }
     }
 
+    var tight = fitHeight();
+
     // Chart height as a share of the card (Figma: 108 of 245 px), but never
     // so tall that it runs into the number row on small zones.
     if (cfg.bottom.mode === 'chart') {
@@ -1629,7 +1685,7 @@
       var inner = el.card.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       var used = el.card.querySelector('.head').offsetHeight + el.metricRow.offsetHeight + 6;
       var want = Math.round(el.card.clientHeight * cfg.bottom.heightPct / 100);
-      el.bottom.style.height = Math.max(0, Math.min(want, inner - used)) + 'px';
+      el.bottom.style.height = (tight ? 0 : Math.max(0, Math.min(want, inner - used))) + 'px';
     } else {
       el.bottom.style.height = '';
     }
