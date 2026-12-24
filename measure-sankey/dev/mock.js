@@ -7,7 +7,7 @@
  * - Settings live in localStorage, so the chart and the Format dialog (two
  *   frames) see each other's changes, like they do inside Tableau. With nothing
  *   saved yet, most data sets start with sample levels (initialSettings).
- * - Sample data (made up): ?data=default | start | budget | transfers | auto | pills | negative | big | nonames
+ * - Sample data (made up): ?data=default | start | budget | transfers | longnames | auto | pills | negative | big | nonames
  * - Like Tableau, Measure Names / Measure Values arrive as one row per measure, last row first.
  */
 (function () {
@@ -62,6 +62,18 @@
           o[m[0]] = i < 8 ? { level: 1, group: i < 5 ? 'g1' : i < 7 ? 'g2' : 'g3' } : { level: 3, ownColor: true, color: ['#2B9D7E', '#E0AE3E', '#C9504A', '#8F94A3'][i - 8] };
           return o;
         }, { 'middle:1': { level: 2, label: 'Campaign balances' } })
+      }, SOURCES_LOOK)
+    },
+    longnames: {
+      measures: [['Money transferred in from accounts at other institutions', 212e6], ['Existing customers moving their current account balance', 174e6], ['Referrals', 61e6], ['Interdepartmental_reallocation_of_savings', 58e6], ['Gift cards and vouchers', 40e6],
+        ['Still in the promotional savings product after three months', 390e6], ['Moved back to the current account', 98e6], ['Paid out', 57e6]],
+      cfg: Object.assign({
+        middle: [{ id: 'middle:1', name: 'Total', value: 'larger' }],
+        measures: {
+          'middle:1': { level: 2, label: 'Balances collected during the whole campaign' }, 'Money transferred in from accounts at other institutions': { level: 1 }, 'Existing customers moving their current account balance': { level: 1 },
+          Referrals: { level: 1 }, Interdepartmental_reallocation_of_savings: { level: 1 }, 'Gift cards and vouchers': { level: 1 },
+          'Still in the promotional savings product after three months': { level: 3 }, 'Moved back to the current account': { level: 3 }, 'Paid out': { level: 3 }
+        }
       }, SOURCES_LOOK)
     },
     auto: {

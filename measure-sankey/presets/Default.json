@@ -128,7 +128,8 @@
       "valueColor": "#68707D",
       "lines": "auto",
       "percentDecimals": "auto",
-      "levels": {}
+      "levels": {},
+      "nameLines": 3
     },
     "links": {
       "color": "source",

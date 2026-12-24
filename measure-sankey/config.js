@@ -160,7 +160,8 @@
       showPercent: false, // share of the column total
       percentDecimals: 'auto', // auto (one below 10%) | 0 | 1
       levels: {}, // level number → { side, lines, value: 'yes' | 'no', percent: 'yes' | 'no', weight }; missing or '' = as above
-      maxWidth: 170, // px; longer names get an ellipsis
+      maxWidth: 170, // px; longer names go on to new lines
+      nameLines: 3, // most lines for a name (1-6); what is still too long gets an ellipsis
       halo: true, // white outline so text stays readable over links
       haloColor: '#FFFFFF',
       font: 'Lato',

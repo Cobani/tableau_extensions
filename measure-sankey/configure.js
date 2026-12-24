@@ -507,7 +507,8 @@
     g2.appendChild(checkboxRow('Show % of column total', 'labels.showPercent'));
     g2.appendChild(selectRow('Decimals of the %', 'labels.percentDecimals', [['auto', 'Auto (one below 10%)'], ['0', 'None'], ['1', 'One']]));
     g2.appendChild(numberRow('Max width (px)', 'labels.maxWidth', 40, 400, 5));
-    g2.appendChild(help('Longer names get an ellipsis (hover for the full name). Labels that would overlap are left out, smallest nodes first.'));
+    g2.appendChild(numberRow('Lines for long names', 'labels.nameLines', 1, 6, 1));
+    g2.appendChild(help('A name that doesn’t fit goes on to a new line, up to this many; then it gets “…” (hover for the full name). Where a column is crowded, names get fewer lines, and labels that still overlap are left out, smallest first.'));
     g2.appendChild(checkboxRow('Outline for readability', 'labels.halo'));
     g2.appendChild(colorRow('Outline color', 'labels.haloColor'));
 

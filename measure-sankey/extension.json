@@ -1,7 +1,7 @@
 {
   "file": "measure-sankey.trex",
   "id": "com.ilyascoban.vizext.measuresankey",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "name": "Measure Sankey",
   "description": "Sankey flow diagram made from measures: each measure is a node, you choose which level (column) it stands on and which measures it comes from. Hover to follow a flow.",
   "author": {

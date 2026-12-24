@@ -86,6 +86,9 @@ A measure is one total, so the data doesn't say how much of it went into another
 - **Double-click** a measure opens its settings. **Right-click**: *Format Extension…*.
 - **Save as picture**: a button in the top-right corner, shown on hover.
 
+- **Long names** go on to new lines (up to 3; *Nodes & labels → Lines for long names*, 1–6), breaking at spaces and after
+  `-`, `/` and `_`. Where a column is too crowded, names get fewer lines and end in “…”; hover shows the full name.
+
 ## Format dialog
 
 | Tab | Options |

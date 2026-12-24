@@ -758,7 +758,8 @@
     // vertical scale: one px-per-unit for every column, so heights compare across columns
     var ky = Infinity;
     var gaps = [];
-    var above = g.cols.map(function (c, L) { return Lb.show && labs[L].side === 'above' ? labelHeight(labs[L]) + 4 : 0; }); // labels on top of the nodes need room there
+    var room0 = { K: K, W: W, padL: padL, pitch: pitch, labs: labs, nodeW: nodeW, maxLw: maxLw };
+    var above = g.cols.map(function (c, L) { return Lb.show && labs[L].side === 'above' ? aboveHeight(g, L, room0) + 4 : 0; }); // labels on top of the nodes need room there
     g.cols.forEach(function (col, L) {
       var n = col.length;
       var gap = n > 1 ? Math.min(Math.max(Number(N.gap) || 0, above[L]), 0.35 * H / (n - 1)) : 0;
@@ -882,8 +883,6 @@
 
   function nameFontOf (lab) { return lab.weight + ' ' + cfg.labels.size + 'px ' + fontAttr(cfg.labels.font); }
   function valueFontOf () { return cfg.labels.valueWeight + ' ' + valueSize() + 'px ' + fontAttr(cfg.labels.font); }
-  function twoLines (lab) { return (lab.value || lab.percent) && lab.lines === 'two'; }
-  function labelHeight (lab) { return Math.round(twoLines(lab) ? cfg.labels.size * 1.2 + valueSize() * 1.2 : cfg.labels.size * 1.3); }
 
   /** The width the labels of a column would like to have. */
   function labelsWidth (g, L, lab) {
@@ -895,77 +894,158 @@
     }, 0);
   }
 
+  /** Text on up to `max` lines no wider than w: { lines, full } (full: nothing was cut). */
+  function wrapName (text, w, lab, max) {
+    var font = nameFontOf(lab); var size = cfg.labels.size;
+    return MsModel.wrap(text, max, function (t) { return textWidth(t, font, size) <= w; }, function (t) { return fitText(t, w, font, size); });
+  }
+
   /**
-   * Labels beside or above the nodes (Format → Nodes & labels; per level: MsModel.labelOf).
-   * Labels that clash move apart a little. Where that isn't enough, biggest nodes first: a label that would touch one already placed drops to one line, then is hidden.
+   * One label as rows: { rows: [{ name, value }], h, cut } (value under the name, or behind its last line).
+   * max: most lines for the name. inline: value behind the name; when it doesn't fit there, it goes on its
+   * own line (max > 1), the name gives way (levels that ask for one line) or the value is left out.
    */
+  function composeLabel (g, n, lab, avail, max, inline) {
+    var size = cfg.labels.size;
+    var vSize = valueSize();
+    var v = valueLine(g, n, lab);
+    var rows; var cut;
+    var nameW = avail;
+    if (v) v = fitText(v, avail, valueFontOf(), vSize);
+    var vw = v ? textWidth(v, valueFontOf(), vSize) + 5 : 0;
+    var fits = function (line) { return textWidth(line, nameFontOf(lab), size) + vw <= avail; };
+    if (v && inline && max === 1 && lab.lines === 'one' && !fits(n.label) && avail - vw >= 30) nameW = avail - vw;
+    var wrapped = wrapName(n.label, nameW, lab, max);
+    cut = !wrapped.full;
+    rows = wrapped.lines.map(function (t) { return { name: t }; });
+    if (!rows.length) return null;
+    if (v) {
+      if (inline && fits(rows[rows.length - 1].name)) rows[rows.length - 1].value = v;
+      else if (!inline || max > 1) rows.push({ value: v });
+      else cut = true;
+    }
+    var names = wrapped.lines.length;
+    return { rows: rows, cut: cut, h: Math.round(rows.length === 1 ? size * 1.3 : names * size * 1.2 + (rows.length - names) * vSize * 1.2) };
+  }
+
+  /** The room a column's labels have beside / above their nodes. */
+  function labelRoom (L, m) {
+    var side = m.labs[L].side;
+    var avail;
+    if (side === 'above') {
+      // up to the nodes on both sides when nothing stands in between, else half way
+      var away = (L === 0 || m.labs[L - 1].side === 'left') && (L === m.K - 1 || m.labs[L + 1].side === 'right');
+      avail = m.K === 1 ? m.W - 4 : L > 0 && L < m.K - 1 && away ? 2 * (m.pitch - m.nodeW) - 10 : m.pitch - 10;
+    }
+    else if (side === 'right') avail = L < m.K - 1 ? m.pitch - m.nodeW - 10 : m.W - (m.padL + L * m.pitch + m.nodeW + 6) - 2;
+    else avail = L > 0 ? m.pitch - m.nodeW - 10 : m.padL + L * m.pitch - 6 - 2;
+    // two labels face each other across this gap
+    if ((side === 'right' && L < m.K - 1 && m.labs[L + 1].side === 'left') || (side === 'left' && L > 0 && m.labs[L - 1].side === 'right')) avail = (m.pitch - m.nodeW - 14) / 2;
+    return Math.min(avail, m.maxLw);
+  }
+
+  function nameLines () { return Math.max(1, Math.min(6, Math.round(Number(cfg.labels.nameLines)) || 1)); }
+
+  /** Height of the tallest label above a node of this column. */
+  function aboveHeight (g, L, m) {
+    var lab = m.labs[L];
+    var avail = labelRoom(L, m);
+    return g.cols[L].reduce(function (h, n) {
+      var c = avail < 26 ? null : composeLabel(g, n, lab, avail, nameLines(), lab.lines !== 'two');
+      return Math.max(h, c ? c.h : 0);
+    }, 0);
+  }
+
+  /**
+   * Where each label of a column goes: { node id: { c: composed label, top } }.
+   * Beside the nodes: first every label in full, clashing ones moved apart a little; names get fewer
+   * lines until that works. In a column too crowded even for that: biggest nodes first, on one line each,
+   * a label that would touch another is hidden. Names that were cut then wrap where there is room.
+   */
+  function placeLabels (g, L, m) {
+    var lab = m.labs[L];
+    var avail = labelRoom(L, m);
+    var out = {};
+    if (avail < 26) return out;
+    var col = g.cols[L];
+    var most = nameLines();
+    var one = lab.lines === 'one';
+    var lo = m.hdrH; var hi = m.hdrH + m.H;
+    var at = function (n, h) { return Math.max(lo, Math.min(n.y + n.h / 2 - h / 2, hi - h)); };
+    if (lab.side === 'above') {
+      col.forEach(function (n) {
+        var c = composeLabel(g, n, lab, avail, most, lab.lines !== 'two');
+        if (c) out[n.id] = { c: c, top: n.y - c.h - 3 };
+      });
+      return out;
+    }
+    var ys = col.slice().sort(function (p, q) { return p.y - q.y; });
+    for (var max = most; max >= 1; max--) {
+      var cs = ys.map(function (n) { return composeLabel(g, n, lab, avail, max, one); });
+      if (cs.some(function (c) { return !c; })) break;
+      var tall = Math.max.apply(null, cs.map(function (c) { return c.h; }));
+      var tops = MsModel.spread(ys.map(function (n, i) { return { top: at(n, cs[i].h), h: cs[i].h }; }), lo, hi + 3, Math.max(Math.round(cfg.labels.size * 1.3), tall / 2));
+      if (!tops) continue;
+      ys.forEach(function (n, i) { out[n.id] = { c: cs[i], top: tops[i] }; });
+      break;
+    }
+    var free = function (n, c, top) {
+      return col.every(function (o) {
+        var p = out[o.id];
+        return o === n || !p || top >= p.top + p.c.h + 1 || top + c.h <= p.top - 1;
+      });
+    };
+    var bySize = col.slice().sort(function (p, q) { return q.value - p.value; });
+    var tryAll = function (n, list) {
+      list.some(function (x) {
+        var c = composeLabel(g, n, lab, avail, x[0], x[1]);
+        if (!c || !free(n, c, at(n, c.h))) return false;
+        out[n.id] = { c: c, top: at(n, c.h) };
+        return true;
+      });
+    };
+    var placed = Object.keys(out).length > 0;
+    if (!placed) bySize.forEach(function (n) { tryAll(n, one ? [[1, true]] : [[1, false], [1, true]]); });
+    var wraps = [];
+    for (var k = most; k > 1; k--) wraps.push([k, one]);
+    bySize.forEach(function (n) { if (out[n.id] && out[n.id].c.cut) tryAll(n, wraps); });
+    return out;
+  }
+
+  /** Labels beside or above the nodes (Format → Nodes & labels; per level: MsModel.labelOf). */
   function drawLabels (g, m) {
     var Lb = cfg.labels;
-    var K = m.K, pitch = m.pitch, nodeW = m.nodeW;
     var valSize = valueSize();
-    var valFont = valueFontOf();
-    var lh1 = Math.round(Lb.size * 1.3);
-    var lh2 = Math.round(Lb.size * 1.2 + valSize * 1.2);
     var halo = Lb.halo ? ' stroke="' + Lb.haloColor + '" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' : '';
     var valAttr = ' font-size="' + valSize + '" font-weight="' + Lb.valueWeight + '" fill="' + Lb.valueColor + '"';
     var html = '';
     g.cols.forEach(function (col, L) {
       var lab = m.labs[L];
       var side = lab.side;
-      var nameFont = nameFontOf(lab);
-      var avail;
-      if (side === 'above') avail = K > 1 ? pitch - 10 : m.W - 4;
-      else if (side === 'right') avail = L < K - 1 ? pitch - nodeW - 10 : m.W - (m.padL + L * pitch + nodeW + 6) - 2;
-      else avail = L > 0 ? pitch - nodeW - 10 : m.padL + L * pitch - 6 - 2;
-      // two labels face each other across this gap
-      if ((side === 'right' && L < K - 1 && m.labs[L + 1].side === 'left') || (side === 'left' && L > 0 && m.labs[L - 1].side === 'right')) avail = (pitch - nodeW - 14) / 2;
-      avail = Math.min(avail, m.maxLw);
-      if (avail < 26) return;
-      var placed = [];
-      // first try: every label in full, clashing ones moved apart a little
-      var full = null;
-      if (side !== 'above') {
-        var ys = col.slice().sort(function (p, q) { return p.y - q.y; });
-        var hs = lab.lines !== 'one' && valueLine(g, ys[0], lab) ? lh2 : lh1;
-        var tops = MsModel.spread(ys.map(function (n) { return { top: Math.max(m.hdrH, Math.min(n.y + n.h / 2 - hs / 2, m.hdrH + m.H - hs)), h: hs }; }), m.hdrH, m.hdrH + m.H + 3, lh1);
-        if (tops) { full = {}; ys.forEach(function (n, i) { full[n.id] = tops[i]; }); }
-      }
-      col.slice().sort(function (p, q) { return q.value - p.value; }).forEach(function (n) {
-        var cy = n.y + n.h / 2;
-        var vline = valueLine(g, n, lab);
-        var tryH = !vline || lab.lines === 'one' ? [lh1] : side === 'above' ? [twoLines(lab) ? lh2 : lh1] : [lh2, lh1];
-        for (var k = 0; k < tryH.length; k++) {
-          var hh = tryH[k];
-          var top = full && k === 0 ? full[n.id] : side === 'above' ? n.y - hh - 3 : Math.max(m.hdrH, Math.min(cy - hh / 2, m.hdrH + m.H - hh));
-          if (!full && placed.some(function (p) { return top < p[1] + 1 && top + hh > p[0] - 1; })) continue;
-          var two = !!vline && hh === lh2;
-          var cx = n.x + nodeW / 2;
-          var w = Math.min(avail, textWidth(n.label, nameFont, Lb.size));
-          var x = (side === 'right' ? n.x + nodeW + 6 : side === 'left' ? n.x - 6 : K === 1 ? cx : Math.max(w / 2, Math.min(m.W - w / 2, cx))).toFixed(1);
-          var body;
-          var shownAll = true;
-          var vw = vline ? textWidth(vline, valFont, valSize) + 5 : 0;
-          if (two) {
-            var fn = fitText(n.label, avail, nameFont, Lb.size);
-            var fv = fitText(vline, avail, valFont, valSize);
-            shownAll = fn === n.label && fv === vline;
-            if (!fn) continue;
-            body = '<tspan x="' + x + '" y="' + (top + Lb.size * 0.95).toFixed(1) + '">' + esc(fn) + '</tspan>' +
-              '<tspan x="' + x + '" y="' + (top + Lb.size * 1.2 + valSize * 0.95).toFixed(1) + '"' + valAttr + '>' + esc(fv) + '</tspan>';
+      var spots = placeLabels(g, L, m);
+      col.forEach(function (n) {
+        var p = spots[n.id];
+        if (!p) return;
+        var w = p.c.rows.reduce(function (a, r) {
+          return Math.max(a, (r.name ? textWidth(r.name, nameFontOf(lab), Lb.size) : 0) + (r.value ? textWidth(r.value, valueFontOf(), valSize) + 5 : 0));
+        }, 0);
+        var x = (side === 'right' ? n.x + m.nodeW + 6 : side === 'left' ? n.x - 6 : Math.max(w / 2, Math.min(m.W - w / 2, n.x + m.nodeW / 2))).toFixed(1);
+        var y = p.top;
+        var body = p.c.rows.map(function (r) {
+          var t;
+          if (r.name) {
+            t = '<tspan x="' + x + '" y="' + (y + Lb.size * (p.c.rows.length === 1 ? 1 : 0.95)).toFixed(1) + '">' + esc(r.name) + '</tspan>' +
+              (r.value ? '<tspan' + valAttr + ' dx="5">' + esc(r.value) + '</tspan>' : '');
+            y += Lb.size * 1.2;
           } else {
-            // one line: the name gives way to the value when the level asks for one line, else the value goes
-            var keep = vline && (textWidth(n.label, nameFont, Lb.size) + vw <= avail || (lab.lines === 'one' && avail - vw >= 30));
-            var fn1 = fitText(n.label, keep ? avail - vw : avail, nameFont, Lb.size);
-            if (!fn1) continue;
-            shownAll = fn1 === n.label && (!vline || keep);
-            body = '<tspan x="' + x + '" y="' + (top + Lb.size).toFixed(1) + '">' + esc(fn1) + '</tspan>' + (keep ? '<tspan' + valAttr + ' dx="5">' + esc(vline) + '</tspan>' : '');
+            t = '<tspan x="' + x + '" y="' + (y + valSize * 0.95).toFixed(1) + '"' + valAttr + '>' + esc(r.value) + '</tspan>';
           }
-          placed.push([top, top + hh]);
-          html += '<text class="lb" data-l="' + n.i + '" text-anchor="' + (side === 'right' ? 'start' : side === 'left' ? 'end' : 'middle') + '"' + halo + ' fill="' + Lb.color +
-            '" style="font-family:' + m.bFont + ';font-size:' + Lb.size + 'px;font-weight:' + lab.weight + '">' +
-            (shownAll ? '' : '<title>' + esc(n.label + (vline ? ' · ' + vline : '')) + '</title>') + body + '</text>';
-          break;
-        }
+          return t;
+        }).join('');
+        var vline = valueLine(g, n, lab);
+        html += '<text class="lb" data-l="' + n.i + '" text-anchor="' + (side === 'right' ? 'start' : side === 'left' ? 'end' : 'middle') + '"' + halo + ' fill="' + Lb.color +
+          '" style="font-family:' + m.bFont + ';font-size:' + Lb.size + 'px;font-weight:' + lab.weight + '">' +
+          (p.c.cut ? '<title>' + esc(n.label + (vline ? ' · ' + vline : '')) + '</title>' : '') + body + '</text>';
       });
     });
     return html;

@@ -138,7 +138,8 @@
           "lines": "two",
           "percent": "yes"
         }
-      }
+      },
+      "nameLines": 3
     },
     "links": {
       "color": "outer",

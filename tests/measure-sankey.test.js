@@ -229,3 +229,17 @@ test('labels that clash move apart as little as possible, and give up when it wo
   assert.equal(M.spread([{ top: 0, h: 10 }, { top: 0, h: 10 }, { top: 0, h: 10 }, { top: 0, h: 10 }], 0, 100, 10), null);
   assert.equal(M.spread([{ top: 0, h: 10 }, { top: 5, h: 10 }], 0, 15, 10), null);
 });
+
+test('long names go on to new lines; only what is left after the last line is cut', function () {
+  const w = function (text, max, width) {
+    return plain(M.wrap(text, max, function (t) { return t.length <= width; }, function (t) { return t.length <= width ? t : t.slice(0, width - 1).trim() + '…'; }));
+  };
+  assert.deepEqual(w('Revenue', 3, 12), { lines: ['Revenue'], full: true });
+  assert.deepEqual(w('Back to current account', 3, 12), { lines: ['Back to', 'current', 'account'], full: true });
+  assert.deepEqual(w('Back to current account', 2, 12), { lines: ['Back to', 'current acc…'], full: false });
+  assert.deepEqual(w('Back to current account', 1, 12), { lines: ['Back to cur…'], full: false });
+  assert.deepEqual(w('total_net_sales-EUR', 3, 10), { lines: ['total_net_', 'sales-EUR'], full: true });
+  assert.deepEqual(w('Interdepartmental', 3, 10), { lines: ['Interdepar', 'tmental'], full: true });
+  assert.deepEqual(w('Promotion balances', 3, 7), { lines: ['Promot…'], full: false }); // short words are never split
+  assert.deepEqual(w('Interdepartmental', 3, 4), { lines: ['Int…'], full: false });
+});

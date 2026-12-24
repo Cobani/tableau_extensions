@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-sankey.trex`.
 
+## 1.3.0 — 2026-12-24
+- Long measure names go on to new lines instead of being cut off, up to 3 lines (Format → Nodes & labels → Lines for long names).
+
 ## 1.2.0 — 2026-12-24
 - Links can take the color of the measure instead of the total (Links & highlight → Color), numbers can always show three digits (Numbers), and a new preset: Sources and uses.
 - Labels outside the chart or above the node, on one or two lines, with their own position, value, % and weight per level (Format → Nodes & labels). Labels that clash move apart instead of being left out.

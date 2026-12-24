@@ -349,6 +349,36 @@
   }
 
   /**
+   * Text on up to `max` lines. fits(text) says whether a line is narrow enough, cut(text) shortens one with
+   * an ellipsis. Breaks at spaces and after - / _ ; only words of more than 14 letters
+   * are broken inside, when at least six letters fit. → { lines, full } (full: nothing was cut).
+   */
+  function wrap (text, max, fits, cut) {
+    const str = String(text).replace(/\s+/g, ' ').trim();
+    const words = (str.match(/ ?[^ \-/_]*[-/_]*/g) || []).filter(Boolean);
+    const lines = [];
+    let rest = str;
+    while (rest) {
+      if (fits(rest)) { lines.push(rest); return { lines: lines, full: true }; }
+      if (lines.length >= max - 1) break;
+      let line = '';
+      while (words.length && fits((line + words[0]).trim())) line += words.shift();
+      if (!line.trim()) {
+        const w = words[0].trim();
+        let n = w.length;
+        while (n > 0 && !fits(w.slice(0, n))) n--;
+        if (n < 6 || w.length <= 14) break;
+        line = w.slice(0, n);
+        words[0] = w.slice(n);
+      }
+      lines.push(line.trim());
+      rest = words.join('').trim();
+    }
+    if (rest) { const c = cut(rest); if (c) lines.push(c); }
+    return { lines: lines, full: !rest };
+  }
+
+  /**
    * Label tops moved apart just enough not to touch, each as close as possible to where it wants to be.
    * items: [{ top, h }] from top to bottom → [top], or null when they don't fit between lo and hi or one
    * would move further than `limit` from its node.
@@ -413,5 +443,5 @@
     return out;
   }
 
-  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, topLevel: topLevel, newMiddle: newMiddle, insertMiddle: insertMiddle, removeMiddle: removeMiddle, possibleSources: possibleSources, labelOf: labelOf, spread: spread, outerEnd: outerEnd, groupOf: groupOf, build: build, trace: trace };
+  window.MsModel = { MAX_LEVELS: MAX_LEVELS, measureCfg: measureCfg, placement: placement, topLevel: topLevel, newMiddle: newMiddle, insertMiddle: insertMiddle, removeMiddle: removeMiddle, possibleSources: possibleSources, labelOf: labelOf, spread: spread, wrap: wrap, outerEnd: outerEnd, groupOf: groupOf, build: build, trace: trace };
 })();
