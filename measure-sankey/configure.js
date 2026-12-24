@@ -327,6 +327,7 @@
         if (!dragging) {
           if (Math.abs(ev.clientX - sx) < 5 && Math.abs(y - sy) < 5) return;
           dragging = true;
+          window.focus(); // so Esc reaches this window even when nothing in it was clicked before
           grab = sy - item.getBoundingClientRect().top;
           item.classList.add('is-dragged');
           box.classList.add('is-sorting');
