@@ -103,6 +103,16 @@
     }
   };
 
+  /**
+   * One number format for some series (cfg.seriesFormats is a list of these): a group, or a single
+   * series with its own format. Series in none of them use cfg.format.
+   */
+  var SERIES_FORMAT = {
+    name: '', // empty → the names of its series
+    keys: [], // series keys, or a measure's key = every Color member of that measure
+    format: fmtCopy()
+  };
+
   /** One reference line (cfg.refs is a list of these). */
   var REF = {
     show: true,
@@ -205,6 +215,7 @@
       tooltipFull: true // tooltips show full numbers (Tableau's format when available)
     },
     format: fmtCopy(),
+    seriesFormats: [], // list of SERIES_FORMAT
 
     // ---- Chart ------------------------------------------------------------
     chart: {
@@ -409,6 +420,30 @@
     return merge(cfg.seriesDefaults, cfg.series[key]);
   }
 
+  /** One entry of cfg.seriesFormats, with defaults for keys added later. */
+  function seriesFormatCfg (e) {
+    return merge(SERIES_FORMAT, e);
+  }
+
+  /**
+   * Which entry of cfg.seriesFormats a series uses: its own key first, then its measure's (so a
+   * Color member that appears later gets the measure's format too). -1 = the shared format.
+   */
+  function seriesFormatIndex (cfg, key, mkey) {
+    var list = cfg.seriesFormats || [];
+    var find = function (k) {
+      return list.findIndex(function (e) { return e && Array.isArray(e.keys) && e.keys.indexOf(k) >= 0; });
+    };
+    var i = find(key);
+    return i < 0 && mkey != null && mkey !== key ? find(mkey) : i;
+  }
+
+  /** The series' own or group number format, or null when it uses the shared one. */
+  function seriesFormat (cfg, key, mkey) {
+    var i = seriesFormatIndex(cfg, key, mkey);
+    return i < 0 ? null : seriesFormatCfg(cfg.seriesFormats[i]).format;
+  }
+
   /** One reference line, with defaults for keys added later. */
   function refCfg (r) {
     return merge(REF, r);
@@ -565,6 +600,7 @@
     THEME_MAP: THEME_MAP,
     SERIES: SERIES,
     REF: REF,
+    SERIES_FORMAT: SERIES_FORMAT,
     EVENT: EVENT,
     FORMAT: FORMAT,
     PALETTES: PALETTES,
@@ -580,6 +616,9 @@
     write: write,
     seriesCfg: seriesCfg,
     refCfg: refCfg,
+    seriesFormatCfg: seriesFormatCfg,
+    seriesFormatIndex: seriesFormatIndex,
+    seriesFormat: seriesFormat,
     paletteColor: paletteColor,
     paletteColors: paletteColors,
     pickScale: pickScale,

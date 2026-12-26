@@ -166,7 +166,7 @@
     var payload = JSON.stringify({
       focus: focus || null,
       series: list.map(function (s) {
-        return { key: s.key, name: s.name, color: s.color, measure: s.mkey, member: s.member };
+        return { key: s.key, name: s.name, color: s.color, measure: s.mkey, measureName: s.mname, member: s.member };
       }),
       xs: model ? model.xs.map(function (x) { return x.label; }) : [],
       hasTime: !!(model && model.hasTime),
@@ -632,6 +632,10 @@
       (cfg.refs || []).forEach(function (r) {
         if (r && r.series) { var nk = move(r.series); if (nk !== r.series) { r.series = nk; dirty = true; } }
       });
+      (cfg.seriesFormats || []).forEach(function (e) {
+        if (!e || !Array.isArray(e.keys)) return;
+        e.keys = e.keys.map(function (k) { var nk = move(k); if (nk !== k) dirty = true; return nk; });
+      });
       if (hidden[oldK]) { hidden[newK] = true; delete hidden[oldK]; }
     });
 
@@ -649,8 +653,10 @@
       return {
         key: s.key,
         mkey: s.mkey,
+        mname: (model.measures.find(function (m) { return m.key === s.mkey; }) || {}).name || s.mkey,
         member: s.member,
         name: sc.label || s.name,
+        nf: Lc.seriesFormat(cfg, s.key, s.mkey), // its own / group number format, null = the shared one
         vals: s.vals,
         fvs: s.fvs || [],
         ris: s.ris || [],
@@ -669,14 +675,30 @@
   // ---------------------------------------------------------------------------
   // Number text
   // ---------------------------------------------------------------------------
-  function fmt (v, fv) {
-    return Lc.formatNumber(v, cfg.format, { fv: fv });
+  /** `nf`: the series' own number format; null / nothing = the shared format. */
+  function fmt (v, fv, nf) {
+    return Lc.formatNumber(v, nf || cfg.format, { fv: fv });
+  }
+
+  /** The number format these series have in common, or null (= the shared format) when they differ. */
+  function commonFormat (list) {
+    if (!list.length || !list[0].nf) return null;
+    var first = JSON.stringify(list[0].nf);
+    return list.every(function (s) { return JSON.stringify(s.nf) === first; }) ? list[0].nf : null;
   }
 
   /** Full, unabbreviated value for tooltips (Tableau's own text when it is a single value). */
-  function fullText (v, fv) {
-    if (!cfg.numbers.tooltipFull) return fmt(v, fv);
-    var f = cfg.format;
+  function fullText (v, fv, nf) {
+    if (!cfg.numbers.tooltipFull) return fmt(v, fv, nf);
+    var f = nf || cfg.format;
+    if (nf && f.scale === 'none') return fmt(v, fv, nf); // already a full number: exactly as formatted
+    if (nf && fv && !/^percent/.test(f.scale)) {
+      // Tableau's digits with this series' unit and negative style.
+      var w = Lc.clone(f);
+      w.scale = 'workbook';
+      if (w.unit && String(fv).indexOf(w.unit) >= 0) w.unit = '';
+      return Lc.formatNumber(v, w, { fv: fv });
+    }
     if (fv && (f.scale === 'workbook' || f.scale === 'dynamic' || /^[KMB]$/.test(f.scale) || f.scale === 'none')) return String(fv);
     var g = Lc.clone(f);
     if (g.scale === 'percentDynamic') g.scale = 'percent';
@@ -846,7 +868,7 @@
       var latest = '';
       if (lg.showLatest && !s.band) {
         var li = lastIndex(s.vals);
-        if (li >= 0) latest = '<span class="lg-val">' + esc(fmt(s.vals[li], s.fvs[li])) + '</span>';
+        if (li >= 0) latest = '<span class="lg-val">' + esc(fmt(s.vals[li], s.fvs[li], s.nf)) + '</span>';
       }
       return '<button type="button" class="lg-item' + (hidden[s.key] ? ' is-off' : '') + '" data-key="' + esc(s.key) + '"' +
         ' title="' + esc(lg.interactive ? 'Click to hide or show. Double-click to format.' : s.name) + '">' +
@@ -976,9 +998,9 @@
   }
 
   /** Tick label texts, adding decimals until they are distinct (1.2K, 1.4K rather than 1K, 1K). */
-  function tickTexts (a, sc, pct) {
+  function tickTexts (a, sc, pct, nf) {
     if (pct) return sc.ticks.map(function (t) { return Math.round(t * 100) + '%'; });
-    var af = a.useGlobalFormat ? cfg.format : a.fmt;
+    var af = a.useGlobalFormat ? (nf || cfg.format) : a.fmt; // nf: the format shared by every series on this axis
     var maxTick = Math.max.apply(null, sc.ticks.map(Math.abs));
     var force = af.scale === 'dynamic' ? Lc.pickScale(maxTick, 'dynamic')
       : af.scale === 'percentDynamic' ? Lc.pickScale(af.pctFromRatio ? maxTick * 100 : maxTick, 'dynamic') : null;
@@ -1111,11 +1133,11 @@
     return (cfg.refs || []).map(function (raw) { return Lc.refCfg(raw); }).filter(function (r) { return r.show; }).map(function (r) {
       var axis = r.axis === 'right' ? 'right' : 'left';
       var v;
+      var src = act.filter(function (s) { return s.axis === axis; });
       if (r.kind === 'constant') {
         v = Number(r.value);
       } else {
-        var src = r.series ? list.filter(function (s) { return s.key === r.series; })
-          : act.filter(function (s) { return s.axis === axis; });
+        if (r.series) src = list.filter(function (s) { return s.key === r.series; });
         if (r.series && src[0]) {
           var on = act.find(function (s) { return s.key === r.series; });
           if (on) axis = on.axis;
@@ -1131,7 +1153,7 @@
       }
       if (!isFinite(v)) return null;
       var name = r.label || REF_NAMES[r.kind] || 'Reference';
-      return { r: r, v: v, axis: axis, text: name + (r.showValue ? ' ' + fmt(v) : '') };
+      return { r: r, v: v, axis: axis, text: name + (r.showValue ? ' ' + fmt(v, null, commonFormat(src)) : '') };
     }).filter(Boolean);
   }
 
@@ -1206,9 +1228,10 @@
     var padL = 0;
     var padR = 0;
     if (sharedY) {
-      extra = { left: [], right: [] };
+      extra = { left: [], right: [], act: [] };
       shownGroups.forEach(function (g) {
         var r = drawPlot(svg, g.list, cw, ch - titleH, { dry: 1 });
+        if (r) extra.act = extra.act.concat(r.act);
         if (r) ['left', 'right'].forEach(function (side) { r.vals[side].forEach(function (v) { extra[side].push(v); }); });
       });
       shownGroups.forEach(function (g) {
@@ -1332,7 +1355,7 @@
     });
     if (bandOn) [bl, bu].forEach(function (s) { s.vals.forEach(function (v) { vals[bandSide].push(v); }); });
     refs.forEach(function (rf) { vals[rf.axis].push(rf.v); });
-    if (opts.dry === 1) return { vals: vals };
+    if (opts.dry === 1) return { vals: vals, act: act };
     if (opts.extra) ['left', 'right'].forEach(function (side) { opts.extra[side].forEach(function (v) { vals[side].push(v); }); });
     var onSide = function (side) {
       return act.some(function (s) { return s.axis === side; }) || (bandOn && bandSide === side) ||
@@ -1347,8 +1370,13 @@
     // ---- margins ------------------------------------------------------------
     var showL = !!scL && aL.show && !opts.hideL;
     var showR = !!scR && aR.show && !opts.hideR;
-    var txL = showL ? tickTexts(aL, scL, pctLeft) : [];
-    var txR = showR ? tickTexts(aR, scR, false) : [];
+    // An axis on "Use shared format" follows its series when they all have the same format
+    // (panels with one shared scale: the series of every panel, so all panels read the same).
+    var onAxis = function (side) { return commonFormat((opts.extra ? opts.extra.act : act).filter(function (s) { return s.axis === side; })); };
+    var nfL = onAxis('left');
+    var nfR = onAxis('right');
+    var txL = showL ? tickTexts(aL, scL, pctLeft, nfL) : [];
+    var txR = showR ? tickTexts(aR, scR, false, nfR) : [];
     var maxW = function (arr, a) { return arr.length ? Math.max.apply(null, arr.map(function (t) { return textWidth(t, a.size, a.weight, a.font); })) : 0; };
     var titleL = showL && aL.title ? aL.size + 6 : 0;
     var titleR = showR && aR.title ? aR.size + 6 : 0;
@@ -1356,8 +1384,8 @@
     var right = showR ? Math.ceil(maxW(txR, aR)) + 8 + titleR : 6;
     if (opts.dry === 2) {
       // natural margins with the axes shown (the hide flags do not apply in this pass)
-      var nl = aL.show && scL ? Math.ceil(maxW(tickTexts(aL, scL, pctLeft), aL)) + 8 + (aL.title ? aL.size + 6 : 0) : 6;
-      var nr = aR.show && scR ? Math.ceil(maxW(tickTexts(aR, scR, false), aR)) + 8 + (aR.title ? aR.size + 6 : 0) : 6;
+      var nl = aL.show && scL ? Math.ceil(maxW(tickTexts(aL, scL, pctLeft, nfL), aL)) + 8 + (aL.title ? aL.size + 6 : 0) : 6;
+      var nr = aR.show && scR ? Math.ceil(maxW(tickTexts(aR, scR, false, nfR), aR)) + 8 + (aR.title ? aR.size + 6 : 0) : 6;
       return { left: nl, right: nr };
     }
     if (opts.padL != null) left = opts.padL;
@@ -1369,7 +1397,7 @@
       var sc = s.sc;
       if (sc.labels === 'last') {
         var li = lastIndex(s.vals);
-        if (li >= 0) lastRoom = Math.max(lastRoom, textWidth(fmt(s.vals[li], s.fvs[li]), sc.labelSize, sc.labelWeight, family) + sc.markerSize + 10);
+        if (li >= 0) lastRoom = Math.max(lastRoom, textWidth(fmt(s.vals[li], s.fvs[li], s.nf), sc.labelSize, sc.labelWeight, family) + sc.markerSize + 10);
       } else if (sc.labels !== 'none') {
         top = Math.max(top, sc.labelSize + 10);
       }
@@ -1605,7 +1633,7 @@
       var lo = lb.length > 1 && sc.labels === 'minmax' ? lb[0] : -1;
       lb.forEach(function (k) {
         if (!isFinite(s.y1[k])) return;
-        var text = fmt(s.vals[k], s.fvs[k]);
+        var text = fmt(s.vals[k], s.fvs[k], s.nf);
         var yy = yf(s.y1[k]);
         if (sc.labels === 'last') {
           lastLabs.push({ key: s.key, text: text, x: xpx[k] + sc.markerSize + 5, y: yy, color: lc, size: sc.labelSize, weight: sc.labelWeight });
@@ -1987,7 +2015,7 @@
     var x = model.xs[i];
     var rows = view.act.filter(function (a) { return isFinite(a.s.vals[i]); }).map(function (a) {
       var share = view.mode === 'percent' && a.s.stacked ? a.s.y1[i] - a.s.y0[i] : null;
-      return { name: a.s.name, color: a.s.color, v: a.s.vals[i], fv: a.s.fvs[i], share: share, area: a.s.isArea, stacked: a.s.stacked,
+      return { name: a.s.name, color: a.s.color, v: a.s.vals[i], fv: a.s.fvs[i], nf: a.s.nf, share: share, area: a.s.isArea, stacked: a.s.stacked,
         ch: pointChange(a.s, i) };
     });
     var prevLabel = i > 0 && model.xs[i - 1] ? pointText(model.xs[i - 1]) : '';
@@ -2000,19 +2028,19 @@
       (anyCh && prevLabel ? '<span class="tt-vs">vs ' + esc(prevLabel) + '</span>' : '') + '</div><div class="tt-rows">';
     html += rows.map(function (r) {
       return '<div class="tt-item"><div class="tt-row"><span class="sw' + (r.area ? '' : ' sw--line') + '" style="background:' + r.color + '"></span><span class="nm">' +
-        esc(r.name) + '</span><span class="vl">' + esc(fullText(r.v, r.fv)) +
+        esc(r.name) + '</span><span class="vl">' + esc(fullText(r.v, r.fv, r.nf)) +
         (r.share != null ? ' <span class="pc">' + esc(Lc.fixed(r.share * 100, 1)) + '%</span>' : '') + '</span></div>' +
         (r.ch ? changeHtml(r.ch, i) : '') + '</div>';
     }).join('');
     var stacked = rows.filter(function (r) { return r.stacked; });
     if (cfg.chart.tooltipTotal && stacked.length > 1) {
       var tot = stacked.reduce(function (s, r) { return s + r.v; }, 0);
-      html += '<div class="tt-row tt-total"><span class="sw sw--none"></span><span class="nm">Total</span><span class="vl">' + esc(fullText(tot)) + '</span></div>';
+      html += '<div class="tt-row tt-total"><span class="sw sw--none"></span><span class="nm">Total</span><span class="vl">' + esc(fullText(tot, null, commonFormat(stacked))) + '</span></div>';
     }
     if (view.band && isFinite(view.band.lower.vals[i]) && isFinite(view.band.upper.vals[i])) {
       html += '<div class="tt-row"><span class="sw sw--band" style="background:' + (Lc.normalizeHex(cfg.band.color) || '#2F4B7C') + '"></span><span class="nm">' +
-        esc(cfg.band.label || 'Range') + '</span><span class="vl">' + esc(fullText(view.band.lower.vals[i], view.band.lower.fvs[i])) + ' – ' +
-        esc(fullText(view.band.upper.vals[i], view.band.upper.fvs[i])) + '</span></div>';
+        esc(cfg.band.label || 'Range') + '</span><span class="vl">' + esc(fullText(view.band.lower.vals[i], view.band.lower.fvs[i], view.band.lower.nf)) + ' – ' +
+        esc(fullText(view.band.upper.vals[i], view.band.upper.fvs[i], view.band.upper.nf)) + '</span></div>';
     }
     var zf = cfg.background.tooltip ? ExtZones.find(model.zoneFields, cfg.background) : null;
     if (zf && zf.tile !== 'Date' && zf.vals[i] != null) {
@@ -2090,7 +2118,7 @@
       dir: dir,
       color: Lc.normalizeHex(dir === 'flat' ? c.neutralColor : good ? c.positiveColor : c.negativeColor) || '#68707D',
       text: (dir === 'up' ? '+' : dir === 'down' ? '-' : '') + Lc.fixed(Math.abs(amount), dec) + suffix,
-      prev: c.showPrevious ? fullText(prev, s.fvs[j]) : null,
+      prev: c.showPrevious ? fullText(prev, s.fvs[j], s.nf) : null,
       prevIdx: j
     };
   }

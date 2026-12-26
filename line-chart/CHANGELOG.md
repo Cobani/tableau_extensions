@@ -2,6 +2,10 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `line-chart.trex`.
 
+## 1.9.0 — 2026-12-26
+- Axes set to Use shared format follow the series' own format when every series on that axis has the same one.
+- Number formats per series: give one series its own format (Format → Series → Number format), or a group of series a shared one (Format → Numbers → Add a series format). Used by value labels, the legend, reference lines and the tooltip. Existing charts look the same.
+
 ## 1.8.0 — 2026-12-23
 - Background by a field (Format → Background): drop a field such as a phase, season or campaign on Tableau’s Detail tile and pick it, and the plot is painted in colored zones, one per value, with the names under the chart and in the tooltip. Opacity, colors and name placement can be changed. Off by default.
 

@@ -48,7 +48,7 @@
     { id: 'background', label: 'Background', build: buildBackgroundTab, keys: ['background'] },
     { id: 'legend', label: 'Legend & tooltip', build: buildLegendTab,
       keys: ['legend', 'chart.tooltip', 'chart.tooltipSort', 'chart.tooltipTotal', 'chart.hoverDim', 'chart.rightClickMenu', 'interaction', 'numbers.tooltipFull'] },
-    { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['format', 'numbers.font'] },
+    { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['format', 'seriesFormats', 'numbers.font'] },
     { id: 'export', label: 'Export', build: buildExportTab, keys: ['export'] },
     { id: 'card', label: 'Card', build: buildCardTab, keys: ['card', 'data'] },
     { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
@@ -73,6 +73,7 @@
 
       cfg = Lc.read();
       cfg.refs = (cfg.refs || []).map(function (r) { return Lc.refCfg(r); });
+      cfg.seriesFormats = (cfg.seriesFormats || []).map(function (e) { return Lc.seriesFormatCfg(e); });
       original = Lc.clone(cfg);
 
       if (!info.series.length) {
@@ -194,7 +195,128 @@
     g.appendChild(sample);
   }
 
-  /** Format controls for one label: own format when the scope is "each". */
+  // ---- number formats for some series (cfg.seriesFormats) -------------------
+
+  /** Rows of the series checklist: every measure as a whole when it is split by Color, then each series. */
+  function formatTargets () {
+    var out = [];
+    var seen = {};
+    var several = info.series.some(function (s) { return s.measure !== info.series[0].measure; });
+    info.series.forEach(function (s) {
+      if (several && s.member != null && !seen[s.measure]) {
+        seen[s.measure] = true;
+        out.push({ key: s.measure, name: (s.measureName || s.measure) + ' (every ' + (info.colorDim || 'member') + ')', whole: true });
+      }
+      out.push({ key: s.key, name: seriesName(s), mkey: s.measure, sub: !!seen[s.measure] });
+    });
+    return out;
+  }
+
+  /** A format's name, else the names of its series. */
+  function formatTitle (i) {
+    var e = cfg.seriesFormats[i];
+    if (e.name) return e.name;
+    var names = formatTargets().filter(function (t) { return e.keys.indexOf(t.key) >= 0; }).map(function (t) { return t.name; });
+    if (!names.length) return 'Format ' + (i + 1);
+    return names.slice(0, 2).join(', ') + (names.length > 2 ? ' +' + (names.length - 2) : '');
+  }
+
+  /** Moves a series to format `to` (an entry of cfg.seriesFormats, or null = no format of its own). */
+  function assignFormat (key, to) {
+    cfg.seriesFormats.forEach(function (e) { e.keys = e.keys.filter(function (k) { return k !== key; }); });
+    if (to) to.keys.push(key);
+  }
+
+  function newFormat (from, keys) {
+    var e = Lc.clone(Lc.SERIES_FORMAT);
+    e.format = Lc.clone(from);
+    keys.forEach(function (k) { assignFormat(k, e); });
+    cfg.seriesFormats.push(e);
+    return e;
+  }
+
+  /** Series tab: the number format of one series. */
+  function seriesFormatGroup (p, s) {
+    var g = group(p, 'Number format');
+    var list = cfg.seriesFormats;
+    var own = Lc.seriesFormatIndex(cfg, s.key);
+    var eff = Lc.seriesFormatIndex(cfg, s.key, s.measure);
+    var viaMeasure = own < 0 ? eff : Lc.seriesFormatIndex(cfg, s.measure);
+    var r = row('Format');
+    var sel = h('select');
+    sel.appendChild(h('option', { value: '', textContent: viaMeasure >= 0 && s.measure !== s.key
+      ? 'As the whole measure: ' + formatTitle(viaMeasure) : 'Shared format (Numbers tab)' }));
+    var alone = function (i) { return !list[i].name && list[i].keys.length === 1 && list[i].keys[0] === s.key; };
+    list.forEach(function (e, i) {
+      sel.appendChild(h('option', { value: String(i), textContent: alone(i) ? 'Only this series' : formatTitle(i) }));
+    });
+    if (own < 0 || !alone(own)) sel.appendChild(h('option', { value: 'new', textContent: 'Only this series…' }));
+    sel.value = own < 0 ? '' : String(own);
+    sel.addEventListener('change', function () {
+      if (sel.value === 'new') newFormat(eff < 0 ? cfg.format : list[eff].format, [s.key]);
+      else assignFormat(s.key, sel.value === '' ? null : list[Number(sel.value)]);
+      dropEmptyFormats();
+      changed();
+      rebuild();
+    });
+    r.appendChild(sel);
+    g.appendChild(r);
+    if (own < 0) {
+      g.appendChild(help('Pick “Only this series…” to give it its own format. Formats for several series at once are on the Numbers tab.'));
+      return;
+    }
+    if (!alone(own)) g.appendChild(help('This format can be used by several series: a change here changes all of them.'));
+    fmtRows(g, ['seriesFormats', own, 'format']);
+  }
+
+  /** Unnamed formats that lost their last series (picked away on the Series tab). */
+  function dropEmptyFormats () {
+    cfg.seriesFormats = cfg.seriesFormats.filter(function (e) { return e.name || e.keys.length; });
+  }
+
+  var checkScroll = {}; // format index → scroll position of its series list (kept over a rebuild)
+
+  /** Numbers tab: one block per format, with the series it applies to. */
+  function seriesFormatGroups (p) {
+    var targets = formatTargets();
+    cfg.seriesFormats.forEach(function (e, i) {
+      var g = group(p, 'Series format ' + (i + 1) + ' — ' + formatTitle(i));
+      g.appendChild(textRow('Name', ['seriesFormats', i, 'name'], 'Optional, e.g. Amounts'));
+      var r = row('Series');
+      var box = h('div', { className: 'checks' });
+      targets.forEach(function (t) {
+        var whole = !t.whole && t.mkey !== t.key && e.keys.indexOf(t.mkey) >= 0;
+        var on = e.keys.indexOf(t.key) >= 0;
+        var at = Lc.seriesFormatIndex(cfg, t.key);
+        var input = h('input', { type: 'checkbox' });
+        input.checked = on || (whole && at < 0);
+        input.disabled = whole && at < 0;
+        input.addEventListener('change', function () {
+          assignFormat(t.key, input.checked ? e : null);
+          checkScroll[i] = box.scrollTop;
+          changed();
+          rebuild();
+        });
+        var kids = [input, h('span', { className: 'check-name', textContent: t.name, title: t.name })];
+        if (at >= 0 && at !== i) kids.push(h('span', { className: 'check-note', textContent: 'in format ' + (at + 1) }));
+        box.appendChild(h('label', { className: 'check' + (t.sub ? ' check--sub' : '') }, kids));
+      });
+      if (!targets.length) box.appendChild(help('Drop measures on the Measures tile first.'));
+      r.appendChild(box);
+      g.appendChild(r);
+      if (checkScroll[i]) requestAnimationFrame(function () { box.scrollTop = checkScroll[i]; });
+      fmtRows(g, ['seriesFormats', i, 'format']);
+      var del = h('button', { type: 'button', className: 'btn', textContent: 'Remove format ' + (i + 1) });
+      del.addEventListener('click', function () { cfg.seriesFormats.splice(i, 1); checkScroll = {}; changed(); rebuild(); });
+      g.appendChild(del);
+    });
+
+    var gAdd = group(p, 'Formats for some series');
+    gAdd.appendChild(help('Give one series, or a group of series, a different number format. Series you don’t pick keep the shared format above.'));
+    var add = h('button', { type: 'button', className: 'btn btn--primary', textContent: 'Add a series format' });
+    add.addEventListener('click', function () { newFormat(cfg.format, []); changed(); rebuild(); });
+    gAdd.appendChild(add);
+  }
 
   // ---------------------------------------------------------------------------
   // Series tab
@@ -272,8 +394,10 @@
       g4.appendChild(selectRow('Weight', P(base, 'labelWeight'), WEIGHTS));
       g4.appendChild(segRow('Color', P(base, 'labelColorMode'), [['series', 'Series colour'], ['custom', 'Custom']], rebuild));
       if (get(P(base, 'labelColorMode')) === 'custom') g4.appendChild(colorRow('Text color', P(base, 'labelColor')));
-      g4.appendChild(help('Values use the format on the Numbers tab.'));
+      g4.appendChild(help(isDef ? 'Values use the format on the Numbers tab.' : 'Values use this series’ number format, below.'));
     }
+
+    if (!isDef) seriesFormatGroup(p, s);
 
     var c0 = P(base, 'change');
     var g6 = group(p, 'Tooltip: change');
@@ -296,9 +420,9 @@
       g7.appendChild(colorRow('No change', P(c0, 'neutralColor')));
     }
 
-    if (!isDef && cfg.series[selected]) {
+    if (!isDef && (cfg.series[selected] || Lc.seriesFormatIndex(cfg, selected) >= 0)) {
       var btn = h('button', { type: 'button', className: 'btn', textContent: 'Use the defaults for this series' });
-      btn.addEventListener('click', function () { delete cfg.series[selected]; changed(); rebuild(); });
+      btn.addEventListener('click', function () { delete cfg.series[selected]; assignFormat(selected, null); dropEmptyFormats(); changed(); rebuild(); });
       group(p, 'Reset').appendChild(btn);
     }
 
@@ -551,6 +675,7 @@
       if (a.showLine) g2.appendChild(colorRow('Line color', key + '.lineColor'));
       var g3 = group(p, title + ' — number format');
       g3.appendChild(checkboxRow('Use shared format', key + '.useGlobalFormat', rebuild));
+      g3.appendChild(help('On: the shared format, or the series’ own format when every series on this axis has the same one (Numbers tab).'));
       if (!a.useGlobalFormat) fmtRows(g3, key + '.fmt', { noSign: true });
     }
   }
@@ -635,9 +760,11 @@
   // Numbers tab
   // ---------------------------------------------------------------------------
   function buildNumbersTab (p) {
-    var g1 = group(p, 'Number format');
+    var g1 = group(p, 'Shared number format');
     fmtRows(g1, 'format');
-    g1.appendChild(help('Used by value labels, reference lines and the legend. The axes have their own format on the Axes tab.'));
+    g1.appendChild(help('Used by value labels, reference lines, the legend and the tooltip. The axes have their own format on the Axes tab.'));
+
+    seriesFormatGroups(p);
 
     var g2 = group(p, 'Chart text');
     g2.appendChild(fontFamilyRow('Font', 'numbers.font'));
@@ -685,7 +812,7 @@
    */
   var FIELD_PATHS = [
     'paramControls', // the workbook's parameters shown in the chart
-    'series', 'layout.measures', 'events.items', 'band.lower', 'band.upper', 'forecast.from',
+    'series', 'seriesFormats', 'layout.measures', 'events.items', 'band.lower', 'band.upper', 'forecast.from',
     'title.text', 'explanation.text', 'export.fileName', 'background.field', 'background.colors'
   ];
 
@@ -816,8 +943,8 @@
     rScope.appendChild(seg);
     g1.appendChild(rScope);
     g1.appendChild(help(presetUi.scope === 'look'
-      ? 'Series defaults, areas, reference lines (shown for all series), axes, lines, legend, tooltip, numbers, icon, card… Leaves out what belongs to this sheet’s fields: per-series colours and styles, the band’s lower / upper series, the forecast start, title and explanation text, export file name.'
-      : 'Every setting, including per-series colours and styles, band and forecast fields and the title text. Best for a copy of the same sheet.'));
+      ? 'Series defaults, areas, reference lines (shown for all series), axes, lines, legend, tooltip, numbers, icon, card… Leaves out what belongs to this sheet’s fields: per-series colours, styles and number formats, the band’s lower / upper series, the forecast start, title and explanation text, export file name.'
+      : 'Every setting, including per-series colours, styles and number formats, band and forecast fields and the title text. Best for a copy of the same sheet.'));
 
     var ta = h('textarea', { className: 'preset-json', readOnly: true, spellcheck: false });
     var current = function () { return JSON.stringify(makePreset(presetUi.scope, presetUi.name.trim()), null, 2); };
@@ -857,7 +984,7 @@
       var input = h('input', { type: 'checkbox' });
       input.checked = presetUi.keepFields;
       input.addEventListener('change', function () { presetUi.keepFields = input.checked; });
-      r.appendChild(h('div', { className: 'inline' }, [input, h('span', { className: 'help preset-inline-help', textContent: 'series colours and styles, band and forecast fields, title and explanation text, export file name' })]));
+      r.appendChild(h('div', { className: 'inline' }, [input, h('span', { className: 'help preset-inline-help', textContent: 'series colours, styles and number formats, band and forecast fields, title and explanation text, export file name' })]));
       return r;
     })());
     var file = h('input', { type: 'file', accept: '.json,application/json,text/plain' });
