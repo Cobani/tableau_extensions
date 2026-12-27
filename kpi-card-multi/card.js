@@ -383,7 +383,8 @@
     pts.sort(compareKeys);
     var first = measureData[0] || {};
     if (!pts.length) {
-      empty.dateIssue = esc('Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.');
+      empty.noValue = true;
+      empty.nullReason = 'Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.';
       return empty;
     }
     var calendar = !!first.calendar && pts.every(function (p) { return p.day; });
@@ -514,7 +515,9 @@
     var cfg = store.shared; // padding and "Shrink to fit" are shared by all cards
     var pad = Number(cfg.card.padding) || 0;
     var H = row[0].height();
-    row.forEach(function (c) { c.resetSizes(); });
+    // A card without a trend line (no value, one date) keeps its space when a neighbour draws one.
+    var chart = row.some(function (c) { return c.hasChart(); });
+    row.forEach(function (c) { c.keepChartSpace(chart); c.resetSizes(); });
     /** Makes every title block as tall as the tallest one → height of the tallest text in the row. */
     var need = function () {
       var head = 0;
@@ -912,7 +915,7 @@
     if (!cValue && cMV) cValue = cMV;
     if (!cValue) {
       console.warn('KPI Card Multi: no column for', fields.value[0], 'in', table.columns.map(function (c) { return c.fieldName + ' [' + c.fieldId + ']'; }));
-      return { label: label, points: [], hasDate: cDates.length > 0, dateIssue: 'Couldn’t find the measure in the sheet data.' };
+      return { label: label, points: [], hasDate: cDates.length > 0, noValue: !rows.length || !!(res.mn && res.mv), dateIssue: 'Couldn’t find the measure in the sheet data.' };
     }
 
     // Many rows share the same date (extra detail on the sheet), so each
@@ -1012,6 +1015,7 @@
       hasDate: cDates.length > 0,
       dateFields: cDates.map(function (c) { return c.fieldName; }), // fieldNames as in the summary data
       dateIssue: issue,
+      noValue: !pts.length, // the measure is there, but NULL on every row (or no rows are left after filtering)
       calendar: calendar, // every point has a real date
       grain: calendar ? granularity(cDay.fieldName) : 0
     };
@@ -1291,7 +1295,7 @@
       paintCard(); // background applies in every state, including the empty/hint state
       if (!lastData) return;
       var pts = lastData.points;
-      if (!pts.length) {
+      if (!pts.length && !lastData.noValue) {
         showEmpty(lastData.dateIssue || 'No data for the measure.');
         return;
       }
@@ -1303,9 +1307,13 @@
       el.card.classList.remove('is-empty');
       hideTooltip();
       paintHeader();
-      paintNumber(latest, lastIdx);
-      paintChange(cmp);
-      paintBottom(cmp);
+      if (pts.length) {
+        paintNumber(latest, lastIdx);
+        paintChange(cmp);
+        paintBottom(cmp);
+      } else {
+        paintNoValue();
+      }
       paintPicked();
     }
 
@@ -1428,6 +1436,27 @@
       unitEl.textContent = n.unit || '';
       [el.unitPre, el.unitPost].forEach(function (u) { u.style.fontSize = n.unitSize + 'px'; });
     }
+
+    /** The measure is on its tile but has no value at all (NULL): the text from Format → Big number → When empty, show. */
+    function paintNoValue () {
+      var n = cfg.number;
+      var text = String(n.nullText == null ? '' : n.nullText).trim();
+      applyFont(el.number, n);
+      el.number.style.display = n.show === false ? 'none' : '';
+      el.value.textContent = text || '\u00A0'; // blank still keeps the line, so cards side by side stay lined up
+      el.value.style.fontSize = n.size + 'px';
+      var unit = text !== '' && isFinite(Number(text)) ? n.unit || '' : '';
+      el.unitPre.textContent = n.unitPosition === 'prefix' ? unit : '';
+      el.unitPost.textContent = n.unitPosition === 'prefix' ? '' : unit;
+      [el.unitPre, el.unitPost].forEach(function (u) { u.style.fontSize = n.unitSize + 'px'; });
+      el.change.hidden = true;
+      paintBottom(null);
+      if (cfg.bottom.mode === 'text') el.bottomText.textContent = '\u00A0'; // keeps its line: numbers side by side stay lined up
+      el.metricRow.title = lastData.nullReason || 'No value (NULL) for ' + lastData.label;
+      el.bottom.title = '';
+    }
+
+    function hasChart () { return cfg.bottom.mode === 'chart' && windowed().length >= 2; }
 
     function paintChange (cmp) {
       var c = cfg.change;
@@ -1904,6 +1933,8 @@
       headHeight: function () { return el.icon.parentNode.offsetHeight; },
       setHead: function (px) { el.icon.parentNode.style.minHeight = px ? px + 'px' : ''; },
       setPadding: function (px) { el.card.style.paddingTop = el.card.style.paddingBottom = px + 'px'; },
+      hasChart: hasChart,
+      keepChartSpace: function (on) { if (cfg.bottom.mode === 'chart' && !hasChart()) el.bottom.className = 'bottom ' + (on ? 'is-chart' : 'is-none'); },
       resetSizes: resetSizes,
       showBlankLine: showBlankLine,
       scaleText: scaleText,

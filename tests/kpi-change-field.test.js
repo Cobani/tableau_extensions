@@ -76,3 +76,11 @@ test('kpi-card-multi: every card keeps its own change field', function () {
   assert.equal(K.cardConfig(store, 'Orders').change.field, 'Orders vs Plan');
   assert.equal(K.cardConfig(store, 'Returns').change.field, '');
 });
+
+test('text for a measure without a value: "-" by default, also for old workbooks, and per card in kpi-card-multi', function () {
+  assert.equal(api('kpi-card', '{"number":{"size":40}}').read().number.nullText, '-');
+  const K = api('kpi-card-multi', '{"shared":{"number":{"size":40}},"cards":{"Sales":{"number":{"nullText":"N/A"}}}}');
+  const store = K.read();
+  assert.equal(K.cardConfig(store, 'Sales').number.nullText, 'N/A');
+  assert.equal(K.cardConfig(store, 'Orders').number.nullText, '-');
+});

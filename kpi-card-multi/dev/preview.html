@@ -26,6 +26,7 @@
     <label>Tooltip tile
       <select id="nd"><option value="0">empty</option><option value="2" selected>2 measures</option><option value="5">5 measures (2 change fields)</option></select>
     </label>
+    <label><input type="checkbox" id="empty"> 2nd measure NULL</label>
     <button id="fmt" type="button">Format Extension</button>
     <button id="filter" type="button">Filter change</button>
     <button id="reverse" type="button">Reverse pill order</button>
@@ -41,7 +42,9 @@
   try { n.value = localStorage.getItem('kcmMockN') || '6'; } catch (e) {}
   var nd = document.getElementById('nd');
   nd.addEventListener('change', function () { closeDlg(); load(); });
-  function load () { document.getElementById('card').src = '../index.html?mock&n=' + n.value + '&details=' + nd.value + (/debug/.test(location.search) ? '&debug' : ''); }
+  var emp = document.getElementById('empty');
+  emp.addEventListener('change', function () { closeDlg(); load(); });
+  function load () { document.getElementById('card').src = '../index.html?mock&n=' + n.value + '&details=' + nd.value + (emp.checked ? '&empty=1' : '') + (/debug/.test(location.search) ? '&debug' : ''); }
   n.addEventListener('change', function () { localStorage.setItem('kcmMockN', n.value); closeDlg(); load(); });
   document.getElementById('reset').addEventListener('click', function () { localStorage.removeItem('kcmMockSettings'); closeDlg(); load(); });
   document.getElementById('reverse').addEventListener('click', function () {

@@ -83,6 +83,7 @@
       decimals: 2,
       scale: 'dynamic', // none | K | M | B | dynamic | workbook | percent | percentDynamic
       unit: '',
+      nullText: '-', // shown instead of the number when the measure has no value (NULL)
       unitSize: 24,
       unitPosition: 'suffix', // suffix | prefix
       shrinkToFit: true,

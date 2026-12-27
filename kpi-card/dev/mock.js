@@ -23,6 +23,7 @@
     zeros: 'All zeros',
     nulls: 'Gaps (missing values)',
     nodate: 'No Date tile',
+    novalue: 'The measure is NULL, no Date tile',
     tooltip: 'Measures on the Tooltip tile',
     changefield: 'Change fields on the Tooltip tile',
     renamed: 'Pill name differs from column name',
@@ -50,6 +51,7 @@
     };
     if (dataName === 'tooltip') s.tips = 3;
     if (dataName === 'changefield') s.tips = 5;
+    if (dataName === 'novalue') s.hasDate = false;
     if (dataName === 'nodate') s.hasDate = false;
     if (dataName === 'renamed') s.pill = 'SUM(Revenue)';
     if (dataName === 'big') s.days = 2500;
@@ -100,6 +102,7 @@
     if (dateCell) row.push(dateCell);
     let v = value(dataName, i, 31000);
     if (dataName === 'nulls' && (i % 7 === 3 || (i > 600 && i < 615) || i > s.days - 4)) v = null;
+    if (dataName === 'novalue') v = null;
     row.push(cell(v, 100));
     for (let t = 0; t < s.tips; t++) {
       const m = TIP[t];

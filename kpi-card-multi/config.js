@@ -83,6 +83,7 @@
       decimals: 2,
       scale: 'dynamic', // none | K | M | B | dynamic | workbook | percent | percentDynamic
       unit: '',
+      nullText: '-', // shown instead of the number when the measure has no value (NULL)
       unitSize: 24,
       unitPosition: 'suffix', // suffix | prefix
       shrinkToFit: true,
@@ -174,7 +175,7 @@
     'icon.show', 'icon.source', 'icon.builtinId', 'icon.dataUrl', 'icon.name',
     'title.text', 'explanation.text',
     'number.period', 'number.mtdAgg', 'number.decimals', 'number.scale', 'number.unit',
-    'number.unitPosition', 'number.pctFromRatio',
+    'number.unitPosition', 'number.pctFromRatio', 'number.nullText',
     'change.show', 'change.compareTo', 'change.period', 'change.mtdAgg', 'change.type',
     'change.decimals', 'change.ppFromRatio', 'change.higherIsBetter',
     'change.field', 'change.fieldStyle', 'change.fieldScale', 'change.fieldFromRatio',

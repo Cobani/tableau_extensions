@@ -646,7 +646,7 @@
     }
 
     if (!cValue) {
-      return { label: label, points: [], hasDate: cDates.length > 0, dateIssue: 'Couldn’t find the measure in the sheet data.' };
+      return { label: label, points: [], hasDate: cDates.length > 0, noValue: !rows.length, dateIssue: 'Couldn’t find the measure in the sheet data.' };
     }
 
     // Many rows share the same date (extra detail on the sheet), so each
@@ -744,6 +744,7 @@
       hasDate: cDates.length > 0,
       dateFields: cDates.map(function (c) { return c.fieldName; }), // fieldNames as in the summary data
       dateIssue: issue,
+      noValue: !pts.length, // the measure is there, but NULL on every row (or no rows are left after filtering)
       calendar: calendar, // every point has a real date
       grain: calendar ? granularity(cDay.fieldName) : 0,
       details: detailData(table, res, fields.details || []) // Details tile → tooltip
@@ -1012,7 +1013,7 @@
       return;
     }
     var pts = lastData.points;
-    if (!pts.length) {
+    if (!pts.length && !lastData.noValue && !lastData.nullReason) {
       showEmpty(lastData.dateIssue || 'No data for the measure.');
       return;
     }
@@ -1025,9 +1026,13 @@
     hideTooltip();
     paintCard();
     paintHeader();
-    paintNumber(latest, lastIdx);
-    paintChange(cmp);
-    paintBottom(cmp);
+    if (pts.length) {
+      paintNumber(latest, lastIdx);
+      paintChange(cmp);
+      paintBottom(cmp);
+    } else {
+      paintNoValue();
+    }
     layout();
     paintPicked();
     syncSnapshot();
@@ -1063,8 +1068,9 @@
     lastData.label = lastData.rawLabel;
     lastData.formula = null;
     lastData.calcIssue = '';
+    lastData.nullReason = '';
     var f = calcFormula();
-    if (f.empty || !lastData.rawPoints.length) return;
+    if (f.empty || (!lastData.rawPoints.length && !lastData.noValue)) return;
     var issue = f.error || ExtFormula.missing(f, calcFields());
     if (issue) { lastData.calcIssue = 'Calculated KPI: ' + issue + '. Fix it in Format → Big number.'; return; }
     var main = ExtFormula.norm(lastData.rawLabel);
@@ -1086,7 +1092,7 @@
     lastData.points = pts;
     lastData.formula = f;
     lastData.label = (cfg.calc.name || '').trim() || lastData.rawLabel;
-    if (!pts.length) lastData.calcIssue = 'Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.';
+    if (!pts.length) lastData.nullReason = 'Calculated KPI: no date has a value for ' + f.refs.map(function (r) { return '[' + r + ']'; }).join(', ') + '.';
   }
 
   // Save as picture (optional): PNG only, the card is HTML with a small SVG trend line.
@@ -1221,6 +1227,24 @@
     otherEl.textContent = '';
     unitEl.textContent = n.unit || '';
     [el.unitPre, el.unitPost].forEach(function (u) { u.style.fontSize = n.unitSize + 'px'; });
+  }
+
+  /** The measure is on its tile but has no value at all (NULL): the text from Format → Big number → When empty, show. */
+  function paintNoValue () {
+    var n = cfg.number;
+    var text = String(n.nullText == null ? '' : n.nullText).trim();
+    applyFont(el.number, n);
+    el.number.style.display = n.show === false ? 'none' : '';
+    el.value.textContent = text || '\u00A0'; // blank still keeps the line, so cards side by side stay lined up
+    el.value.style.fontSize = n.size + 'px';
+    var unit = text !== '' && isFinite(Number(text)) ? n.unit || '' : '';
+    el.unitPre.textContent = n.unitPosition === 'prefix' ? unit : '';
+    el.unitPost.textContent = n.unitPosition === 'prefix' ? '' : unit;
+    [el.unitPre, el.unitPost].forEach(function (u) { u.style.fontSize = n.unitSize + 'px'; });
+    el.change.hidden = true;
+    paintBottom(null);
+    el.metricRow.title = lastData.nullReason || 'No value (NULL) for ' + lastData.label;
+    el.bottom.title = '';
   }
 
   function paintChange (cmp) {

@@ -351,6 +351,8 @@
     g1.appendChild(unitRow('Unit', 'number.unit', 'e.g. SAR, %, users'));
     g1.appendChild(selectRow('Unit position', 'number.unitPosition', [['suffix', 'After number'], ['prefix', 'Before number']]));
     g1.appendChild(numberRow('Unit size (px)', 'number.unitSize', 6, 120, 1));
+    g1.appendChild(textRow('When empty, show', 'number.nullText', 'nothing'));
+    g1.appendChild(help('What the card shows when the measure has no value (NULL): -, 0, N/A, NULL\u2026 Leave it blank to show no number. The unit is added only to a number, such as 0.'));
 
     var g2 = group(p, 'Style');
     fontRows(g2, 'number', true);

@@ -43,6 +43,7 @@
       "decimals": 2,
       "scale": "dynamic",
       "unit": "",
+      "nullText": "-",
       "unitSize": 24,
       "unitPosition": "suffix",
       "shrinkToFit": true,

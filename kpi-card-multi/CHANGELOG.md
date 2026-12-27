@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.10.0 — 2026-12-27
+- A measure without a value (NULL) shows - instead of the “Drag a date field…” message. Change the text in Format → Big number → When empty, show: 0, N/A, NULL… It can differ per card.
+
 ## 1.9.0 — 2026-12-24
 - Big number → Position → Custom: set the space above and below the big number yourself, in px. Middle stays the default.
 

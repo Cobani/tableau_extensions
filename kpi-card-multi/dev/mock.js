@@ -8,6 +8,7 @@
  *   frames) see each other's changes, like they do inside Tableau.
  * - ?n=6     number of measures on the Measures tile (1–12)
  * - ?days=60 days of daily data
+ * - ?empty=1  the second measure is NULL on every date
  * - Summary data is sent last-to-first, as Tableau does.
  * - "Reverse pill order" in the preview reorders the Measures tile (same data columns).
  */
@@ -57,6 +58,7 @@
       var row = [{ value: iso, nativeValue: iso, formattedValue: MONTHS[t.getUTCMonth()] + ' ' + t.getUTCDate() + ', ' + t.getUTCFullYear() }];
       meas.forEach(function (m, i) {
         level[i] = level[i] * (1 + (rnd() - 0.5) * m[2] * 0.3);
+        if (i === 1 && params.get('empty') === '1') { row.push({ value: null, nativeValue: null, formattedValue: 'Null' }); return; }
         row.push({ value: level[i], nativeValue: level[i], formattedValue: String(Math.round(level[i] * 100) / 100) });
       });
       dets.forEach(function (m) {
