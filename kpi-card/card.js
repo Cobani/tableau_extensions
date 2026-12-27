@@ -646,7 +646,7 @@
     }
 
     if (!cValue) {
-      return { label: label, points: [], hasDate: cDates.length > 0, noValue: !rows.length, dateIssue: 'Couldn’t find the measure in the sheet data.' };
+      return { label: label, points: [], res: res, table: table, hasDate: cDates.length > 0, noValue: !rows.length, dateIssue: 'Couldn’t find the measure in the sheet data.' };
     }
 
     // Many rows share the same date (extra detail on the sheet), so each
@@ -747,6 +747,8 @@
       noValue: !pts.length, // the measure is there, but NULL on every row (or no rows are left after filtering)
       calendar: calendar, // every point has a real date
       grain: calendar ? granularity(cDay.fieldName) : 0,
+      res: res,
+      table: table,
       details: detailData(table, res, fields.details || []) // Details tile → tooltip
     };
   }
@@ -835,6 +837,7 @@
     return {
       dir: dir,
       diff: diff,
+      amount: amount,
       color: dir === 'flat' ? c.neutralColor : good ? c.positiveColor : c.negativeColor,
       text: (dir === 'up' ? '+' : dir === 'down' ? '-' : '') + KpiCardConfig.fixed(Math.abs(amount), c.decimals) + suffix
     };
@@ -1247,10 +1250,63 @@
     el.bottom.title = '';
   }
 
+  /** The change next to the big number, also when it's hidden (the custom text can show it). */
+  function latestChange (cmp) {
+    if (!lastData.points.length) return null;
+    var f = changeField();
+    return f ? fieldChangeAt(f, lastData.points[lastData.points.length - 1]) : cmp ? change(cmp.cur, cmp.base) : null;
+  }
+
+  /**
+   * Fields for the custom text: only the rows of the card's latest date, so {Sales} is the value the
+   * card is about and not the total of every date on the sheet. No Date tile: every row.
+   */
+  function latestModel () {
+    var res = lastData.res;
+    var table = lastData.table;
+    var cols = res.date.map(function (c, k) { return { c: c, k: k, g: granularity(c.fieldName) }; })
+      .sort(function (a, b) { return a.g - b.g || a.k - b.k; }).map(function (x) { return x.c; });
+    if (!cols.length) return ExtText.buildModel(table);
+    var labelOf = function (r) { return cols.map(function (c) { var cell = r[c.index]; return cell ? cell.formattedValue : undefined; }).join(' · '); };
+    var pts = lastData.points;
+    var label = pts.length ? pts[pts.length - 1].label : null;
+    if (label === null) { // no value on any date: the latest date on the sheet
+      var top = null;
+      (table.data || []).forEach(function (r, i) {
+        var x = { i: i, key: cols.map(function (c) { return ordinal(r[c.index]); }), r: r };
+        if (x.key.every(isFinite) && (!top || compareKeys(x, top) > 0)) top = x;
+      });
+      if (top) label = labelOf(top.r);
+    }
+    res.models = res.models || {}; // the cards of a row share them
+    if (!res.models[label]) {
+      res.models[label] = ExtText.buildModel({ columns: table.columns, data: (table.data || []).filter(function (r) { return labelOf(r) === label; }) });
+    }
+    return res.models[label];
+  }
+
+  /** Custom text (Format → Bottom): fields, parameters and the card's own values, in colored parts. */
+  function paintCustomText (cmp) {
+    var st = cfg.bottom.customStyle;
+    var pts = lastData.points;
+    var ch = latestChange(cmp);
+    applyFont(el.bottomText, { font: st.font, size: st.size, weight: st.weight, italic: st.italic, color: cfg.number.color });
+    el.bottomText.style.textAlign = st.align || 'left';
+    ExtParts.render(el.bottomText, cfg.bottom.parts, {
+      model: latestModel(),
+      tokens: {
+        'big number': { t: [el.unitPre.textContent, el.value.textContent, el.unitPost.textContent].filter(Boolean).join(' '), n: pts.length ? bigValue(pts.length - 1).v : NaN },
+        '% change': { t: ch ? ch.text : '—', n: ch && ch.amount != null ? ch.amount : NaN },
+        'latest date': { t: pts.length ? pts[pts.length - 1].label : '', n: NaN },
+        'card title': { t: el.title.textContent, n: NaN }
+      }
+    });
+  }
+
   function paintChange (cmp) {
     var c = cfg.change;
     var f = changeField();
-    var ch = !c.show ? null : f ? fieldChangeAt(f, lastData.points[lastData.points.length - 1]) : cmp ? change(cmp.cur, cmp.base) : null;
+    var ch = c.show ? latestChange(cmp) : null;
     el.change.title = f ? f.label + (f.i < 0 ? ' is not on the Tooltip tile' : '') : cmp ? 'vs ' + cmp.baseLabel : '';
     if (!ch) { el.change.hidden = true; return; }
     applyFont(el.change, { font: c.font, size: c.size, weight: c.weight, italic: false, color: ch.color });
@@ -1263,6 +1319,7 @@
     var b = cfg.bottom;
     var mode = b.mode;
     el.bottom.className = 'bottom is-' + mode;
+    el.bottomText.style.textAlign = '';
     el.bottom.title = '';
     el.metricRow.title = '';
     shown = [];
@@ -1280,6 +1337,8 @@
       } else {
         drawChart();
       }
+    } else if (mode === 'custom') {
+      paintCustomText(cmp);
     } else if (mode === 'text') {
       var n = cfg.number;
       var ex = cfg.explanation;
@@ -1654,14 +1713,14 @@
     var pad = Number(cfg.card.padding) || 0;
     el.card.style.paddingTop = el.card.style.paddingBottom = pad + 'px';
     el.card.classList.toggle('num-top', atTop());
-    el.card.classList.toggle('bottom-follows', customSpace() || (atTop() && cfg.bottom.mode === 'text'));
+    el.card.classList.toggle('bottom-follows', customSpace() || (atTop() && hasBottomText()));
     spaceScale = 1;
     applySpaces();
     el.icon.parentNode.style.minHeight = '';
     el.icon.style.zoom = '';
     el.title.style.fontSize = cfg.title.size + 'px';
     el.explanation.style.fontSize = ex.size + 'px';
-    el.bottomText.style.fontSize = ex.size + 'px';
+    el.bottomText.style.fontSize = (cfg.bottom.mode === 'custom' ? cfg.bottom.customStyle.size : ex.size) + 'px';
     el.number.style.fontSize = n.size + 'px';
     el.value.style.fontSize = n.size + 'px';
     el.unitPre.style.fontSize = el.unitPost.style.fontSize = n.unitSize + 'px';
@@ -1701,9 +1760,12 @@
     updateIconSpan();
   }
 
+  /** The bottom shows a text (change text or custom text), not a trend line. */
+  function hasBottomText () { return cfg.bottom.mode === 'text' || cfg.bottom.mode === 'custom'; }
+
   /** Height of the text below the title block. */
   function restHeight () {
-    return el.metricRow.offsetHeight + spaceAbove() + (cfg.bottom.mode === 'text' ? spaceBelow() + el.bottomText.offsetHeight : 0);
+    return el.metricRow.offsetHeight + spaceAbove() + (hasBottomText() ? spaceBelow() + el.bottomText.offsetHeight : 0);
   }
 
   /**

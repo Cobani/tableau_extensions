@@ -72,6 +72,8 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                                     Background tab; the field comes from the Detail / Tooltip / axis tile (tests/zones.test.js)
                snapshot.js ExtSnapshot  PNG / SVG of a drawn chart, Save-as-picture button and menu items
                theme.js   ExtTheme  brand themes: apply / save, the Presets-tab section, themes/*.json  (tests/theme.test.js)
+               parts.js   ExtParts  a text made of parts, each with its own constant or dynamic color: the custom text at the
+                                    bottom of kpi-card / kpi-card-multi, drawing and dialog editor (tests/parts.test.js)
                formula.js ExtFormula calculated KPIs: safe formula parser, roll fields up first, dialog editor (tests/formula.test.js)
                timing.js  ExtTiming load timings (?debug)
                core.js also has formatMenu: the one right-click menu ("Format Extension…" only) for every extension

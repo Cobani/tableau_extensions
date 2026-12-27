@@ -61,7 +61,7 @@ Figma defaults for that tab.
 | Title & text | title show/hide, text, **alignment** (left / center / right), font, size, weight, colour, italic · explanation on/off, **keep space when empty** (on by default, so big numbers line up across cards), text and the same formatting |
 | Big number | show/hide · value: **single day** or **month to date** (sum or average of days) · K / M / B / Dynamic / full / **Percentage** / **Percentage dynamic (K/M/B %)** / workbook format · *Metric is a 0–1 ratio* for the percentage formats · decimals · unit text, position, size (default 24 px) · font, size, weight, colour · shrink-to-fit |
 | % Change | **calculated** or [a field of your own](#a-field-in-place-of-the--change) · compare with **previous date** or **same day last month** · **single day** or **month to date** (sum or average of days) · on/off · % or pp · decimals · positive/negative/no-change colours · "Increase is good" (untick to swap the colours) · font |
-| Bottom | Trend line / Change text / Nothing · smooth (default) or straight line · chart colour, gradient strength, line width, points shown, tooltip on/off, height · period word, decimals, sign |
+| Bottom | Trend line / Change text / [Custom text](#custom-text-at-the-bottom) / Nothing · smooth (default) or straight line · chart colour, gradient strength, line width, points shown, tooltip on/off, height · period word, decimals, sign |
 | Card | padding · dashed right divider (as in Figma) · background colour and opacity (transparent by default) |
 
 Settings are saved in the workbook, and that includes uploaded and picked icons (stored as small data URLs). They go
@@ -122,6 +122,21 @@ Format Extension → **Tooltip**:
   (`>`, `≥`, `<`, `≤`, `=`, `≠`, `between`; first match wins, else *Otherwise*). Rules compare the raw value (a ratio stays 0.45, not 45%).
 
 Settings are stored per measure name without aggregation (`details.items`), so SUM → AVG keeps them.
+
+## Custom text at the bottom
+
+Format Extension → **Bottom** → **Custom text** shows your own text where the trend line would be. Build it from
+**parts**; every part has its own color, so `2.2B SAR` can be dark and `+5.2% vs plan` green.
+
+- **What a part can show**: plain text; `{Field}` for a field on the **Detail** or Tooltip tile (or any other tile); `<Parameter>`; and the
+  card's own `{Big number}`, `{% Change}`, `{Latest date}` and `{Card title}`. The *Insert…* lists write them for you.
+- **Fields show their value at the latest date** (every row when there is no Date tile), unlike in the title, where `{Field}` is the total of the sheet.
+- **Number format**: `|K` `|M` `|full` `|1` (decimals) `|%` `|+`, e.g. `{Uplift|%|1|+}`.
+- **Color**: *Constant*; *+ / −* by the sign of a value; *Rules* (`>`, `≥`, `<`, `≤`, `=`, `≠`, `between`, first match wins; `=` and `≠` also compare texts);
+  or *From a field* that returns a color code such as `"#2E9E6A"`. *Based on* picks the value: the one in the part, or any field, parameter or card value.
+- Rules compare the value in the data (5% is 0.05 for a 0–1 ratio); `{% Change}` compares the number shown (5 for 5%).
+- Parts are joined exactly as typed: put spaces where you want them, or tick *Start on a new line*. Long text wraps.
+- **Text style**: font, size, weight, italic and alignment.
 
 ## A field in place of the % change
 

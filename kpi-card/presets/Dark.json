@@ -82,7 +82,14 @@
       "heightPct": 44,
       "textDecimals": 1,
       "periodWord": "period",
-      "showSign": true
+      "showSign": true,
+      "customStyle": {
+        "font": "Lato",
+        "size": 12,
+        "weight": 400,
+        "italic": false,
+        "align": "left"
+      }
     },
     "interaction": {
       "selectInTableau": false,

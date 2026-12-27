@@ -113,7 +113,7 @@
       weight: 400
     },
     bottom: {
-      mode: 'chart', // chart | text | none
+      mode: 'chart', // chart | text (change text) | custom (parts) | none
       chartColor: '#ED8095',
       lineStyle: 'smooth', // smooth | straight (Figma)
       lineWidth: 0.9,
@@ -123,7 +123,9 @@
       heightPct: 44, // share of card height; Figma: 108 / 245
       textDecimals: 1,
       periodWord: 'period',
-      showSign: true
+      showSign: true,
+      parts: [], // custom text, per card: pieces with their own color (shared/parts.js, PART)
+      customStyle: { font: 'Lato', size: 12, weight: 400, italic: false, align: 'left' }
     },
     interaction: {
       selectInTableau: false, // click selects the date in Tableau so dashboard actions fire (shared by all cards)
@@ -179,6 +181,7 @@
     'change.show', 'change.compareTo', 'change.period', 'change.mtdAgg', 'change.type',
     'change.decimals', 'change.ppFromRatio', 'change.higherIsBetter',
     'change.field', 'change.fieldStyle', 'change.fieldScale', 'change.fieldFromRatio',
+    'bottom.parts',
     'card.weight',
     'details.hidden'
   ];
@@ -427,6 +430,7 @@
       dir: dir,
       color: plain || dir === 'flat' ? c.neutralColor : good ? c.positiveColor : c.negativeColor,
       text: text,
+      amount: (c.fieldScale === 'percent' || c.fieldScale === 'pp') && c.fieldFromRatio ? v * 100 : v, // as shown: 5 for 5%
       arrow: !plain
     };
   }
@@ -472,7 +476,7 @@
    * maps are never themed.
    */
   var THEME_MAP = {
-    'fonts.family': ['title.font', 'explanation.font', 'number.font', 'change.font'],
+    'fonts.family': ['title.font', 'explanation.font', 'number.font', 'change.font', 'bottom.customStyle.font'],
     'fonts.titleSize': ['title.size'],
     'fonts.titleWeight': ['title.weight'],
     'fonts.textSize': ['explanation.size'],

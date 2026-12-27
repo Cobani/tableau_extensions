@@ -111,7 +111,8 @@
       const fn = String(c.fieldName || '');
       const idx = c.index != null ? c.index : ci;
       const numeric = core.isNumericCol(c) || /^measure values$/i.test(fn);
-      const measure = (AGG_PREFIX.test(fn) && !DATE_PART.test(fn)) || (numeric && !DATE_PART.test(fn) && !core.isMN(c)) || /^measure values$/i.test(fn);
+      const isText = /^(string|bool|boolean|date|date-time|datetime|spatial)$/i.test(String(c.dataType || '')); // e.g. a calculation that returns a text: shown as its value
+      const measure = (AGG_PREFIX.test(fn) && !DATE_PART.test(fn) && !isText) || (numeric && !DATE_PART.test(fn) && !core.isMN(c)) || /^measure values$/i.test(fn);
       const m = /^([A-Z]+)\(/i.exec(fn);
       const agg = !measure ? null : m && /^AVG$/i.test(m[1]) ? 'avg' : m && /^MIN$/i.test(m[1]) ? 'min' : m && /^MAX$/i.test(m[1]) ? 'max' : 'sum';
       const seen = {};
@@ -223,6 +224,24 @@
     return fieldValue(f, stat, mods);
   }
 
+  /** The raw value behind one '{Field}' token: { n: number | NaN, t: text }, or null when nothing matches. */
+  function fieldRaw (model, head) {
+    let f = findField(model, head);
+    let stat = null;
+    if (!f) {
+      const dot = head.lastIndexOf('.');
+      if (dot <= 0) return null;
+      stat = head.slice(dot + 1).trim().toLowerCase();
+      stat = STAT_ALIAS[stat] || stat;
+      f = STATS.indexOf(stat) < 0 ? null : findField(model, head.slice(0, dot));
+      if (!f) return null;
+    }
+    const t = fieldValue(f, stat, []);
+    if (stat === 'count') return { n: f.kind === 'measure' && f.stats ? f.stats.count : f.count, t: t };
+    if (f.stats && f.kind === 'measure') return { n: f.stats[stat || f.agg], t: t };
+    return { n: t ? Number(t) : NaN, t: t || '' };
+  }
+
   /**
    * The text with every token that matches something replaced; the rest stays as typed.
    * opts: model, params(name) → string | null, tokens { lowercase name: value | fn }.
@@ -310,7 +329,7 @@
       const next = [];
       (list || []).forEach(function (p) {
         const cv = p.currentValue || {};
-        next.push({ name: String(p.name), value: cv.formattedValue != null ? String(cv.formattedValue) : String(cv.value) });
+        next.push({ name: String(p.name), value: cv.formattedValue != null ? String(cv.formattedValue) : String(cv.value), raw: typeof cv.value === 'number' ? cv.value : undefined });
         const id = p.id || p.name;
         const T = root.tableau && root.tableau.TableauEventType;
         if (!S.watched[id] && p.addEventListener && T && T.ParameterChanged) {
@@ -346,8 +365,21 @@
       if (!S.params && /<[^<>]+>/.test(s)) loadParams();
       o.params = lookupIn(S.params || []);
     }
-    o.model = model();
+    o.model = o.model || model(); // opts.model: other rows than the whole sheet (buildModel)
     return fillWith(s, o);
+  }
+
+  /** The value behind one '{Field}' or '<Parameter>', for color rules: { n: number | NaN, t: text } or null. */
+  function valueOf (token, opts) {
+    const s = String(token || '');
+    const brace = /^\{([^{}|]+)/.exec(s);
+    if (brace) return fieldRaw((opts && opts.model) || model(), brace[1].trim());
+    if (!/^<[^<>]+>$/.test(s)) return null;
+    const t = fill(s); // also asks Tableau for the parameters the first time
+    const k = paramKey(s.slice(1, -1));
+    const p = (S.params || []).find(function (x) { return String(x.name).toLowerCase() === k; });
+    if (!p) return null;
+    return { n: typeof p.raw === 'number' ? p.raw : t.trim() === '' ? NaN : Number(t.replace(/,/g, '')), t: t };
   }
 
   function ready (worksheet) {
@@ -418,7 +450,7 @@
     buildModel: buildModel, findField: findField, parseMods: parseMods, formatNumber: formatNumber,
     fillWith: fillWith, unknownWith: unknownWith, lookupIn: lookupIn,
     init: init, setTable: setTable, model: model, setParams: setParams, loadParams: loadParams,
-    fill: fill, ready: ready, dialogInfo: dialogInfo, addInfo: addInfo,
+    fill: fill, valueOf: valueOf, ready: ready, dialogInfo: dialogInfo, addInfo: addInfo,
     readPayload: readPayload, dialogData: dialogData, preview: preview, unknown: unknown,
     _state: S
   };

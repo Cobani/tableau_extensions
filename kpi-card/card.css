@@ -196,7 +196,14 @@ body {
   line-height: 1.35;
 }
 
+/* Custom text: wraps, and keeps the spaces between its parts */
+.bottom.is-custom .bottom-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .bottom.is-chart:not(.has-msg) .bottom-text,
+.bottom.is-custom .chart,
 .bottom.is-text .chart,
 .bottom.is-none {
   display: none;

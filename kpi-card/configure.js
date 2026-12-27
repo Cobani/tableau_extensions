@@ -464,7 +464,10 @@
 
   function buildBottomTab (p) {
     var g1 = group(p, 'Bottom of card');
-    g1.appendChild(segRow('Show', 'bottom.mode', [['chart', 'Trend line'], ['text', 'Change text'], ['none', 'Nothing']], function () { buildTabs(); }));
+    g1.appendChild(segRow('Show', 'bottom.mode', [['chart', 'Trend line'], ['text', 'Change text'], ['custom', 'Custom text'], ['none', 'Nothing']], function () {
+      if (cfg.bottom.mode === 'custom' && !cfg.bottom.parts.length) { cfg.bottom.parts = [ExtParts.create(cfg.number.color)]; changed(); }
+      buildTabs();
+    }));
 
     if (cfg.bottom.mode === 'chart') {
       var g2 = group(p, 'Trend line');
@@ -483,6 +486,18 @@
       g3.appendChild(textRow('Period word', 'bottom.periodWord', 'period, month, week, year…'));
       g3.appendChild(numberRow('Decimal places', 'bottom.textDecimals', 0, 6, 1));
       g3.appendChild(checkboxRow('Show +/- sign', 'bottom.showSign'));
+    } else if (cfg.bottom.mode === 'custom') {
+      var g4 = group(p, 'Custom text');
+      g4.appendChild(help('Build the text from parts, each with its own color: a constant one, or one that follows a value. Parts are joined as you type them, so put a space where you want one. ' +
+        'Fields come from the Detail and Tooltip tiles (and the other tiles) and show their value at the latest date. Change a number with |K |M |full |1 |% |+, e.g. {Uplift|%|1|+}.'));
+      cfg.bottom.parts = ExtParts.normalize(cfg.bottom.parts);
+      ExtParts.editor({
+        panel: p, path: 'bottom.parts', kit: kit, get: get, changed: changed, rebuild: buildTabs, color: cfg.number.color,
+        tokens: ['Big number', '% Change', 'Latest date', 'Card title'],
+        tag: null
+      });
+      textStyleGroup(p, 'Text style', 'bottom.customStyle', false);
+      p.lastChild.appendChild(segRow('Alignment', 'bottom.customStyle.align', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]));
     }
   }
 
@@ -665,6 +680,7 @@
     'paramControls', // the workbook's parameters shown in the chart
     'title.text', 'explanation.text', // text that names this card's measure
     'details.items', // per-measure tooltip settings, keyed by Tooltip-tile measure
+    'bottom.parts', // custom text names this worksheet's fields and parameters
     'change.field', // names a Tooltip-tile measure of this worksheet
     'data.maxRows', // how many rows this worksheet sends
     'calc' // calculated KPI formulas name this worksheet's measures

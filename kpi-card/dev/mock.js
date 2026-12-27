@@ -26,6 +26,7 @@
     novalue: 'The measure is NULL, no Date tile',
     tooltip: 'Measures on the Tooltip tile',
     changefield: 'Change fields on the Tooltip tile',
+    customtext: 'Texts and a color code on the Detail tile',
     renamed: 'Pill name differs from column name',
     big: '2,500 daily rows (row limit note)'
   };
@@ -50,7 +51,8 @@
       days: Math.round((END - START) / DAY) + 1
     };
     if (dataName === 'tooltip') s.tips = 3;
-    if (dataName === 'changefield') s.tips = 5;
+    if (dataName === 'changefield' || dataName === 'customtext') s.tips = 5;
+    s.texts = dataName === 'customtext'; // two calculations that return a text
     if (dataName === 'novalue') s.hasDate = false;
     if (dataName === 'nodate') s.hasDate = false;
     if (dataName === 'renamed') s.pill = 'SUM(Revenue)';
@@ -76,6 +78,8 @@
     if (s.hasDate) cols.push({ fieldName: 'DAY(Order Date)', fieldId: '[snap].[dy]', index: ci++, dataType: 'date' });
     cols.push({ fieldName: s.measure.name, fieldId: s.measure.id, index: ci++, dataType: 'float' });
     for (let t = 0; t < s.tips; t++) cols.push({ fieldName: TIP[t][0], fieldId: '[d' + t + ']', index: ci++, dataType: 'float' });
+
+    if (s.texts) ['AGG(Status)', 'AGG(Status Color)'].forEach(function (n, k) { cols.push({ fieldName: n, fieldId: '[t' + k + ']', index: ci++, dataType: 'string' }); });
 
     const rows = [];
     if (s.hasDate) {
@@ -108,6 +112,10 @@
       const m = TIP[t];
       row.push(cell(Math.round((m[1] + (rnd() - 0.5) * 2 * m[2]) * (t < 3 ? 100 : 1e4)) / (t < 3 ? 100 : 1e4), t < 3 ? 100 : 1e4));
     }
+    if (s.texts) {
+      const good = row[row.length - 2].value >= 0; // Sales vs Plan
+      [good ? 'On track' : 'Behind', good ? '#2E9E6A' : '#E35263'].forEach(function (t) { row.push({ value: t, nativeValue: t, formattedValue: t }); });
+    }
     return row;
   }
 
@@ -123,6 +131,7 @@
       if (s.hasDate) enc.push({ id: 'date', field: { id: '[snap].[dy]', name: 'DAY(Order Date)' } });
       // Tableau's own Tooltip tile: built-in encodings come with a type.
       for (let t = 0; t < s.tips; t++) enc.push({ id: 'tooltip', type: 'tooltip', field: { id: '[d' + t + ']', name: TIP[t][0], role: 'measure' } });
+      if (s.texts) ['AGG(Status)', 'AGG(Status Color)'].forEach(function (n, k) { enc.push({ id: 'detail', type: 'detail', field: { id: '[t' + k + ']', name: n, role: 'measure' } }); });
       return enc;
     },
     dataDelay: 60, // ms, like a round trip to Tableau

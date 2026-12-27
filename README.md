@@ -559,6 +559,7 @@ tableau_extensions/
 │   ├── snapshot.js          picture export (PNG / SVG)
 │   ├── theme.js, themes/    brand themes shared by all extensions
 │   ├── formula.js           calculated KPI formulas (KPI Card, KPI Card Multi)
+│   ├── parts.js             custom text with colored parts (KPI Card, KPI Card Multi)
 │   ├── dev/mock-tableau.js  the stand-in for Tableau behind every browser preview
 │   └── timing.js            load timings (?debug)
 ├── kpi-card/                one folder per extension (15 in all; the first seven are shown):

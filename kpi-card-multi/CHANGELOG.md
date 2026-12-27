@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.11.0 — 2026-12-27
+- Custom text at the bottom of the card (Format → Bottom → Custom text): fields, parameters and the card's own values, in parts with their own color: constant, by + / −, by rules or from a field that returns a color code. One text per card.
+
 ## 1.10.0 — 2026-12-27
 - A measure without a value (NULL) shows - instead of the “Drag a date field…” message. Change the text in Format → Big number → When empty, show: 0, N/A, NULL… It can differ per card.
 
