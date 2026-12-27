@@ -38,6 +38,7 @@
       el[id] = document.getElementById(id);
     });
 
+    el.svg.addEventListener('pointerdown', onResizeStart);
     el.svg.addEventListener('mousemove', onHover);
     el.svg.addEventListener('mouseleave', onLeave);
     el.svg.addEventListener('click', onMarkClick);
@@ -47,7 +48,9 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && selected) clearPick(); });
     el.svg.addEventListener('dblclick', function (e) {
-      if (markFromEvent(e)) openDialog({ tab: 'dots' });
+      var edge = edgeAt(e);
+      if (edge) fitEdge(edge);
+      else if (markFromEvent(e)) openDialog({ tab: 'dots' });
     });
     document.addEventListener('mousedown', function (e) {
       if (!el.menu.contains(e.target)) hideMenu();
@@ -634,6 +637,7 @@
     var lb = cfg.labels;
     var ax = cfg.axis;
     var H = Math.max(1, el.plot.clientHeight);
+    layout = null;
     var minH = Math.max(8, Number(cfg.rows.minHeight) || 22);
     var rowH = cfg.rows.fit ? Math.max(minH, H / marks.length) : Math.max(8, Number(cfg.rows.height) || 31);
     var total = Math.max(1, Math.round(rowH * marks.length));
@@ -655,7 +659,8 @@
     if (lb.show && model.cats.length) {
       var widest = 0;
       marks.forEach(function (m) { widest = Math.max(widest, textWidth(m.label, lb.category.size, lb.category.weight, lb.category.font)); });
-      labelW = Math.ceil(Math.min(widest + 1, W * Math.max(5, Math.min(70, Number(lb.width) || 32)) / 100)) + LABEL_GAP;
+      var share = W * Math.max(5, Math.min(70, Number(lb.width) || 32)) / 100;
+      labelW = Math.ceil(lb.fit ? Math.min(widest + 1, share) : share) + LABEL_GAP;
       if (W - labelW - 2 * outW < 60) labelW = 0; // narrow zone: the names are in the tooltip
     }
 
@@ -734,6 +739,7 @@
     });
     if (hidden) built.notes.push(hidden + (hidden === 1 ? ' dot is' : ' dots are') + ' outside the axis range.');
     setSize(el.svg, W, total);
+    layout = { W: W, rowH: rowH, n: marks.length, labelW: labelW, maxLabel: W - 2 * outW - 60 };
   }
 
   function hitRect (x, y, w, h) {
@@ -762,6 +768,115 @@
     if (!g) return null;
     var d = drawn[Number(g.getAttribute('data-i'))];
     return d ? d.mark : null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Resizing with the mouse
+  // ---------------------------------------------------------------------------
+  var EDGE = 4; // px on each side of an edge that grab it
+  var layout = null; // what was drawn: { W, rowH, n, labelW, maxLabel }
+  var resizing = false;
+
+  /** What the mouse can resize where it is: { col: true }, { row: index } (the line under it), or null. */
+  function edgeAt (e) {
+    if (!cfg || !cfg.interaction.resize || !layout) return null;
+    var r = el.svg.getBoundingClientRect();
+    var x = e.clientX - r.left;
+    var y = e.clientY - r.top;
+    if (layout.labelW && Math.abs(x - layout.labelW) <= EDGE) return { col: true };
+    var i = Math.round(y / layout.rowH);
+    // A dot is for its tooltip and for selecting, also when it touches the line.
+    if (i < 1 || i > layout.n || Math.abs(y - i * layout.rowH) > 3 || (e.target.getAttribute && e.target.getAttribute('data-row'))) return null;
+    return { row: i - 1 };
+  }
+
+  /** The cursor and a dashed line show what a drag would move. */
+  function showEdge (g) {
+    el.plot.classList.toggle('at-col', !!g && !!g.col);
+    el.plot.classList.toggle('at-row', !!g && g.row != null);
+    var old = el.svg.querySelector('.guide');
+    if (old) old.remove();
+    if (!g || !layout) return;
+    var y = g.col ? 0 : Math.min(layout.n * layout.rowH - 0.5, (g.row + 1) * layout.rowH);
+    el.svg.appendChild(node('line', g.col
+      ? { 'class': 'guide', x1: layout.labelW, x2: layout.labelW, y1: 0, y2: layout.n * layout.rowH }
+      : { 'class': 'guide', x1: 0, x2: layout.W, y1: y, y2: y }));
+  }
+
+  /**
+   * Drag the edge of the label column, or the line under a row (all rows get that height). An author's
+   * sizes go into the workbook; a viewer's last for the session. Esc cancels.
+   */
+  function onResizeStart (e) {
+    var g = e.button === 0 && !resizing ? edgeAt(e) : null;
+    if (!g) return;
+    var x0 = e.clientX;
+    var y0 = e.clientY;
+    var from = layout;
+    var before = JSON.stringify({ rows: cfg.rows, labels: cfg.labels });
+    // The rows above the first visible one stay above it, so the dragged line follows the mouse when scrolled too.
+    var top = el.plot.scrollTop / from.rowH;
+    var id = e.pointerId;
+    var mode = g.col ? 'is-resizing' : 'is-resizing-row';
+    var move = function (ev) {
+      if (ev.pointerId !== id) return;
+      var d = g.col ? ev.clientX - x0 : ev.clientY - y0;
+      if (!resizing) {
+        if (Math.abs(d) < 3) return;
+        resizing = true;
+        hideTooltip();
+        if (useTableauTip()) endTableauTip();
+        try { el.svg.setPointerCapture(id); } catch (err) { /* the drag then ends at the zone's edge */ }
+        document.body.classList.add(mode);
+      }
+      if (g.col) {
+        var w = Math.min(from.labelW + d, from.maxLabel) - LABEL_GAP;
+        cfg.labels.fit = false;
+        cfg.labels.width = Math.round(Math.max(5, Math.min(70, w / from.W * 100)) * 10) / 10;
+      } else {
+        cfg.rows.fit = false;
+        cfg.rows.height = Math.round(Math.max(8, Math.min(200, from.rowH + d / Math.max(1, g.row + 1 - top))) * 10) / 10;
+      }
+      paint();
+      if (!g.col) el.plot.scrollTop = top * cfg.rows.height;
+      showEdge(g);
+    };
+    var stop = function (cancel) {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', off);
+      document.removeEventListener('keydown', esc1, true);
+      if (!resizing) return;
+      resizing = false;
+      document.body.classList.remove(mode);
+      showEdge(null);
+      // The click that ends the drag must not select or clear a row.
+      var kill = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', kill, true);
+      setTimeout(function () { window.removeEventListener('click', kill, true); }, 0);
+      if (cancel) { Object.assign(cfg, JSON.parse(before)); paint(); } else keepSizes();
+    };
+    var up = function (ev) { if (ev.pointerId === id) stop(false); };
+    var off = function (ev) { if (ev.pointerId === id) stop(true); };
+    var esc1 = function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); stop(true); } };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', off);
+    document.addEventListener('keydown', esc1, true);
+  }
+
+  /** Double-click on an edge: the names in full, or rows that share the zone's height. */
+  function fitEdge (g) {
+    if (g.col) { cfg.labels.fit = true; cfg.labels.width = 70; } else cfg.rows.fit = true;
+    showEdge(null);
+    paint();
+    keepSizes();
+  }
+
+  function keepSizes () {
+    var env = tableau.extensions.environment;
+    if (!env || env.mode !== 'authoring') return; // a viewer cannot save the workbook's settings
+    Dp.write(cfg).catch(function (err) { console.warn('Dot Plot: the size was not saved:', err && err.message); });
   }
 
   /** Click a row: select it in Tableau (dashboard actions fire). Click again to clear. */
@@ -808,6 +923,8 @@
   }
 
   function onLeave () {
+    if (resizing) return;
+    showEdge(null);
     hideTooltip();
     if (useTableauTip()) endTableauTip();
   }
@@ -828,7 +945,10 @@
   }
 
   function onHover (e) {
-    if (!cfg || el.menu.style.display === 'block') return;
+    if (!cfg || resizing || el.menu.style.display === 'block') return;
+    var edge = edgeAt(e);
+    showEdge(edge);
+    if (edge) { hideTooltip(); if (useTableauTip()) endTableauTip(); return; }
     var m = markFromEvent(e);
     if (useTableauTip()) {
       hideTooltip();

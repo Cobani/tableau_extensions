@@ -123,6 +123,9 @@ body {
 .svg .mark { cursor: pointer; }
 .svg .mark:hover .hit { fill: rgba(23, 32, 43, 0.05); }
 .svg text { pointer-events: none; }
+.svg .guide { stroke: #68707d; stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.plot.at-col, .plot.at-col *, .is-resizing, .is-resizing * { cursor: col-resize !important; }
+.plot.at-row, .plot.at-row *, .is-resizing-row, .is-resizing-row * { cursor: row-resize !important; }
 
 .note {
   flex: none;

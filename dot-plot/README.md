@@ -56,9 +56,9 @@ The Format window opens on top of Tableau, and the chart behind it updates live.
 | **Icon** / **Title & text** | as in the other extensions, plus *Swap arrows*; the explanation sits next to the title or below it |
 | **Dots** | order, name, color and show / hide per dot; size, gap around a dot, which dot is in front, values next to the outer dots; the line; default colors |
 | **Headline** | baseline, % or difference, calculation, decimals, texts, colors, fonts |
-| **Rows** | fit the zone or a fixed height, sort (name, a dot's value, a dot's change), Top N, add up / average, tooltips, *Click selects in Tableau* |
+| **Rows** | fit the zone or a fixed height, sort (name, a dot's value, a dot's change), Top N, add up / average, tooltips, *Resize with the mouse*, *Click selects in Tableau* |
 | **Axis & legend** | automatic range around the dots, from zero, or fixed; steps, grid lines, labels; legend above or below, aligned left / center / right |
-| **Labels** | row labels (align, font, widest column), font of the values next to dots |
+| **Labels** | row labels (align, font, column width: fit the names or fixed), font of the values next to dots |
 | **Numbers** | number format of values and axis (K / M / B, decimals, unit, negatives) |
 | **Card** | padding, background, divider, *Save as picture* button, Maximum rows |
 | **Parameters** | Tableau parameters as controls in the chart |
@@ -66,6 +66,9 @@ The Format window opens on top of Tableau, and the chart behind it updates live.
 
 - The axis does not start at zero by default, because dots show position, not length. Choose *Automatic, from zero* when that matters.
 - With a **fixed** range, dots outside it are not drawn and a note says how many.
+- **Resize with the mouse** (on by default): drag the edge between the names and the dots to change the width of the names, or the
+  line under a row to change the height of all rows. Double-click an edge to fit again; Esc cancels a drag. While editing, sizes are
+  saved in the workbook; a viewer's last until they leave.
 - Rows that don't fit scroll; the axis and the legend stay in place. Without Top N at most 500 rows are drawn and a note says so.
 - In a very low zone the legend, then the headline, make room for the rows.
 - **Click selects in Tableau** (on by default): click a row to select it, so dashboard filter and highlight actions fire. Click again, click an empty area or press Escape to clear.

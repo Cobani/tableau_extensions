@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
-  <worksheet-extension id="com.ilyascoban.vizext.dotplot" extension-version="1.0.0">
+  <worksheet-extension id="com.ilyascoban.vizext.dotplot" extension-version="1.1.0">
     <default-locale>en_US</default-locale>
     <name resource-id="name"/>
     <description>Dot plot (dumbbell chart): one row per category with a dot per measure or period, joined by a line on a shared axis, e.g. before / during / after; headline changes against a baseline on top.</description>

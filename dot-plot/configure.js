@@ -307,8 +307,8 @@
     const g1 = group(p, 'Height');
     g1.appendChild(segRow('Row height', 'rows.fit', [[true, 'Fit the zone'], [false, 'Fixed']], rebuild));
     if (cfg.rows.fit) g1.appendChild(numberRow('Smallest row (px)', 'rows.minHeight', 8, 200, 1));
-    else g1.appendChild(numberRow('Row height (px)', 'rows.height', 8, 200, 1));
-    g1.appendChild(help('Rows that don’t fit scroll; the axis and the legend stay in place.'));
+    else g1.appendChild(numberRow('Row height (px)', 'rows.height', 8, 200, 0.1));
+    g1.appendChild(help('Or drag the line under a row in the chart; double-click it to fit the zone again. Rows that don’t fit scroll; the axis and the legend stay in place.'));
 
     const g2 = group(p, 'Order');
     g2.appendChild(selectRow('Sort by', 'rows.sort', Dp.SORTS, null, rebuild));
@@ -328,6 +328,8 @@
     g3.appendChild(checkboxRow('Right-click menu', 'rows.rightClickMenu'));
 
     const g4 = group(p, 'Interaction');
+    g4.appendChild(checkboxRow('Resize with the mouse', 'interaction.resize'));
+    g4.appendChild(help('Drag the line under a row to change the height of all rows, or the edge between the names and the dots to change the width of the names. While editing the size is saved in the workbook; for viewers it lasts until they leave.'));
     g4.appendChild(checkboxRow('Click selects in Tableau', 'interaction.selectInTableau'));
     g4.appendChild(help('Click a row to select it, so dashboard filter and highlight actions fire. Click again, click an empty area or press Escape to clear.'));
   }
@@ -368,7 +370,9 @@
     g1.appendChild(checkboxRow('Show', 'labels.show'));
     g1.appendChild(segRow('Align', 'labels.align', [['left', 'Left'], ['right', 'Right']]));
     fontRows(g1, 'labels.category', true);
-    g1.appendChild(numberRow('Widest label column (%)', 'labels.width', 5, 70, 1));
+    g1.appendChild(segRow('Column width', 'labels.fit', [[true, 'Fit the names'], [false, 'Fixed']], rebuild));
+    g1.appendChild(numberRow(cfg.labels.fit ? 'At most (% of the width)' : 'Width (% of the chart)', 'labels.width', 5, 70, 0.1));
+    g1.appendChild(help('Or drag the edge between the names and the dots in the chart; double-click it to fit the names.'));
     g1.appendChild(help('Longer names are shortened with “…”; the tooltip has the full name.'));
 
     const g2 = group(p, 'Values next to dots');

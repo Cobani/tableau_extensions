@@ -180,7 +180,8 @@
       show: true,
       align: 'right', // right | left
       category: fontDef(15, 500, '#17202B', false),
-      width: 32, // widest the label column may be, % of the width
+      fit: true, // as wide as the longest name, at most `width`; false: exactly `width` (dragged with the mouse)
+      width: 32, // width of the label column, % of the chart
       value: fontDef(12, 600, '#17202B', false) // dots.values = outer
     },
 
@@ -193,6 +194,7 @@
 
     interaction: {
       selectInTableau: true, // click a row to select it in Tableau
+      resize: true, // drag the edge of the label column, or the line under a row (all rows get that height)
       tableauTooltip: false // hover shows the tooltip designed in Tableau instead of this extension's own
     },
     export: {
