@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `kpiCardMulti.trex`.
 
+## 1.12.0 — 2026-12-29
+- Bottom text in a pill, as in the Data Table (Format → Bottom): Show as a pill for the change text, in the colors of the % change, and for each part of the custom text, in its own constant or dynamic color. With or without a dot. Off by default.
+
 ## 1.11.0 — 2026-12-27
 - Custom text at the bottom of the card (Format → Bottom → Custom text): fields, parameters and the card's own values, in parts with their own color: constant, by + / −, by rules or from a field that returns a color code. One text per card.
 

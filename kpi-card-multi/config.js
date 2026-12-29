@@ -124,6 +124,8 @@
       textDecimals: 1,
       periodWord: 'period',
       showSign: true,
+      textPill: false, // change text in a pill in the change's color
+      textPillDot: true,
       parts: [], // custom text, per card: pieces with their own color (shared/parts.js, PART)
       customStyle: { font: 'Lato', size: 12, weight: 400, italic: false, align: 'left' }
     },

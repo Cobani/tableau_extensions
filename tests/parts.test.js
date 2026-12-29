@@ -67,3 +67,8 @@ test('saved parts are completed, broken ones are dropped', function () {
 test('a calculation that returns a text is shown as its value in every text', function () {
   assert.equal(T.fillWith('{Status}', { model: T.buildModel(table(1, 'Behind')) }), 'Behind');
 });
+
+test('pills are off for saved parts, and keep the color of the part', function () {
+  const s = P.segments([part('a'), part('{vs Plan|%}', { mode: 'posneg', neg: '#AA0000' }, { pill: true })], ctx(-0.1));
+  assert.deepEqual(s.map(function (x) { return [x.pill, x.pillDot, x.color]; }), [[false, true, '#263244'], [true, true, '#AA0000']]);
+});

@@ -196,6 +196,33 @@ body {
   line-height: 1.35;
 }
 
+/* Bottom text in a pill (shared/parts.js): the pill of data-table; in em, so it shrinks with the text */
+.ext-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.58em;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1px 0;
+  padding: 0.25em 0.83em 0.25em 0.75em;
+  border-radius: 99px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+.ext-pill i {
+  flex: none;
+  width: 0.66em;
+  height: 0.66em;
+  border-radius: 50%;
+}
+
+.ext-pill span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Custom text: wraps, and keeps the spaces between its parts */
 .bottom.is-custom .bottom-text {
   white-space: pre-wrap;

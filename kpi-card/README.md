@@ -136,6 +136,7 @@ Format Extension → **Bottom** → **Custom text** shows your own text where th
   or *From a field* that returns a color code such as `"#2E9E6A"`. *Based on* picks the value: the one in the part, or any field, parameter or card value.
 - Rules compare the value in the data (5% is 0.05 for a 0–1 ratio); `{% Change}` compares the number shown (5 for 5%).
 - Parts are joined exactly as typed: put spaces where you want them, or tick *Start on a new line*. Long text wraps.
+- **Pill**: *Show as a pill* puts a part on a rounded tint of its color, with or without a dot, as in the Data Table. The color can be constant or dynamic like any other part's. The *Change text* option has the same tick box; its pill uses the colors of the % Change tab.
 - **Text style**: font, size, weight, italic and alignment.
 
 ## A field in place of the % change

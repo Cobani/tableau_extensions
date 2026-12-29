@@ -486,6 +486,11 @@
       g3.appendChild(textRow('Period word', 'bottom.periodWord', 'period, month, week, year…'));
       g3.appendChild(numberRow('Decimal places', 'bottom.textDecimals', 0, 6, 1));
       g3.appendChild(checkboxRow('Show +/- sign', 'bottom.showSign'));
+      g3.appendChild(checkboxRow('Show as a pill', 'bottom.textPill', buildTabs));
+      if (cfg.bottom.textPill) {
+        g3.appendChild(checkboxRow('Dot in the pill', 'bottom.textPillDot'));
+        g3.appendChild(help('The pill takes the colors of the % Change tab (positive, negative, no change) and follows "Increase is good".'));
+      }
     } else if (cfg.bottom.mode === 'custom') {
       var g4 = group(p, 'Custom text');
       g4.appendChild(help('Build the text from parts, each with its own color: a constant one, or one that follows a value. Parts are joined as you type them, so put a space where you want one. ' +

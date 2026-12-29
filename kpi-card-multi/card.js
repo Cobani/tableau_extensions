@@ -1506,6 +1506,7 @@
       el.bottomText.style.textAlign = st.align || 'left';
       ExtParts.render(el.bottomText, cfg.bottom.parts, {
         model: latestModel(),
+        base: cfg.number.color,
         tokens: {
           'big number': { t: [el.unitPre.textContent, el.value.textContent, el.unitPost.textContent].filter(Boolean).join(' '), n: pts.length ? bigValue(pts.length - 1).v : NaN },
           '% change': { t: ch ? ch.text : '—', n: ch && ch.amount != null ? ch.amount : NaN },
@@ -1574,6 +1575,15 @@
           el.bottomText.textContent = zero
             ? 'Same as ' + word
             : (b.showSign ? (diff < 0 ? '-' : '+') : '') + abs + (diff < 0 ? ' less' : ' more') + ' than ' + word;
+          if (b.textPill) {
+            var c = cfg.change; // the pill says better / worse: the colors of the % change
+            var tone = zero ? c.neutralColor : (diff > 0) === !!c.higherIsBetter ? c.positiveColor : c.negativeColor;
+            var pill = ExtParts.pill(el.bottomText.textContent, tone, { base: n.color, dot: b.textPillDot });
+            pill.style.fontWeight = '700';
+            pill.title = el.bottomText.textContent; // the full text when the card is too narrow for it
+            el.bottomText.textContent = '';
+            el.bottomText.appendChild(pill);
+          }
         }
       }
     }

@@ -83,6 +83,8 @@
       "textDecimals": 1,
       "periodWord": "period",
       "showSign": true,
+      "textPill": false,
+      "textPillDot": true,
       "customStyle": {
         "font": "Lato",
         "size": 12,

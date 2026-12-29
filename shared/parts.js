@@ -14,7 +14,8 @@
  * used in the part's own text.
  *
  *   normalize(list)            saved parts with every setting filled in
- *   segments(list, ctx)        → [{ text, color, bold, newLine }]; ctx: { model, tokens: { lowercase name: { t, n } } }
+ *   segments(list, ctx)        → [{ text, color, bold, newLine, pill, pillDot }]; ctx: { model, tokens: { lowercase name: { t, n } }, base }
+ *   pill(text, color, o)       a pill element (class ext-pill, styled in the card's css); o: { base: text color it is mixed with, dot }
  *   render(node, list, ctx)    draws them into a node (text only, never HTML)
  *   editor(o)                  the Format dialog's controls; o: { panel, path, kit, get, changed, rebuild, tokens, color, tag }
  */
@@ -26,6 +27,8 @@
     text: '',
     bold: false,
     newLine: false, // starts on a new line
+    pill: false, // on a rounded tint of its color, as in data-table
+    pillDot: true, // with a dot in front
     color: { mode: 'single', color: '#263244', source: '', pos: '#2E9E6A', neg: '#E35263', zero: '#68707D', rules: [], other: '#263244' }
   };
   const RULE = { op: 'gt', v: '0', v2: '0', color: '#E35263' };
@@ -91,14 +94,39 @@
     const plain = {};
     Object.keys(c.tokens || {}).forEach(function (k) { plain[k] = c.tokens[k].t; });
     return normalize(list).map(function (p) {
-      return { text: text().fill(p.text, { model: c.model, tokens: plain }), color: colorOf(p, c), bold: p.bold, newLine: p.newLine };
+      return { text: text().fill(p.text, { model: c.model, tokens: plain }), color: colorOf(p, c), bold: p.bold, newLine: p.newLine, pill: p.pill, pillDot: p.pillDot };
     });
+  }
+
+  /** Same look as the pills of data-table: a light tint of the color, the text in a deeper tone of it. */
+  function pill (label, color, o) {
+    const el = document.createElement('span');
+    el.className = 'ext-pill';
+    el.style.background = core.rgba(color, 0.14);
+    el.style.color = core.mix(color, (o && o.base) || '#263244', 0.4);
+    if (!o || o.dot !== false) {
+      const dot = document.createElement('i');
+      dot.style.background = color;
+      el.appendChild(dot);
+    }
+    const tx = document.createElement('span');
+    tx.textContent = label;
+    el.appendChild(tx);
+    return el;
   }
 
   function render (node, list, ctx) {
     node.textContent = '';
     segments(list, ctx).forEach(function (s, i) {
       if (s.newLine && i) node.appendChild(document.createElement('br'));
+      if (s.pill && s.text.trim()) {
+        // Spaces at the ends keep the pill away from its neighbours instead of widening it.
+        const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s.text);
+        const p = pill(m[2], s.color, { base: ctx && ctx.base, dot: s.pillDot });
+        if (s.bold) p.style.fontWeight = '700';
+        node.append(m[1], p, m[3]);
+        return;
+      }
       const span = document.createElement('span');
       span.textContent = s.text;
       span.style.color = s.color;
@@ -173,11 +201,17 @@
       g.appendChild(kit.checkboxRow('Bold', at + '.bold'));
       if (i) g.appendChild(kit.checkboxRow('Start on a new line', at + '.newLine'));
 
+      g.appendChild(kit.checkboxRow('Show as a pill', at + '.pill', function () {
+        if (part.pill && !part.bold) { part.bold = true; o.changed(); } // as in the data table; can be unticked
+        o.rebuild();
+      }));
+      if (part.pill) g.appendChild(kit.checkboxRow('Dot in the pill', at + '.pillDot'));
+
       const c = part.color;
       const cp = at + '.color';
       g.appendChild(kit.segRow('Color', cp + '.mode', [['single', 'Constant'], ['posneg', '+ / −'], ['conditional', 'Rules'], ['field', 'From a field']], o.rebuild));
       if (c.mode === 'single') {
-        g.appendChild(kit.colorRow('Text color', cp + '.color'));
+        g.appendChild(kit.colorRow(part.pill ? 'Pill color' : 'Text color', cp + '.color'));
       } else {
         const src = [['', 'The value in this part']].concat(labelled);
         if (c.source && !src.some(function (x) { return x[0] === c.source; })) src.push([c.source, c.source + ' (not on the sheet)']);
@@ -247,7 +281,7 @@
     return p;
   }
 
-  const api = { PART: PART, RULE: RULE, OPS: OPS, normalize: normalize, valueOf: valueOf, matches: matches, colorOf: colorOf, segments: segments, render: render, create: create, editor: editor };
+  const api = { PART: PART, pill: pill, RULE: RULE, OPS: OPS, normalize: normalize, valueOf: valueOf, matches: matches, colorOf: colorOf, segments: segments, render: render, create: create, editor: editor };
   root.ExtParts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
