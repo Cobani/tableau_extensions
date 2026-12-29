@@ -71,7 +71,7 @@ Weeks show their number (**W47**). Week 1 is the week that holds 1 January, like
 | **Window** | Filter the dashboard *On Apply* or *Live, on every click* · window size (Small / Medium / Large) · on top of Tableau or floating · how-to line |
 | **Calendar** | Date filter to set (when the Filters shelf has several) · week starts on (Sunday, Monday, Saturday) · which granularities are offered · opens at (default **Day**) · days of the next / previous month · click behaviour (Standard, Toggle, Single value, Range only) · drag to select · periods with no data clickable or not · null dates control and default |
 | **Quick ranges** | Where they appear (list on the left, dropdown, chips, off) · count back from today or from the latest date in the data · which ones are listed |
-| **Look** | Accent colour (any colour or hex code) · font and colours of the window · zone padding and background |
+| **Look** | Accent colour (any colour or hex code) · font and colours of the window · zone padding and background, with rounded corners (25 px by default; only a visible background is rounded) |
 | **Presets** | Export / import / My presets for all these settings, and brand themes |
 
 ### Good to know

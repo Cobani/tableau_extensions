@@ -1333,6 +1333,7 @@
       var c = cfg.card;
       el.card.style.padding = c.padding + 'px';
       el.card.style.backgroundColor = c.bgOpacity > 0 ? KpiCardMultiConfig.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+      el.card.style.borderRadius = ExtCore.cardRadius(c);
       var divider = c.divider && (c.dividerLast !== false || !rowEnd); // right of each card; the row's last card only if dividerLast
       el.card.style.borderRightColor = divider ? c.dividerColor : 'transparent';
       el.card.style.borderRightWidth = divider ? '1px' : '0';

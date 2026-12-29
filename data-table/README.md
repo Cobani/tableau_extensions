@@ -98,6 +98,7 @@ shows Tableau parameters as controls in the chart ([more](../README.md#parameter
 
 ## Data limit, errors and privacy
 
+- **Rounded corners.** A visible card background has corners of 25 px by default (*Format → Card → Background → Rounded corners*, 0 = square). A transparent background is not affected.
 - **Maximum rows.** At most 1,000 rows are read from the worksheet by default (*Format → Card → Maximum rows*, 0 = all). Rows here means marks: 100 table rows
   with 20 sub-level members are 2,000. When some are left out a note says so, and totals cover only what was read.
 - **Errors.** A small **!** mark in the corner has details you can copy and a Reload button.

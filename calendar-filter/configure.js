@@ -226,6 +226,7 @@
     g2.appendChild(numberRow('Padding (px)', 'card.padding', 0, 40, 1));
     g2.appendChild(colorRow('Background', 'card.bgColor'));
     g2.appendChild(rangeRow('Opacity', 'card.bgOpacity', 0, 100, 1, '%'));
+    g2.appendChild(numberRow('Rounded corners (px)', 'card.radius', 0, 200, 1));
     g2.appendChild(help('0% is fully transparent. Set worksheet and container shading to None in Tableau to see through.'));
   }
 

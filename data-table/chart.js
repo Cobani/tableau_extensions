@@ -1279,6 +1279,7 @@
     el.card.style.padding = c.padding + 'px';
     if (raw.truncated) el.card.style.paddingBottom = Math.max(30, c.padding) + 'px'; // room for the "first N rows" note under the total row
     el.card.style.backgroundColor = c.bgOpacity > 0 ? Dt.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    el.card.style.borderRadius = ExtCore.cardRadius(c);
     el.body.style.marginTop = c.gap + 'px';
     el.plot.style.backgroundColor = c.plotBgOpacity > 0 ? Dt.rgba(c.plotBg, c.plotBgOpacity / 100) : 'transparent';
   }

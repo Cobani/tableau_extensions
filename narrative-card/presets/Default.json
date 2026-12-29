@@ -82,6 +82,7 @@
       "padding": 15,
       "bgColor": "#FFFFFF",
       "bgOpacity": 0,
+      "radius": 25,
       "divider": false,
       "dividerColor": "#E2E4E8"
     }

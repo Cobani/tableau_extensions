@@ -853,6 +853,7 @@
     var c = cfg.card;
     el.card.style.padding = c.padding + 'px';
     el.card.style.backgroundColor = c.bgOpacity > 0 ? Cg.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    el.card.style.borderRadius = ExtCore.cardRadius(c);
     el.body.style.marginTop = c.gap + 'px';
     el.plot.style.backgroundColor = c.plotBgOpacity > 0 ? Cg.rgba(c.plotBg, c.plotBgOpacity / 100) : 'transparent';
   }

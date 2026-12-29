@@ -190,6 +190,7 @@
       padding: 15,
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       gap: 8, // space between the header and the table
       plotBg: '#FFFFFF',
       plotBgOpacity: 0

@@ -54,6 +54,16 @@
     }).join('').toUpperCase();
   }
 
+  /**
+   * CSS border-radius of the card (Format → Card → Background → Rounded corners). Only a visible
+   * background is rounded: a transparent card has no corners to see, and rounding it would only cut
+   * off what is drawn there.
+   */
+  function cardRadius (card) {
+    const r = Number(card && card.radius);
+    return card && card.bgOpacity > 0 && r > 0 ? Math.min(200, r) + 'px' : '';
+  }
+
   /** Colour between a (t = 0) and b (t = 1). */
   function mix (a, b, t) {
     const x = rgb(a);
@@ -619,7 +629,7 @@
   }
 
   const api = {
-    esc: esc, clone: clone, normalizeHex: normalizeHex, rgb: rgb, rgba: rgba, toHex: toHex, mix: mix, tint: tint,
+    esc: esc, clone: clone, normalizeHex: normalizeHex, rgb: rgb, rgba: rgba, cardRadius: cardRadius, toHex: toHex, mix: mix, tint: tint,
     FONT_STACK_FALLBACK: FONT_STACK_FALLBACK, fontStack: fontStack,
     isMap: isMap, merge: merge,
     SCALES: SCALES, pickScale: pickScale, fixed: fixed, formatScaled: formatScaled, toNumber: toNumber,

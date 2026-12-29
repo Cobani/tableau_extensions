@@ -150,6 +150,7 @@
       padding: 15, // Filter Icon Title Padding
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       divider: false, // dashed divider on the right of the cards; off by default
       dividerLast: true, // also draw it after the last card of each row
       dividerColor: '#E2E4E8', // Neutrals/Neptune Pale

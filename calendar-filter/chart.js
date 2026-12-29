@@ -637,6 +637,7 @@
     var c = cfg.card;
     el.card.style.padding = c.padding + 'px';
     el.card.style.background = c.bgOpacity > 0 ? Cf.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    el.card.style.borderRadius = ExtCore.cardRadius(c);
     document.documentElement.style.setProperty('--cf-accent', cfg.look.accent);
     if (!model) return;
     if (model.issue) { showEmpty(model.issue); return; }

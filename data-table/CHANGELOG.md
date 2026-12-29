@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `data-table.trex`.
 
+## 1.4.0 — 2026-12-29
+- Rounded corners for the background (Format → Card → Background → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.3.1 — 2026-12-29
 - Order when the table opens works with hidden columns too, and with fields on the other tiles (Sub-levels, Extra fields, Tooltip); the list says which ones are not columns.
 

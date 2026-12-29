@@ -117,7 +117,8 @@
     card: {
       padding: 0, // px around the text box
       bgColor: '#FFFFFF',
-      bgOpacity: 0
+      bgOpacity: 0,
+      radius: 25 // px, rounded corners of the background (only when it is visible)
     }
   };
 

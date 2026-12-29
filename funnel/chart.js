@@ -601,6 +601,7 @@
     var c = cfg.card;
     el.card.style.padding = c.padding + 'px';
     el.card.style.backgroundColor = c.bgOpacity > 0 ? Fn.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    el.card.style.borderRadius = ExtCore.cardRadius(c);
     el.card.style.borderRightColor = c.divider ? c.dividerColor : 'transparent';
     el.card.style.borderRightWidth = c.divider ? '1px' : '0';
     el.plot.style.marginTop = c.gap + 'px';

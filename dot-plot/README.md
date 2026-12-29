@@ -60,7 +60,7 @@ The Format window opens on top of Tableau, and the chart behind it updates live.
 | **Axis & legend** | automatic range around the dots, from zero, or fixed; steps, grid lines, labels; legend above or below, aligned left / center / right |
 | **Labels** | row labels (align, font, column width: fit the names or fixed), font of the values next to dots |
 | **Numbers** | number format of values and axis (K / M / B, decimals, unit, negatives) |
-| **Card** | padding, background, divider, *Save as picture* button, Maximum rows |
+| **Card** | padding, background, divider, *Save as picture* button, Maximum rows · **rounded corners** of the background (25 px by default) |
 | **Parameters** | Tableau parameters as controls in the chart |
 | **Presets** | export / import, My presets, Brand theme |
 

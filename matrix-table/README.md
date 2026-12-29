@@ -118,7 +118,7 @@ download normally.
 | Tooltip & actions | tooltip contents, row / column highlight, header sort, right-click menu, double-click, select in Tableau, Format window always on top or floating |
 | Export | export button, file name, title in Excel, smaller values in Excel, calculations and totals in data exports |
 | Numbers | one format for everything or each part its own, font |
-| Card | padding, space above the matrix, card and matrix backgrounds |
+| Card | padding, space above the matrix, card and matrix backgrounds · **rounded corners** of the background (25 px by default) |
 | Presets | export / import the settings as a file, by copy-paste, or in *My presets* |
 
 **Undo and search.** The **↶ / ↷** buttons in the footer (or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z) step back and forward through your changes in this dialog; a slider drag or a typed number counts as one step. The search box above the tabs finds a setting on any tab: type two or more letters, click a result, and the dialog opens that tab and highlights the setting.

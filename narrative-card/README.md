@@ -79,7 +79,7 @@ Every change is saved straight away and the card behind the window updates live.
 | **Numbers** | what `{Name}` shows (latest date or month to date), then per measure: label, format (dynamic, K / M / B, full, percentage, workbook), decimals, unit, "increase is good", change as % or pp, own MTD roll-up |
 | **Comparison** | previous date or same day last month; single day or month to date; % or pp; decimals; period word |
 | **Icon**, **Title & text** | optional header, as in the KPI Card (off by default) |
-| **Card** | padding, background, divider, maximum rows, click selects in Tableau, Tableau's tooltip, save as picture |
+| **Card** | padding, background, divider, maximum rows, click selects in Tableau, Tableau's tooltip, save as picture · **rounded corners** of the background (25 px by default) |
 | **Presets** | export / import, saved presets, Brand theme |
 
 Per-measure settings are stored under the pill name without its aggregation, so changing SUM to AVG keeps them; a repeated

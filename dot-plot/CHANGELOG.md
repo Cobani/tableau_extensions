@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `dot-plot.trex`.
 
+## 1.2.0 — 2026-12-29
+- Rounded corners for the background (Format → Card → Background → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.1.0 — 2026-12-27
 - Resize with the mouse: drag the edge between the names and the dots to change the width of the names, or the line under a row to change the height of all rows; double-click an edge to fit again. Switch it off in Format → Rows.
 - Format → Labels: the column of names can have a fixed width.

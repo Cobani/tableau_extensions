@@ -63,7 +63,7 @@ The Format window opens on top of Tableau, and the chart behind it updates live.
 | **Actual & target** | actual colour (one, or by status with thresholds), thickness, radius; target and comparison tick colour and thickness |
 | **Labels** | category and value fonts, show % of target, widest label column |
 | **Numbers** | number format of values (K / M / B, decimals, unit, negatives), format of the % of target |
-| **Card** | padding, background, divider, *Save as picture* button, Maximum rows |
+| **Card** | padding, background, divider, *Save as picture* button, Maximum rows · **rounded corners** of the background (25 px by default) |
 | **Presets** | export / import, My presets, Brand theme |
 
 - **Click selects in Tableau** (on by default): click a row or gauge to select its category, so dashboard filter and highlight

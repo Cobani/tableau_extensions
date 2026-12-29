@@ -250,6 +250,12 @@
 
   /** First non-transparent computed background from the element upwards, else white. */
   function findBackground (el) {
+    // A rounded card draws its own background: filling the picture with it would square the corners off.
+    // Solid card → see-through corners; half-transparent card → white under it, as before on a white page.
+    const own = getComputedStyle(el);
+    if (parseFloat(own.borderTopLeftRadius) > 0 && !isTransparentColor(own.backgroundColor)) {
+      return /^rgba\(/.test(own.backgroundColor) ? '#ffffff' : 'transparent';
+    }
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
       const c = getComputedStyle(n).backgroundColor;
       if (!isTransparentColor(c)) return c;

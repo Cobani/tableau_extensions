@@ -96,7 +96,7 @@ level) and opens the Format dialog next to the chart.
 | Links & highlight | curved, elbow or straight links · colour, width, opacity, space between columns · selected lineage: link colour and width, node background and border, bold names, keep / fade / hide the rest, hover preview, search outline |
 | Headers & legend | column headers (font, uppercase, letter spacing) · legend: next to the title, above or below the chart, field names or headers, “Selected Node” item |
 | Search & actions | search box (placeholder, highlight or filter, width) · +/− buttons on nodes and column headers, start collapsed · tooltip parts · use Tableau's tooltip · select in Tableau · right-click menu · double-click · Format window on top of Tableau or floating |
-| Card | padding, space above the chart, background and chart-area background · save as picture button |
+| Card | padding, space above the chart, background and chart-area background · save as picture button · **rounded corners** of the background (25 px by default) |
 | Presets | export, import and save settings · apply or save a brand theme (colours, fonts) shared by all extensions |
 
 ## Fields and parameters in the title

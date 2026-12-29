@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `measure-sankey.trex`.
 
+## 1.4.0 — 2026-12-29
+- Rounded corners for the background (Format → Card → Background → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.3.0 — 2026-12-24
 - Long measure names go on to new lines instead of being cut off, up to 3 lines (Format → Nodes & labels → Lines for long names).
 

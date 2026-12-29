@@ -39,6 +39,7 @@
       "padding": 15,
       "bgColor": "#FFFBF6",
       "bgOpacity": 100,
+      "radius": 25,
       "gap": 10,
       "plotBg": "#FFFFFF",
       "plotBgOpacity": 0

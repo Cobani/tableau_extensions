@@ -82,7 +82,7 @@ renamed pills) and opens the Format dialog next to the chart.
 | Numbers | scale (dynamic K / M / B, fixed, full, percentage), decimals, unit and position |
 | Headers & legend | column headers (font, uppercase, spacing, column totals) · legend of level colours |
 | Search & actions | search box · tooltip parts · Tableau's tooltip · select in Tableau · right-click menu · double-click · Format window on top or floating |
-| Card | padding, space above the chart, backgrounds · save as picture · maximum rows |
+| Card | padding, space above the chart, backgrounds · save as picture · maximum rows · **rounded corners** of the background (25 px by default) |
 | Presets | export, import and save settings · apply or save a brand theme (colours, fonts) shared by all extensions |
 
 ## Fields and parameters in the title

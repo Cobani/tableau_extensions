@@ -99,7 +99,7 @@ A measure is one total, so the data doesn't say how much of it went into another
 | Links & highlight | link colour (source, target, the measure rather than the total, gradient, one colour) and opacity · hover highlight |
 | Numbers · Headers & legend | number format · column headers, totals, legend |
 | Search & actions | search box (off by default) · tooltip · actions · Format window on top or floating |
-| Card · Parameters · Presets | padding, backgrounds, save as picture, maximum rows · parameter controls · presets and brand theme |
+| Card · Parameters · Presets | padding, backgrounds, save as picture, maximum rows · parameter controls · presets and brand theme · **rounded corners** of the background (25 px by default) |
 
 ## Fields and parameters in the title
 

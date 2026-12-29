@@ -173,7 +173,7 @@ defaults.
 | Line Chart | **show / hide the lines** · per Line measure: name, colour, shape, markers, values · shared or own number format for line values + line axis · line axis |
 | Tooltip & Actions | **use Tableau's tooltip** · tooltip parts, sorting, rows, pin on click · **own number format** (else the chart's) · right-click menu · double-click · click selects in Tableau |
 | Comments | show, marker or callout, style, author · edit, recolour, delete, add |
-| Card | padding, space above the chart (default 0), background and chart-area background |
+| Card | padding, space above the chart (default 0), background and chart-area background · **rounded corners** of the background (25 px by default) |
 | Presets | export, import and save chart settings · apply or save a brand theme (colours and fonts, shared by every extension) |
 
 ### Quick looks

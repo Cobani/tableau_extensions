@@ -105,6 +105,7 @@
       "padding": 15,
       "bgColor": "#FFFFFF",
       "bgOpacity": 0,
+      "radius": 25,
       "divider": false,
       "dividerLast": true,
       "dividerColor": "#E2E4E8",

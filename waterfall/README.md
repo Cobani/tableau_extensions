@@ -86,7 +86,7 @@ opened, and **Reset tab** restores the defaults for that tab.
 | Axes | **Vertical:** starts at zero / close to the data (room below, %) / fixed value · fixed or automatic maximum · tick count · side · title (e.g. *Stock (M)*) · font, size, weight, colour · axis line · own number format or the shared one. **Horizontal:** labels on/off, horizontal (wrapping) / angled / vertical, max lines, font, size, weight, colour, axis line |
 | Lines | horizontal gridlines, vertical gridlines, connector lines, zero line: each with show, colour, width, solid / dashed / dotted |
 | Numbers | **All numbers the same** or **Each label its own** · K / M / B / Dynamic / full / Percentage / Percentage dynamic / workbook format · 0–1 ratio · decimals · unit text and position · "+" on increases · negatives as −201.4, -201.4 or (201.4) · chart font |
-| Card | as KPI Card 3: padding, space above the chart, dashed divider, background colour and opacity |
+| Card | as KPI Card 3: padding, space above the chart, dashed divider, background colour and opacity · **rounded corners** of the background (25 px by default) |
 
 With **Each label its own**, every bar's total, every breakdown and the group totals get their own format editor. Each
 one starts as a copy of the shared format, and *Copy this format to every label* resets them all to it.

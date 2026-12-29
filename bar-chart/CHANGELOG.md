@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.13.0 — 2026-12-29
+- Rounded corners for the background (Format → Card → Background → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.12.0 — 2026-12-23
 - Background by a field (Format → Background): drop a field such as a phase, season or campaign on Tableau’s Detail tile and pick it, and the plot is painted in colored zones, one per value, with the names under the chart and in the tooltip. Opacity, colors and name placement can be changed. Off by default.
 

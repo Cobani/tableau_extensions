@@ -764,6 +764,7 @@
     var c = cfg.card;
     el.card.style.padding = c.padding + 'px';
     el.card.style.backgroundColor = c.bgOpacity > 0 ? Dl.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    el.card.style.borderRadius = ExtCore.cardRadius(c);
     el.plot.style.marginTop = c.gap + 'px';
     el.plot.style.backgroundColor = c.plotBgOpacity > 0 ? Dl.rgba(c.plotBg, c.plotBgOpacity / 100) : 'transparent';
   }

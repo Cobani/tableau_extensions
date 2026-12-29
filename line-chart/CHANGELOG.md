@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `line-chart.trex`.
 
+## 1.10.0 — 2026-12-29
+- Rounded corners for the background (Format → Card → Background → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.9.0 — 2026-12-26
 - Axes set to Use shared format follow the series' own format when every series on that axis has the same one.
 - Number formats per series: give one series its own format (Format → Series → Number format), or a group of series a shared one (Format → Numbers → Add a series format). Used by value labels, the legend, reference lines and the tooltip. Existing charts look the same.

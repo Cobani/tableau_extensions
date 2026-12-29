@@ -105,6 +105,7 @@
       padding: 15,
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       divider: false,
       dividerColor: '#E2E4E8',
       gap: 10 // space between the header and the chart

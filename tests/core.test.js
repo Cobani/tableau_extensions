@@ -355,3 +355,11 @@ test('formatMenu: right-click shows one "Format Extension…" item, never the br
     globalThis.document = saved.d; globalThis.window = saved.w;
   }
 });
+
+test('cardRadius: only a visible background is rounded', function () {
+  assert.equal(core.cardRadius({ bgOpacity: 100, radius: 25 }), '25px');
+  assert.equal(core.cardRadius({ bgOpacity: 0, radius: 25 }), '');
+  assert.equal(core.cardRadius({ bgOpacity: 50, radius: 0 }), '');
+  assert.equal(core.cardRadius({ bgOpacity: 50 }), '');
+  assert.equal(core.cardRadius(null), '');
+});

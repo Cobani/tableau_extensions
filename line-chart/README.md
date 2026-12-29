@@ -91,7 +91,7 @@ opened, and **Reset tab** restores the defaults for that tab.
 | Background | **colour the plot by a field** (see below): field, opacity, where a zone starts, colour per value, zone names, tooltip row |
 | Legend & tooltip | legend on/off, top / bottom / right, alignment, click to hide / show, **latest value** next to each name, font · tooltip on/off, row order, full numbers, stacked total · fade other series on legend hover · right-click menu |
 | Numbers | K / M / B / Dynamic / full / Percentage / Percentage dynamic / workbook format · 0–1 ratio · decimals · unit text and position · "+" on positive values · negatives as −201.4, -201.4 or (201.4) · **formats for some series**: add as many as needed, each for one series or a group of series (e.g. *Amounts* in K, *Rates* in %); with a Color dimension and several measures, a whole measure can be picked, so members that appear later get it too. One series' format can also be set on the Series tab · chart font |
-| Card | as KPI Card 3: padding, space above the chart, dashed divider, background colour and opacity |
+| Card | as KPI Card 3: padding, space above the chart, dashed divider, background colour and opacity · **rounded corners** of the background (25 px by default) |
 
 ### Areas, stacking and the axes
 

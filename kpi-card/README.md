@@ -62,7 +62,7 @@ Figma defaults for that tab.
 | Big number | show/hide · value: **single day** or **month to date** (sum or average of days) · K / M / B / Dynamic / full / **Percentage** / **Percentage dynamic (K/M/B %)** / workbook format · *Metric is a 0–1 ratio* for the percentage formats · decimals · unit text, position, size (default 24 px) · font, size, weight, colour · shrink-to-fit |
 | % Change | **calculated** or [a field of your own](#a-field-in-place-of-the--change) · compare with **previous date** or **same day last month** · **single day** or **month to date** (sum or average of days) · on/off · % or pp · decimals · positive/negative/no-change colours · "Increase is good" (untick to swap the colours) · font |
 | Bottom | Trend line / Change text / [Custom text](#custom-text-at-the-bottom) / Nothing · smooth (default) or straight line · chart colour, gradient strength, line width, points shown, tooltip on/off, height · period word, decimals, sign |
-| Card | padding · dashed right divider (as in Figma) · background colour and opacity (transparent by default) |
+| Card | padding · dashed right divider (as in Figma) · background colour and opacity (transparent by default) · **rounded corners** of the background (25 px by default) |
 
 Settings are saved in the workbook, and that includes uploaded and picked icons (stored as small data URLs). They go
 with the workbook when you publish it.

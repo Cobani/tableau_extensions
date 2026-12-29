@@ -23,6 +23,7 @@
     var c = S.cfg.card;
     S.el.card.style.padding = c.padding + 'px';
     S.el.card.style.backgroundColor = c.bgOpacity > 0 ? Bc.rgba(c.bgColor, c.bgOpacity / 100) : 'transparent';
+    S.el.card.style.borderRadius = ExtCore.cardRadius(c);
     S.el.body.style.marginTop = c.gap + 'px';
     S.el.plot.style.backgroundColor = c.plotBgOpacity > 0 ? Bc.rgba(c.plotBg, c.plotBgOpacity / 100) : 'transparent';
   }

@@ -112,6 +112,10 @@ Format → Totals.
   all expanded, the data behind it, copy, picture), **Numbers**, **Card** (row limit, default 1,000 rows of
   summary data — with Measure Names, Tableau sends one row per measure), **Presets**.
 
+## Rounded corners
+
+A visible card background has corners of 25 px by default (*Format → Card → Background → Rounded corners*, 0 = square). A transparent background is not affected.
+
 ## Development
 
 `./serve.sh` in `tableau_extensions/`, then <http://localhost:8766/measure-values-matrix/dev/preview.html>

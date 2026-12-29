@@ -87,6 +87,7 @@ Open DevTools, pick this extension's frame, run `localStorage.setItem('extDebug'
 
 ## Data limit, errors and privacy
 
+- **Rounded corners.** A visible card background has corners of 25 px by default (*Format → Card → Background → Rounded corners*, 0 = square). A transparent background is not affected.
 - **Maximum rows.** The extension reads at most 1,000 rows from the worksheet by default. Change it in *Format → Card → Maximum rows* (0 = all rows). When rows are left out, a note in the bottom-left corner says "Showing the first N rows".
 - **Errors.** If something goes wrong, a small **!** mark appears in the bottom-right corner. Click it for details you can copy (extension version, Extensions API version, the error) and a Reload button.
 - **Nothing is kept in the browser.** The chart is always drawn from live worksheet data; no data is stored between visits.

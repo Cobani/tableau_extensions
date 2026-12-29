@@ -94,3 +94,10 @@ test('line-chart: Date format writes axis dates by pattern, in UTC, and auto kee
   assert.equal(api.formatDate(null, 'MMM'), '');
   assert.ok(api.DATE_FORMATS.every(function (o) { return o[0] === 'auto' || api.formatDate(d, o[0]) === o[1]; }), 'option labels match their output');
 });
+
+h.extensions().forEach(function (slug) {
+  test(slug + ': the card background has rounded corners, 25 px by default, set in the Format dialog', function () {
+    assert.equal(h.configApi(h.sandbox(h.configScripts(slug))).DEFAULTS.card.radius, 25);
+    assert.match(h.read(slug + '/configure.js'), /'card\.radius'/);
+  });
+});

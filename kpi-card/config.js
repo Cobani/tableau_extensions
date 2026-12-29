@@ -151,6 +151,7 @@
       padding: 15, // Filter Icon Title Padding
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       divider: true, // dashed right border, as in Figma
       dividerColor: '#E2E4E8' // Neutrals/Neptune Pale
     },

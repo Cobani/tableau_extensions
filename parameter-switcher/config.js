@@ -121,6 +121,7 @@
       padding: 15,
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       divider: false, // dashed right border
       dividerColor: '#E2E4E8'
     }

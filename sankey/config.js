@@ -89,6 +89,7 @@
       padding: 15,
       bgColor: '#FFFFFF',
       bgOpacity: 0,
+      radius: 25, // px, rounded corners of the background (only when it is visible)
       gap: 12, // space between the header and the chart
       plotBg: '#FFFFFF',
       plotBgOpacity: 0

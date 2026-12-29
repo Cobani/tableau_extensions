@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.2.0 — 2026-12-29
+- Rounded corners for the background (Format → Look → Zone → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
+
 ## 1.1.3 — 2026-12-17
 - Close in the ! panel now closes it.
 - Reload in the ! panel now refreshes the data in place instead of reloading the frame, which could leave the extension unable to reconnect to Tableau.
