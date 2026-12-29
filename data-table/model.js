@@ -191,19 +191,46 @@
     return r.n[f] != null && isFinite(r.n[f]) ? { v: r.n[f] } : { t: r.t[f] };
   }
 
-  /** Sorts rows by a list of { key, dir }. Rows without a value always go last; ties keep the data order. */
+  /**
+   * What a row sorts by for a field that is no column (hidden, an extra field, a sub-level). A row can
+   * hold several of its values then: the smallest counts when ascending, the largest when descending.
+   * A measure uses its total rule first; a calculation without one is taken the same way.
+   */
+  function hiddenValue (raw, info, f, row, asc) {
+    if (raw.fields[f].role === 'measure') {
+      const v = value(raw, info, f, row.recs);
+      if (v != null) return { v: v };
+    }
+    let best = null;
+    row.recs.forEach(function (r) {
+      const num = r.n[f] != null && isFinite(r.n[f]);
+      if (isNull(r, f) && !num) return;
+      const x = num ? { v: r.n[f] } : { t: r.t[f] };
+      if (!best || (asc ? compare(x, best) < 0 : compare(x, best) > 0)) best = x;
+    });
+    return best;
+  }
+
+  function compare (x, y) {
+    return x.v != null && y.v != null ? x.v - y.v
+      : String(x.t != null ? x.t : x.v).localeCompare(String(y.t != null ? y.t : y.v), undefined, { numeric: true, sensitivity: 'base' });
+  }
+
+  /** Sorts rows by a list of { key, dir }; a key can be any field. Rows without a value always go last; ties keep the data order. */
   function sortRows (raw, info, cols, rows, sorts) {
     const keys = (sorts || []).map(function (s) {
       const col = cols.find(function (c) { return c.key === s.key; });
-      return col ? { sign: s.dir === 'asc' ? 1 : -1, vals: rows.map(function (r) { return sortValue(raw, info, col, r); }) } : null;
+      const asc = s.dir === 'asc';
+      const f = col || !Object.prototype.hasOwnProperty.call(info.at, s.key) ? -1 : info.at[s.key];
+      if (!col && f < 0) return null; // no longer on the worksheet
+      return { sign: asc ? 1 : -1, vals: rows.map(function (r) { return col ? sortValue(raw, info, col, r) : hiddenValue(raw, info, f, r, asc); }) };
     }).filter(Boolean);
     if (!keys.length) return rows;
     return rows.map(function (r, i) { return i; }).sort(function (a, b) {
       for (let k = 0; k < keys.length; k++) {
         const x = keys[k].vals[a]; const y = keys[k].vals[b];
         if (!x || !y) { if (x || y) return x ? -1 : 1; continue; }
-        const d = x.v != null && y.v != null ? x.v - y.v
-          : String(x.t != null ? x.t : x.v).localeCompare(String(y.t != null ? y.t : y.v), undefined, { numeric: true, sensitivity: 'base' });
+        const d = compare(x, y);
         if (d) return d * keys[k].sign;
       }
       return a - b;

@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `data-table.trex`.
 
+## 1.3.1 — 2026-12-29
+- Order when the table opens works with hidden columns too, and with fields on the other tiles (Sub-levels, Extra fields, Tooltip); the list says which ones are not columns.
+
 ## 1.3.0 — 2026-12-23
 - Resizing works on the rows too: drag a column's edge anywhere down the table (double-click fits the content), and drag the line under a row to change the height of all rows. One switch for both: Format → Sort & filter → Resize with the mouse.
 

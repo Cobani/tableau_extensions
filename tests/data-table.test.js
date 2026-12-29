@@ -91,6 +91,22 @@ test('sorting: numbers, text, several columns, nulls last, sub-levels inside the
   assert.deepEqual(by([{ key: 'Before', dir: 'asc' }], { [a]: 'Promo' }), ['B', 'A', '>South', '>North', 'C']);
 });
 
+test('sorting by a field that is not a column: hidden measure or dimension, extra field, sub-level', function () {
+  const D = make(['P', 'SUM(V)', 'SUM(Rank)', 'Code', 'AGG(Rate)', 'Prio:extra', 'Sub:levels'], [
+    ['A', 1, 20, 'm', 0.5, 3, 'k'], ['A', 1, 20, 'c', 0.1, 9, 'z'], ['B', 1, 10, 'd', 0.3, 5, 'a'], ['C', 1, 30, 'b', 0.2, null, null]]);
+  const hide = { Rank: { show: 'no' }, Code: { show: 'no' }, Rate: { show: 'no' } };
+  const by = function (key, dir) { return names(M.build(D, cfgOf({ columns: hide }), state({ sorts: [{ key: key, dir: dir }] }), textOf)).join(''); };
+  assert.equal(by('Rank', 'asc'), 'BCA', 'measures by their total: A is 40');
+  assert.equal(by('Rank', 'desc'), 'ACB');
+  assert.equal(by('Code', 'asc'), 'CAB', 'A holds c and m: c counts');
+  assert.equal(by('Code', 'desc'), 'ABC', 'descending: m counts');
+  assert.equal(by('Rate', 'asc'), 'ACB', 'a calculation without a total rule still sorts');
+  assert.equal(by('Prio', 'asc'), 'ABC', 'no value: last');
+  assert.equal(by('Prio', 'desc'), 'ABC');
+  assert.equal(by('Sub', 'asc'), 'BAC');
+  assert.equal(by('Gone', 'asc'), 'ABC');
+});
+
 test('header filters: text, sub-level and number filters; totals follow; lists respect the other filters', function () {
   const go = function (filters) { return M.build(DATA, cfgOf(), state({ filters: filters }), textOf); };
   assert.deepEqual(names(go({ Type: { in: ['x'] } })), ['A', 'C']);

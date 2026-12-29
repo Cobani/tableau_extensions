@@ -517,7 +517,11 @@
     var g1 = group(p, 'Sorting');
     g1.appendChild(checkboxRow('Click a header to sort', 'interaction.sort'));
     g1.appendChild(help('First click: largest first (text: A → Z). Second click: the other way. Third click: back to the order below. Shift-click sorts by several columns.'));
-    g1.appendChild(selectRow('Order when the table opens', 'sort.field', options(info.fields.filter(function (f) { return f.tile === 'columns'; }), 'As in the worksheet'), null, rebuild));
+    var shown = layout().cols.map(function (c) { return c.key; });
+    g1.appendChild(selectRow('Order when the table opens', 'sort.field', [['', 'As in the worksheet']].concat(info.fields.map(function (f) {
+      return [f.key, fieldLabel(f.key) + (shown.indexOf(f.key) < 0 ? ' (not a column)' : '')];
+    })), null, rebuild));
+    if (cfg.sort.field && shown.indexOf(cfg.sort.field) < 0) g1.appendChild(help('Sorts by this field without showing it. When a row holds several of its values, the smallest counts for ascending and the largest for descending.'));
     if (cfg.sort.field) g1.appendChild(segRow('Direction', 'sort.dir', [['desc', 'Descending'], ['asc', 'Ascending']]));
     var gw = group(p, 'Resizing');
     gw.appendChild(checkboxRow('Resize with the mouse', 'interaction.resize'));
