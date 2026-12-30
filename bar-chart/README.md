@@ -212,8 +212,8 @@ The title and the explanation can show parameter values (`<Parameter name>`) and
 ## Settings and deploying
 
 Everything is stored in the workbook under one settings key. Series, line and member settings are stored by name
-(e.g. `SUM(Sales)`, `West`), so renaming a pill or a member starts that item from the defaults. Renamed pills are still
-matched to their data columns by position.
+(e.g. `SUM(Sales)`, `West`); a renamed field keeps its settings (see *Renaming fields* in the main README).
+A renamed member (a value in the data) starts from the defaults.
 
 1. The Tableau Extensions API library is bundled in `../shared/lib/tableau.extensions.1.17.0.min.js` (shared by all extensions, no CDN).
 2. Run `python3 release.py` (repo root) before every commit: all checks plus cache-busting for GitHub Pages.

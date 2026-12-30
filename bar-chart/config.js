@@ -690,10 +690,21 @@
   // Settings I/O
   // -------------------------------------------------------------------------
 
+  /** Where settings hold field names, so they follow a renamed field (see shared/fields.js). */
+  var FIELD_NAMES = {
+    keys: ['series', 'lineSeries', 'names', 'legend.names', 'diverging.sides', 'colors.custom', 'icons.members',
+      'groups.assign', 'breakdown.colors', 'comments.items'],
+    values: ['colors.highlight', 'colors.valueField', 'breakdown.dims', 'chart.seriesDims', 'chart.panelDims',
+      'chart.stackKeys', 'interaction.hidden', 'topN.by', 'axisC.sortBy', 'progress.detailField',
+      'background.field', 'periods.field', 'periods.start', 'periods.end', 'refs.*.scope', 'layout.series', 'layout.lines'],
+    params: ['names.*.param'],
+    tokens: ['type', 'value']
+  };
+
   function read () {
     try {
       var raw = tableau.extensions.settings.get(STORAGE_KEY);
-      return merge(DEFAULTS, raw ? JSON.parse(raw) : null);
+      return ExtFields.loaded(merge(DEFAULTS, raw ? JSON.parse(raw) : null), FIELD_NAMES);
     } catch (e) {
       return clone(DEFAULTS);
     }
@@ -701,6 +712,7 @@
 
   function write (cfg) {
     tableau.extensions.settings.set(STORAGE_KEY, JSON.stringify(cfg));
+    ExtFields.stamp(); // the field names these settings use
     return tableau.extensions.settings.saveAsync();
   }
 

@@ -177,6 +177,7 @@
         });
         var changed = JSON.stringify(next) !== JSON.stringify(params);
         params = next;
+        ExtFields.setParams(list); // settings of renamed parameters
         ExtText.setParams(Object.keys(next).map(function (k) { return next[k]; })); // shared with the title / explanation
         if (changed && raw && cfg) paintHeader();
       }).catch(function (e) { console.info('Measure Sankey: parameters not available', e && e.message); });
@@ -322,6 +323,7 @@
       }
 
       var prevSig = raw && raw.sig;
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Ms.write, fields: fields, table: table }); // settings of renamed fields
       raw = extract(table, fields);
       raw.sig = fieldsSig(fields);
       if (prevSig && prevSig !== raw.sig) { state.sel = null; state.hover = null; }

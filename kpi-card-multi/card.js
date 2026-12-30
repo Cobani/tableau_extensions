@@ -249,7 +249,8 @@
       // Measures tile keeps the same columns, so every later refresh (and a check shortly
       // after the first draw) asks the Marks card for the current card order.
       var fields = sig && first ? cachedFields(sig) : null;
-      if (fields && !fieldsComplete(fields, table)) fields = null;
+      if (fields && (!fieldsComplete(fields, table) || !ExtFields.agrees(fields))) fields = null;
+      var cached = !!fields;
       if (fields) {
         T.mark('fields from cache (Marks card not asked)');
         setTimeout(function () { verifyFields(sig); }, VERIFY_DELAY);
@@ -271,6 +272,7 @@
       }
       if (table && table.error) throw table.error;
 
+      if (!cached) ExtFields.follow({ cfg: function () { return store; }, write: KpiCardMultiConfig.write, fields: fields, table: table }); // settings of renamed fields
       lastTable = table;
       lastFields = fields;
       var tp = performance.now();
@@ -305,7 +307,8 @@
       if (!lastFields || !lastTable || columnsSignature(lastTable) !== sig) return; // a newer refresh already ran
       var names = function (f) { return f.value.concat(f.date, f.details || [], f.extra || []).map(function (x) { return x.id + '|' + x.name; }).join('\u0001'); };
       if (fields.value.length && fieldsComplete(fields, lastTable)) storeFields(sig, fields);
-      if (names(fields) !== names(lastFields)) {
+      var moved = fields.value.length > 0 && ExtFields.follow({ cfg: function () { return store; }, write: KpiCardMultiConfig.write, fields: fields, table: lastTable }); // settings of renamed fields
+      if ((moved || names(fields) !== names(lastFields))) {
         lastFields = fields;
         renderAll();
       }
@@ -624,7 +627,7 @@
   }
 
   function columnsSignature (table) {
-    return (table && table.columns ? table.columns : []).map(function (c) { return c.fieldId || c.fieldName; }).join('\u0001');
+    return (table && table.columns ? table.columns : []).map(function (c) { return (c.fieldId || '') + '\u0002' + c.fieldName; }).join('\u0001'); // the name too: a renamed field is read again
   }
 
   /** A call Tableau rejects (busy server) is tried again a couple of times, after a short random pause. */

@@ -22,6 +22,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 - [The extensions](#the-extensions)
 - [What every extension can do](#what-every-extension-can-do)
 - [Fields and parameters in titles](#fields-and-parameters-in-titles)
+- [Renaming fields](#renaming-fields)
 - [Parameters in the chart](#parameters-in-the-chart)
 - [Extension details](#kpi-card)
 - [Getting started in Tableau](#getting-started-in-tableau)
@@ -107,6 +108,14 @@ The title and the explanation line of every extension can show values from the w
 - Sankey, Measure Sankey and Data Lineage also have their own `{total}`, `{nodes}`, `{links}`, `{paths}` and `{flow}`.
 
 ---
+
+## Renaming fields
+
+Rename a field or parameter in Tableau and the charts keep working: formatting, order, sorts, groups, `{Field}` and `<Parameter>` texts and formulas move to the new name. The workbook remembers each field's Tableau id next to the settings, so this also works when the field was renamed while the dashboard was closed.
+
+- The new names are saved in the workbook when an author opens the dashboard; viewers see the right result either way.
+- A pill renamed on the shelf (`//New name`) is a new field for Tableau. It is recognised by its values while the sheet is open.
+- Replacing a field with a different one is not a rename: the new field starts with its own settings (Waterfall, Line Chart and Funnel keep the settings of the place on the tile, as before).
 
 ## KPI Card
 

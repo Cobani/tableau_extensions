@@ -223,6 +223,7 @@
       if (table && table.error) throw table.error;
 
       var prevSig = S.raw && S.raw.sig;
+      ExtFields.follow({ cfg: function () { return S.cfg; }, write: Bc.write, fields: fields, table: table }); // settings of renamed fields
       S.raw = B.extract(table, fields);
       ChartExport.setTable(table);
       S.raw.sig = fieldsSig(fields);

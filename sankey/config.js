@@ -275,10 +275,16 @@
 
   function readFrom (obj) { return normalize(merge(DEFAULTS, obj)); }
 
+  /** Where settings hold field names, so they follow a renamed field (see shared/fields.js). */
+  var FIELD_NAMES = {
+    keys: ['names'],
+    tokens: ['total', 'nodes', 'links', 'flow']
+  };
+
   function read () {
     try {
       var raw = tableau.extensions.settings.get(STORAGE_KEY);
-      return readFrom(raw ? JSON.parse(raw) : null);
+      return ExtFields.loaded(readFrom(raw ? JSON.parse(raw) : null), FIELD_NAMES);
     } catch (e) {
       return normalize(clone(DEFAULTS));
     }
@@ -286,6 +292,7 @@
 
   function write (cfg) {
     tableau.extensions.settings.set(STORAGE_KEY, JSON.stringify(cfg));
+    ExtFields.stamp(); // the field names these settings use
     return tableau.extensions.settings.saveAsync();
   }
 

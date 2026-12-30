@@ -187,6 +187,7 @@
         return;
       }
       if (table && table.error) throw table.error;
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Sc.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
       paint();
       if (first) { T.mark('live result drawn'); T.done(NAME + ' load timings'); } else T.line('refresh #' + token + ': ' + Math.round(performance.now() - t0) + ' ms');

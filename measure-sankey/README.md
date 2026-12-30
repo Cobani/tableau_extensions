@@ -112,7 +112,8 @@ The title and the explanation can show parameter values (`<Parameter name>`) and
 ## Settings and deploying
 
 Everything is stored in the workbook under one settings key (`measureSankey1`). Levels, sources, names and colours of the
-measures are stored by the measure's name, so renaming a measure starts it again without a level.
+measures are stored by the measure's name;
+a renamed field keeps its settings (see *Renaming fields* in the main README).
 
 1. The Tableau Extensions API library is bundled in `../shared/lib/tableau.extensions.1.17.0.min.js` (shared by all extensions, no CDN).
 2. Run `python3 release.py` (repo root) before every commit: all checks plus cache-busting for GitHub Pages.

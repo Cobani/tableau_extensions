@@ -209,9 +209,24 @@
     return s.replace(AGG, '$2');
   }
 
+  /** "[federated.x].[sum:Sales:qk]" → "sum:sales:qk": the id without its data source. */
+  function idTail (id, asWritten) {
+    const s = String(id || '').trim();
+    const m = /\[((?:[^\]]|\]\])*)\]\s*$/.exec(s);
+    const t = (m ? m[1] : s).trim();
+    return asWritten ? t : t.toLowerCase();
+  }
+
+  /** "[federated.x].[sum:Sales:qk]" → "sales": the field's own name, which a rename does not change. */
+  function idBase (id, asWritten) {
+    const parts = idTail(id, asWritten).split(':');
+    return (parts.length >= 3 ? parts.slice(1, -1).join(':') : parts.join(':')).trim();
+  }
+
   /**
-   * The summary data column for a Marks card field: by field id, then exact
-   * name, then name without aggregation, then either half of 'a // b'.
+   * The summary data column for a Marks card field: by field id (also from another
+   * data source), then exact name, then name without aggregation, then either half of
+   * 'a // b', then the name inside the ids (a renamed field can show its old name on one side).
    * `taken` columns are skipped. Measure Names / Measure Values columns are
    * skipped unless opts.measureNames is true.
    */
@@ -222,12 +237,21 @@
     const cols = table.columns.filter(function (c) { return used.indexOf(c) < 0 && (keepMN || !isMN(c)); });
     const fid = field.id || field.fieldId;
     const fn = nameParts(field.name);
+    const tail = idTail(fid);
+    const tails = tail ? cols.filter(function (c) { return c.fieldId && idTail(c.fieldId) === tail; }) : [];
+    const base = idBase(fid);
+    const name = norm(field.name);
     return cols.find(function (c) { return fid && c.fieldId && c.fieldId === fid; }) ||
+      (tails.length === 1 ? tails[0] : null) ||
       cols.find(function (c) { return c.fieldName === field.name; }) ||
       cols.find(function (c) { return norm(c.fieldName) === norm(field.name); }) ||
       cols.find(function (c) {
         const cn = nameParts(c.fieldName);
         return cn.some(function (x) { return x && fn.indexOf(x) >= 0; });
+      }) ||
+      cols.find(function (c) {
+        const cb = idBase(c.fieldId);
+        return (!!base && (base === norm(c.fieldName) || base === cb)) || (!!cb && cb === name);
       }) ||
       null;
   }
@@ -633,7 +657,7 @@
     FONT_STACK_FALLBACK: FONT_STACK_FALLBACK, fontStack: fontStack,
     isMap: isMap, merge: merge,
     SCALES: SCALES, pickScale: pickScale, fixed: fixed, formatScaled: formatScaled, toNumber: toNumber,
-    isMN: isMN, isNumericCol: isNumericCol, norm: norm, nameParts: nameParts, DATE_PARTS: DATE_PARTS, cleanName: cleanName, findColumn: findColumn,
+    isMN: isMN, isNumericCol: isNumericCol, norm: norm, nameParts: nameParts, DATE_PARTS: DATE_PARTS, cleanName: cleanName, idTail: idTail, idBase: idBase, findColumn: findColumn,
     DEFAULT_MAX_ROWS: DEFAULT_MAX_ROWS, rowLimit: rowLimit, readSummary: readSummary, rowNotice: rowNotice, setUpdating: setUpdating,
     select: select, clearSelection: clearSelection, hoverTooltip: hoverTooltip, fitTooltip: fitTooltip, pickTooltipLayout: pickTooltipLayout,
     FORMAT_MENU_LABEL: FORMAT_MENU_LABEL, formatMenu: formatMenu

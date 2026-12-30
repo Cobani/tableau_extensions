@@ -96,8 +96,8 @@ The title and the explanation can show parameter values (`<Parameter name>`) and
 ## Settings and deploying
 
 Everything is stored in the workbook under one settings key (`sankey1`). Level colours are stored by position; column
-headers and legend names by field name, so renaming a pill starts those from the defaults. Renamed pills are still
-matched to their data columns by position.
+headers and legend names by field name;
+a renamed field keeps its settings (see *Renaming fields* in the main README).
 
 1. The Tableau Extensions API library is bundled in `../shared/lib/tableau.extensions.1.17.0.min.js` (shared by all extensions, no CDN).
 2. Run `python3 release.py` (repo root) before every commit: all checks plus cache-busting for GitHub Pages.

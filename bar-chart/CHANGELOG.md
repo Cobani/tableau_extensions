@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.14.1 — 2026-12-30
+- Renaming a field or parameter in Tableau no longer breaks the chart: its settings, {Field} texts and formulas follow the new name, also when it was renamed while the dashboard was closed.
+
 ## 1.14.0 — 2026-12-30
 - Active periods (Format → Active Periods): thin bars under the chart show when each promotion, campaign or other value was active, from its start date to its end date. Drop the field and its two dates on Tableau’s Detail tile and pick them. Periods that overlap go on separate rows; hover one for its name and dates, and the bars’ tooltip lists the periods active there. Names, colors, size and exact-day ends can be set. Off by default.
 

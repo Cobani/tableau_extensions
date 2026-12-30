@@ -207,6 +207,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Fn.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
       reconcileKeys();
       var tp = performance.now();
@@ -336,7 +337,7 @@
     function cellOf (m, r) {
       if (m.col) return r[m.col.index];
       if (cMN && cMV) {
-        var mn = norm(r[cMN.index].formattedValue || r[cMN.index].value);
+        var mn = norm(ExtFields.measureName(r[cMN.index]));
         if (mn === norm(m.field.name) || mn === norm(cleanName(m.field.name))) return r[cMV.index];
       }
       return null;

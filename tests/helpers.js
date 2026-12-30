@@ -65,7 +65,7 @@ function sandbox (scripts, saved) {
 
 /** Scripts an extension's config.js needs, in page order. */
 function configScripts (slug) {
-  const list = ['shared/core.js'];
+  const list = ['shared/core.js', 'shared/fields.js'];
   if (exists('shared/theme.js')) list.push('shared/theme.js');
   if (exists(slug + '/icons.js')) list.push(slug + '/icons.js');
   list.push(slug + '/config.js');

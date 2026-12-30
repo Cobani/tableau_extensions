@@ -1,5 +1,8 @@
 # Calendar Filter — changelog
 
+## 1.2.1 — 2026-12-30
+- Renaming a field or parameter in Tableau no longer breaks the chart: its settings, {Field} texts and formulas follow the new name, also when it was renamed while the dashboard was closed.
+
 ## 1.2.0 — 2026-12-29
 - Rounded corners for the background (Format → Look → Zone → Rounded corners), 25 px by default; 0 = square. Only a visible background is rounded, also in saved pictures.
 

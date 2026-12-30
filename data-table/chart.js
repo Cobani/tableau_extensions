@@ -241,6 +241,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Dt.write, fields: fields, table: table }); // settings of renamed fields
       raw = extract(table, fields);
       var tp = performance.now();
       paint();

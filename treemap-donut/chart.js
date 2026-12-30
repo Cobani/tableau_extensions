@@ -205,6 +205,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Td.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
       if (selected && !nodeByKey(selected)) selected = null;
       var tp = performance.now();

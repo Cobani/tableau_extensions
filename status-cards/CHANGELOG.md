@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `status-cards.trex`.
 
+## 1.1.1 — 2026-12-30
+- Renaming a field or parameter in Tableau no longer breaks the chart: its settings, {Field} texts and formulas follow the new name, also when it was renamed while the dashboard was closed.
+
 ## 1.1.0 — 2026-12-30
 - Days that are shown with the same text (e.g. Dec 2026) are no longer merged into one date.
 - Big number → month to date and year to date, against the whole target or the part so far.

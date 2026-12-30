@@ -64,6 +64,8 @@ shared/        core.js    ExtCore   escaping, colours, settings merge, number fo
                boot.js    ExtBoot   loads the API library + dev mock, reload recovery, error mark with details
                                     (never reload in Tableau Desktop: it loses the bridge; see canReload/retryHint, tests/boot.test.js)
                dialog.js  ExtDialog Format dialog control builders (+ dialog.css base styles) (tests/dialog.test.js)
+               fields.js  ExtFields settings follow a renamed field or parameter: names per Tableau id, saved beside the
+                                    settings (key fieldNames1); FIELD_NAMES in every config.js says where names are (tests/fields.test.js)
                text.js    ExtText   {Field} / <Parameter> in titles and explanations; Insert lists via the dialog payload (tests/text.test.js)
                params.js  ExtParams Tableau parameters as controls inside every chart (settings: paramControls, off by default):
                                     ExtParams.init after the handshake, ExtParams.sync() first in paint() (tests/params.test.js)
@@ -138,6 +140,7 @@ over SVG links).
 - A renamed pill reports its field and its data column under different names: match columns with
   `ExtCore.findColumn` (id → exact name → name without aggregation → either half of `a // b`), then fill
   leftovers by position.
+- A field's id survives a rename, its name does not: a setting that saves a name needs its path in `FIELD_NAMES`.
 - `selectMarksByValueAsync` wants the column's `fieldName` exactly as in the summary data and the raw
   cell `value` in a list: `[{ fieldName, value: [raw] }]`. Use `ExtCore.select`.
 - Tuple ids (for `hoverTupleAsync`) are the 1-based row position in the summary data as sent.
@@ -169,7 +172,8 @@ over SVG links).
 
 **Add a setting.** `DEFAULTS` in config.js (default = old behaviour) → control in the right tab builder
 in configure.js (builders come from `ExtDialog.kit`) → path covered by that tab's `keys` (Reset tab) →
-read it in chart.js → if field-specific, add the path to `FIELD_PATHS` → add it to every file in
+read it in chart.js → if field-specific, add the path to `FIELD_PATHS`, and to `FIELD_NAMES`
+in config.js when it holds a field's or parameter's name (else it is lost when the field is renamed) → add it to every file in
 `presets/` (the coverage test tells you which) → README + changelog.
 
 **Change a setting's shape** (rename, move, new meaning): don't, unless asked. If asked: keep reading

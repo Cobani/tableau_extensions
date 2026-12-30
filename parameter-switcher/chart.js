@@ -185,6 +185,7 @@
       var list = await withRetry(function () { return worksheet.getParametersAsync(); }, 'getParametersAsync');
       if (token !== renderToken) return;
       params = list || [];
+      ExtFields.setParams(params); // a renamed parameter
       ExtText.setParams(params.map(function (p) { var cv = p.currentValue || {}; return { name: p.name, value: cv.formattedValue != null ? cv.formattedValue : cv.value }; }));
       if (first) T.mark('parameters received', params.length + ' parameters');
 
@@ -249,6 +250,7 @@
     var field = null;
     try { field = await withRetry(getOptionsField, 'getVisualSpecificationAsync'); } catch (e) { console.warn('Parameter Switcher: could not read the Marks card', e); }
     if (!field) return null;
+    ExtFields.follow({ cfg: function () { return cfg; }, write: Ps.write, fields: { options: [field] }, table: table }); // {Field} in texts
     var col = ExtCore.findColumn(table, field);
     if (!col) return null;
     var seen = {};

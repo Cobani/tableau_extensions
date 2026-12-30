@@ -138,6 +138,14 @@
       if (numeric) f.stats = { sum: n ? sum : NaN, avg: n ? sum / n : NaN, min: n ? min : NaN, max: n ? max : NaN, count: n, first: first, last: last };
       return f;
     });
+    // A renamed field whose column still shows the old name: {New name} works too.
+    if (root.ExtFields) {
+      table.columns.forEach(function (c, i) {
+        root.ExtFields.aliasOf(c).forEach(function (k) {
+          if (k && !fields.some(function (f) { return f.keys.indexOf(k) >= 0; })) fields[i].keys.push(k);
+        });
+      });
+    }
     return { fields: fields };
   }
 
@@ -340,6 +348,7 @@
       });
       S.params = next;
       S.objects = list || [];
+      if (root.ExtFields && root.ExtFields.setParams(list) && S.onChange) S.onChange(); // a renamed parameter
     }).catch(function (e) {
       if (!S.params) S.params = [];
       console.info('Title text: parameters not available', e && e.message);
@@ -408,6 +417,7 @@
     try {
       const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
       p.textInfo = dialogInfo();
+      if (root.ExtFields) p.fieldNames = root.ExtFields.info(); // the dialog's settings follow renamed fields too
       return JSON.stringify(p);
     } catch (e) {
       return payload;
@@ -421,6 +431,7 @@
     try {
       const p = typeof payload === 'string' ? JSON.parse(payload || '{}') : (payload || {});
       S.dialog = p.textInfo || null;
+      if (root.ExtFields) root.ExtFields.fromInfo(p.fieldNames);
     } catch (e) { S.dialog = null; }
     return dialogData();
   }

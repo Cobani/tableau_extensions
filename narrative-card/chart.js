@@ -215,7 +215,8 @@
       // The cache only speeds up the first draw of a page load; it's checked against the
       // Marks card shortly after, and every later refresh asks the Marks card.
       var fields = sig && first ? cachedFields(sig) : null;
-      if (fields && !fieldsComplete(fields, table)) fields = null;
+      if (fields && (!fieldsComplete(fields, table) || !ExtFields.agrees(fields))) fields = null;
+      var cached = !!fields;
       if (fields) {
         T.mark('fields from cache (Marks card not asked)');
         setTimeout(function () { verifyFields(sig); }, VERIFY_DELAY);
@@ -236,6 +237,7 @@
 
       if (table && table.error) throw table.error;
 
+      if (!cached) ExtFields.follow({ cfg: function () { return cfg; }, write: Nc.write, fields: fields, table: table }); // settings of renamed fields
       lastTable = table;
       lastFields = fields;
       model = extract(table, fields);
@@ -267,7 +269,8 @@
       if (!lastFields || !lastTable || columnsSignature(lastTable) !== sig) return; // a newer refresh already ran
       var names = function (f) { return f.value.concat(f.date, f.details || [], f.extra || []).map(function (x) { return x.id + '|' + x.name; }).join('\u0001'); };
       if (fields.value.length && fieldsComplete(fields, lastTable)) storeFields(sig, fields);
-      if (fields.value.length && names(fields) !== names(lastFields)) {
+      var moved = fields.value.length > 0 && ExtFields.follow({ cfg: function () { return cfg; }, write: Nc.write, fields: fields, table: lastTable }); // settings of renamed fields
+      if (fields.value.length && (moved || names(fields) !== names(lastFields))) {
         lastFields = fields;
         model = extract(lastTable, fields);
         paint();
@@ -360,7 +363,7 @@
   }
 
   function columnsSignature (table) {
-    return (table && table.columns ? table.columns : []).map(function (c) { return c.fieldId || c.fieldName; }).join('\u0001');
+    return (table && table.columns ? table.columns : []).map(function (c) { return (c.fieldId || '') + '\u0002' + c.fieldName; }).join('\u0001'); // the name too: a renamed field is read again
   }
 
   /** A call Tableau rejects (busy server) is tried again a couple of times, after a short random pause. */
@@ -1036,6 +1039,7 @@
         });
         var changed = JSON.stringify(next) !== JSON.stringify(params);
         params = next;
+        ExtFields.setParams(list); // settings of renamed parameters
         ExtText.setParams(Object.keys(next).map(function (k) { return next[k]; })); // shared with the title / explanation
         paramsState = 2;
         if (changed && model && cfg) paint();

@@ -272,10 +272,16 @@
   // Settings I/O
   // -------------------------------------------------------------------------
 
+  /** Where settings hold field names, so they follow a renamed field (see shared/fields.js). */
+  var FIELD_NAMES = {
+    keys: ['series', 'headline.items'],
+    values: ['seriesOrder', 'headline.baseline', 'headline.items.*.base', 'rows.sortSeries']
+  };
+
   function read () {
     try {
       var raw = tableau.extensions.settings.get(STORAGE_KEY);
-      return merge(DEFAULTS, raw ? JSON.parse(raw) : null);
+      return ExtFields.loaded(merge(DEFAULTS, raw ? JSON.parse(raw) : null), FIELD_NAMES);
     } catch (e) {
       return clone(DEFAULTS);
     }
@@ -283,6 +289,7 @@
 
   function write (cfg) {
     tableau.extensions.settings.set(STORAGE_KEY, JSON.stringify(cfg));
+    ExtFields.stamp(); // the field names these settings use
     return tableau.extensions.settings.saveAsync();
   }
 

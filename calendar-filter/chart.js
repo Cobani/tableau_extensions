@@ -427,6 +427,7 @@
     var r = cfg.range;
     if (!r.startParam || !r.endParam) return { issue: 'Choose the start and end parameters in <b>Format Extension → Calendar</b>.' };
     var list = await withRetry(function () { return worksheet.getParametersAsync(); }, 'getParametersAsync');
+    ExtFields.setParams(list); // renamed parameters
     var find = function (n) { return (list || []).find(function (p) { return p.name === n; }) || null; };
     var ps = find(r.startParam);
     var pe = find(r.endParam);
@@ -458,6 +459,10 @@
       var filters = await withRetry(function () { return worksheet.getFiltersAsync(); }, 'getFiltersAsync');
       if (token !== renderToken) return;
       if (first) T.mark('data received');
+      ExtFields.follow({ // settings of renamed fields
+        cfg: function () { return cfg; }, write: Cf.write, table: table,
+        fields: { start: fields.start, end: fields.end, filters: (filters || []).map(function (f) { return { id: f.fieldId, name: f.fieldName }; }) }
+      });
       var fromParams = cfg.range.source === 'params' ? await rangeFromParams() : null;
       if (token !== renderToken) return;
       var m = await buildModel(table, fields, filters || [], fromParams);

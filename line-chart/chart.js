@@ -219,6 +219,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Lc.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
 
       ChartExport.setTable(table);
@@ -529,7 +530,7 @@
       zReqs.forEach(function (z, k) { ExtZones.count(xs[xIndex[label]].zones[k], ExtZones.textOf(r[z.col.index])); });
       var member = cColor ? String(r[cColor.index].formattedValue) : null;
       if (member != null && !memberSeen[member]) { memberSeen[member] = 1; members.push(member); memberRaw[member] = r[cColor.index].value; }
-      var mn = cMN ? norm(r[cMN.index].formattedValue || r[cMN.index].value) : null;
+      var mn = cMN ? norm(ExtFields.measureName(r[cMN.index])) : null;
       mReqs.forEach(function (m) {
         var cell = null;
         if (m.col) cell = r[m.col.index];

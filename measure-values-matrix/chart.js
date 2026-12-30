@@ -254,6 +254,7 @@
 
       var sig = fieldsSig(fields);
       if (sig !== state.sig) { state.sig = sig; state.open = { rows: {}, cols: {} }; }
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Mv.write, fields: fields, table: table }); // settings of renamed fields
       raw = extract(table, fields);
       var tp = performance.now();
       paint();

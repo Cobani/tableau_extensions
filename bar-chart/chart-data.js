@@ -33,6 +33,7 @@
         });
         var changed = JSON.stringify(next) !== JSON.stringify(S.params);
         S.params = next;
+        ExtFields.setParams(list); // settings of renamed parameters
         ExtText.setParams(Object.keys(next).map(function (k) { return next[k]; })); // shared with the title / explanation
         if (changed && S.raw) B.schedule();
       }).catch(function (e) { console.info('Bar Chart: parameters not available', e && e.message); });
@@ -250,7 +251,7 @@
       if (a.length < 40 && text != null && n !== 0) a.push([n, text]);
     };
     rows.forEach(function (row, rowIdx) {
-      var mn = cMN ? norm(row[cMN.index].formattedValue || row[cMN.index].value) : null;
+      var mn = cMN ? norm(ExtFields.measureName(row[cMN.index])) : null;
       var o = { d: [], dd: [], v: {}, fv: {}, l: {}, t: NaN, x: {}, xt: {}, xf: {}, sri: rowIdx, z: zones.map(function (z) { return ExtZones.textOf(row[z.r.col.index]); }), zd: zones.map(function (z) { return zoneDate(z, row[z.r.col.index]); }) }; // z / zd: value and date per background / active-period field; sri: position in the summary data as Tableau sent it (Tableau's own tooltip)
       cats.forEach(function (r, i) {
         var cell = r.col ? row[r.col.index] : null;

@@ -256,6 +256,15 @@
   // Settings I/O
   // -------------------------------------------------------------------------
 
+  /** Where settings hold field names, so they follow a renamed field (see shared/fields.js). */
+  var FIELD_NAMES = {
+    keys: ['cards'],
+    values: ['shared.details.items.*.key', 'cards.*.details.items.*.key', 'shared.details.hidden',
+      'cards.*.details.hidden', 'shared.change.field', 'cards.*.change.field'],
+    formulas: ['shared.calc.items.*.formula'],
+    tokens: ['Big number', '% Change', 'Latest date', 'Card title']
+  };
+
   /**
    * Stored shape: { shared: <full settings>, cards: { <card key>: { section: { key: value } } } }
    * shared also holds the starting values of the per-card settings for cards
@@ -264,7 +273,7 @@
   function read () {
     try {
       var raw = tableau.extensions.settings.get(STORAGE_KEY);
-      return normalizeStore(raw ? JSON.parse(raw) : null);
+      return ExtFields.loaded(normalizeStore(raw ? JSON.parse(raw) : null), FIELD_NAMES);
     } catch (e) {
       return normalizeStore(null);
     }
@@ -280,6 +289,7 @@
 
   function write (store) {
     tableau.extensions.settings.set(STORAGE_KEY, JSON.stringify(store));
+    ExtFields.stamp(); // the field names these settings use
     return tableau.extensions.settings.saveAsync();
   }
 

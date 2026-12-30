@@ -249,6 +249,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Mx.write, fields: fields, table: table }); // settings of renamed fields
       raw = extract(table, fields);
       raw.sig = fieldsSig(fields);
       if (state.sig && state.sig !== raw.sig) state.folded = {};
@@ -417,7 +418,7 @@
     var byKey = cMN ? {} : null;
     var out = [];
     rows.forEach(function (row, idx) {
-      var mn = cMN ? norm(row[cMN.index].formattedValue || row[cMN.index].value) : null;
+      var mn = cMN ? norm(ExtFields.measureName(row[cMN.index])) : null;
       var rd = []; var cd = [];
       var o = { r: dimVals(row, rq, rd), c: dimVals(row, cq, cd), rd: rd, cd: cd, v: {}, fv: {}, k: null, x: {}, ri: idx, rim: {} };
       if (byKey) {

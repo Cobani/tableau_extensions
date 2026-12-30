@@ -205,6 +205,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Ml.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
       var tp = performance.now();
       paint();

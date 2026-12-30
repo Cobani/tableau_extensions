@@ -73,7 +73,7 @@ The title and the explanation can show parameter values (`<Parameter name>`) and
 ## Settings and deploying
 
 Per-stage settings are stored by the pill's (or member's) name. Everything is saved in the workbook under one settings key (`funnel1`).
-Renaming a pill that holds a stage keeps its settings (the last seen names are remembered in the browser, per worksheet).
+Renaming a field or pill that holds a stage keeps its settings.
 
 1. The Tableau Extensions API library is bundled in `../shared/lib/` (no CDN).
 2. Host the repo over HTTPS and change `<source-location><url>` in `funnel.trex`.

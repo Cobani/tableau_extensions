@@ -122,6 +122,14 @@ test('names', function () {
   assert.equal(core.isNumericCol({ dataType: 'string' }), false);
 });
 
+test('findColumn: a renamed field with its old name on one side, or another data source id', function () {
+  const cols = [{ fieldName: 'SUM(Sales)', fieldId: '[a].[sum:Sales:qk]' }, { fieldName: 'SUM(Cost)', fieldId: '[a].[sum:Cost:qk]' }];
+  const t = { columns: cols };
+  assert.equal(core.findColumn(t, { id: '[b].[sum:Cost:qk]', name: 'SUM(Total cost)' }, []), cols[1]);
+  assert.equal(core.findColumn({ columns: [{ fieldName: 'SUM(Sales)' }, { fieldName: 'SUM(Cost)' }] }, { id: '[b].[sum:Cost:qk]', name: 'SUM(Total cost)' }, []).fieldName, 'SUM(Cost)');
+  assert.equal(core.idBase('[a].[sum:Sales:qk]'), 'sales');
+});
+
 test('findColumn: id, exact name, name without aggregation, either half of "a // b"', function () {
   const cols = [
     { fieldId: '[a]', fieldName: 'SUM(Sales)' },

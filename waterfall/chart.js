@@ -211,6 +211,7 @@
       var table = results[1];
       if (table && table.error) throw table.error;
 
+      ExtFields.follow({ cfg: function () { return cfg; }, write: Wf.write, fields: fields, table: table }); // settings of renamed fields
       model = extract(table, fields);
       reconcileKeys();
       await fetchBalances(token);
@@ -375,7 +376,7 @@
       var vals = cBrk.map(function (c) { return String(r[c.index].formattedValue); });
       var ck = vals.join('\u0001');
       if (cBrk.length && !comboSeen[ck]) { comboSeen[ck] = combos.length + 1; combos.push(vals); comboRaw.push(cBrk.map(function (c) { return r[c.index].value; })); comboRow.push(ri); }
-      var mn = cMN ? norm(r[cMN.index].formattedValue || r[cMN.index].value) : null;
+      var mn = cMN ? norm(ExtFields.measureName(r[cMN.index])) : null;
       ms.forEach(function (m) {
         var cell = null;
         if (m.col) cell = r[m.col.index];

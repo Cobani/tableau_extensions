@@ -33,6 +33,9 @@
  *     (handy to reproduce a workbook: paste its settings), saved like any change
  *   - summary data honouring maxRows, and a paged reader (1,000 rows a page)
  *   - select / hover / clear marks logged to the console
+ *   - ?renameField=Sales:Net sales (several with ;), or window.mockRenameField('Sales', 'Net sales') while open:
+ *     the field is renamed in the data source (new name everywhere, same id), then the data refreshes;
+ *     &renamePill: only the Marks card shows the new name; &renameId: like //New name on the shelf (new id)
  *   - window.mockDataChanged() fires SummaryDataChanged (the preview's "Filter change" button)
  *   - ?failInit=N / ?hangInit=N: the first N handshakes fail / never answer (automatic reload)
  *   - ?viewing: tableau.extensions.environment.mode is 'viewing' instead of 'authoring'
@@ -118,7 +121,41 @@
     });
 
     // ---- worksheet -------------------------------------------------------------
-    function table (opts) { return o.table(opts || {}); }
+    const renamed = {};
+    (params.get('renameField') || '').split(';').forEach(function (x) { const i = x.indexOf(':'); if (i > 0) renamed[x.slice(0, i)] = x.slice(i + 1); });
+    window.mockRenameField = function (from, to) { renamed[from] = to; window.mockDataChanged(); };
+    function newName (name) {
+      const m = /^([A-Z]+)\((.*)\)$/.exec(name);
+      const base = m ? m[2] : name;
+      if (!Object.prototype.hasOwnProperty.call(renamed, base)) return name;
+      return m ? m[1] + '(' + renamed[base] + ')' : renamed[base];
+    }
+    const newId = function (id, name) { return params.has('renameId') && newName(name) !== name ? id + '2' : id; };
+    function table (opts) {
+      const t = o.table(opts || {});
+      if (!Object.keys(renamed).length || params.has('renamePill')) return t;
+      const mn = t.columns.find(function (c) { return c.fieldName === 'Measure Names'; });
+      return Object.assign({}, t, {
+        columns: t.columns.map(function (c) { return Object.assign({}, c, { fieldName: newName(c.fieldName), fieldId: newId(c.fieldId, c.fieldName) }); }),
+        data: !mn ? t.data : t.data.map(function (r) {
+          const c = r[mn.index];
+          const n = newName(String(c.formattedValue));
+          if (n === c.formattedValue) return r;
+          const row = r.slice();
+          row[mn.index] = Object.assign({}, c, { value: c.value === c.formattedValue ? n : c.value, formattedValue: n });
+          return row;
+        })
+      });
+    }
+    function spec () {
+      const s = o.spec ? o.spec() : { activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: o.encodings ? o.encodings() : [] }] };
+      if (!Object.keys(renamed).length) return s;
+      return Object.assign({}, s, { marksSpecifications: s.marksSpecifications.map(function (m) {
+        return Object.assign({}, m, { encodings: m.encodings.map(function (e) {
+          return e.field ? Object.assign({}, e, { field: Object.assign({}, e.field, { name: newName(e.field.name), id: newId(e.field.id || e.field.fieldId, e.field.name) }) }) : e;
+        }) });
+      }) });
+    }
     function later (ms, v) { return new Promise(function (r) { setTimeout(function () { r(typeof v === 'function' ? v() : v); }, ms || 0); }); }
 
     const worksheet = {
@@ -153,8 +190,7 @@
         });
       },
       getVisualSpecificationAsync: function () {
-        if (o.spec) return Promise.resolve(o.spec());
-        return Promise.resolve({ activeMarksSpecificationIndex: 0, marksSpecifications: [{ encodings: o.encodings ? o.encodings() : [] }] });
+        return Promise.resolve(spec());
       },
       addEventListener: function (type, h) {
         if (type === 'summary-data-changed') dataHandlers.push(h);
