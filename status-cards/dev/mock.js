@@ -65,7 +65,7 @@
     balance: { fields: [['date', 'Order Date'], ['values', 'SUM(Loyalty Points Balance)'], ['compare', 'SUM(Target)']], rows: balance },
     default: { fields: wideFields, rows: wide },
     members: {
-      fields: [['card', 'KPI'], ['date', 'MONTH(Order Date)'], ['status', 'Status'], ['detail', 'Target Name'], ['values', 'SUM(Actual)'], ['compare', 'SUM(Target)']],
+      fields: [['card', 'KPI'], ['date', 'MONTH(Order Date)'], ['tooltip', 'Status'], ['detail', 'Target Name'], ['values', 'SUM(Actual)'], ['compare', 'SUM(Target)']],
       rows: long
     },
     simple: {
@@ -98,7 +98,7 @@
   }
 
   function encodings () {
-    return DS.fields.map(function (f) { return f[0] === 'detail' ? { type: 'detail', field: { name: f[1], id: '[' + f[1] + ']' } } : { id: f[0], field: { name: f[1], id: '[' + f[1] + ']' } }; });
+    return DS.fields.map(function (f) { return /^(detail|tooltip)$/.test(f[0]) ? { type: f[0], id: f[0], field: { name: f[1], id: '[' + f[1] + ']' } } : { id: f[0], field: { name: f[1], id: '[' + f[1] + ']' } }; });
   }
 
   // Shown until something is formatted: two cards with a link row, as an author would set them.

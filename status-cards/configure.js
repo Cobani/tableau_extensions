@@ -16,7 +16,7 @@
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'each';
   var card = null; // the card picked on the Each card tab
-  var info = { cards: [], split: false, hasDate: false, compare: [], status: [], focus: null };
+  var info = { cards: [], split: false, hasDate: false, compare: [], status: [], texts: [], focus: null };
   const TOKENS = ['Card', 'Value', 'Change', 'Comparison', 'Comparison name', 'Date']; // filled in by chart.js, figuresOf()
 
   var WEIGHTS = ExtDialog.WEIGHTS;
@@ -63,6 +63,7 @@
         info.hasDate = !!p.hasDate;
         info.compare = p.compare || [];
         info.status = p.status || [];
+        info.texts = p.texts || [];
         info.focus = p.focus || null;
       } catch (e) { /* opened without payload */ }
 
@@ -227,7 +228,7 @@
     g1.appendChild(ownSelect('Big number', 'mode', [['', 'As for all cards'], ['latest', 'Latest date'], ['month', 'Month to date'], ['year', 'Year to date'], ['sum', 'Total of all dates'], ['average', 'Average of all dates']]));
     g1.appendChild(ownSelect('Better is', 'better', [['', 'As for all cards'], ['high', 'Higher'], ['low', 'Lower']]));
     g1.appendChild(ownSelect('Status', 'status', [['', 'Automatic'], ['change', 'From the change'], ['none', 'No status']]
-      .concat(info.status.map(function (n) { return ['m:' + n, 'Field: ' + n]; }))));
+      .concat(info.texts.map(function (n) { return ['m:' + n, 'Field: ' + n]; }))));
     g1.appendChild(ownSelect('Trend line color', 'trend', [['', 'As for all cards'], ['status', 'Like the status'], ['change', 'Like the change'], ['fixed', 'Own color'], ['none', 'No trend line']], function () {
       if (get(['cards', card, 'trend']) === 'fixed' && !get(['cards', card, 'trendColor'])) set(['cards', card, 'trendColor'], cfg.trend.color);
       rebuild();
@@ -347,10 +348,10 @@
   function buildStatusTab (p) {
     const g1 = group(p, 'Status pill');
     g1.appendChild(checkboxRow('Show', 'status.show'));
-    g1.appendChild(selectRow('Comes from', 'status.source', [['auto', 'The Status field, or the change when there is none'], ['field', 'Only the Status field'], ['change', 'Only the change']]));
+    g1.appendChild(selectRow('Comes from', 'status.source', [['auto', 'A text field on Tooltip, or the change when there is none'], ['field', 'Only the field on Tooltip'], ['change', 'Only the change']]));
     g1.appendChild(help(info.status.length
-      ? 'On the Status tile: ' + info.status.join(', ') + '. The first goes with the first card, and so on; choose another in Each card.'
-      : 'Without a field on the Status tile the change decides, with the limits below. With Lower is better a rise counts as a fall.'));
+      ? 'Text on Tableau’s Tooltip tile: ' + info.status.join(', ') + '. The first goes with the first card, and so on; choose another in Each card.'
+      : 'To use a field, drop one that returns the status text on Tableau’s own Tooltip tile (Marks card). Without one the change decides, with the limits below. With Lower is better a rise counts as a fall.'));
 
     const g2 = group(p, 'Statuses, best first');
     cfg.status.levels.forEach(function (l, i) { levelCard(g2, l, i); });

@@ -29,7 +29,7 @@ extension.json — everything Tableau reads from the manifest, in plain JSON:
 
 Checks (a mistake stops with a plain message): required keys, version x.y.z, id = com.ilyascoban.vizext.<slug
 without dashes>, url = the GitHub Pages folder of the slug, no localhost, unique tile ids that are not
-Tableau's Tooltip tile (tooltip), known roles and data types, max count ≥ 1.
+Tableau's Tooltip tile (tooltip), at most four tiles, no icon on two tiles, known roles and data types, max count ≥ 1.
 """
 import base64
 import json
@@ -42,6 +42,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = 'https://cobani.github.io/tableau_extensions/'
 ROLES = {'continuous-measure', 'discrete-measure', 'continuous-dimension', 'discrete-dimension'}
 DATA_TYPES = {'numeric', 'temporal', 'string', 'boolean'}
+MAX_TILES = 4  # Tableau's manifest schema: a fifth <encoding> makes Tableau reject the whole .trex (error FD722608)
+# Written before these limits were known; Tableau may refuse them. Take a line out when that extension is fixed.
+KNOWN = {'bullet-gauge': 'has 5 tiles', 'cohort-grid': 'uses one icon on two tiles'}
 RESERVED = {'tooltip'}  # the extensions read encodings with id 'tooltip' as Tableau's own Tooltip tile
 REQUIRED = ('file', 'id', 'version', 'name', 'description', 'author', 'minApiVersion', 'url', 'icon', 'encodings')
 
@@ -79,6 +82,12 @@ def validate(slug, m):
     seen = set()
     if not m['encodings']:
         raise SystemExit('%s: at least one tile (encodings) is needed' % where)
+    icons = [e['icon'] for e in m['encodings'] if e.get('icon')]
+    if slug not in KNOWN:
+        if len(m['encodings']) > MAX_TILES:
+            raise SystemExit('%s: %d tiles, but Tableau allows %d at most and rejects the .trex (FD722608). Use Tableau\'s own Tooltip / Detail tile for the rest' % (where, len(m['encodings']), MAX_TILES))
+        if len(set(icons)) != len(icons):
+            raise SystemExit('%s: two tiles have the same icon; Tableau rejects the .trex (ED626076). Leave "icon" out of one' % where)
     for e in m['encodings']:
         eid = e.get('id', '')
         if not re.fullmatch(r'[a-z][a-zA-Z0-9_-]*', eid or ''):

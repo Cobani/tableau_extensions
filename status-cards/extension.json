@@ -1,7 +1,7 @@
 {
   "file": "status-cards.trex",
   "id": "com.ilyascoban.vizext.statuscards",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "name": "Status Cards",
   "description": "KPI cards with a status pill (Normal / Critical), a big number, the change against a target or the previous period, a trend line and an optional link row. One card per measure or per member of a dimension.",
   "author": {
@@ -46,19 +46,7 @@
         "continuous-measure"
       ],
       "maxCount": 12,
-      "icon": "metric",
       "tooltip": "Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date."
-    },
-    {
-      "id": "status",
-      "name": "Status",
-      "roles": [
-        "discrete-dimension",
-        "discrete-measure",
-        "continuous-measure"
-      ],
-      "maxCount": 12,
-      "tooltip": "Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change."
     },
     {
       "id": "date",

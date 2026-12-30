@@ -7,8 +7,9 @@
  *   card      Card: 0–1 discrete dimension, one card per member
  *   values    Values: 1–12 measures; without a Card dimension one card per measure
  *   compare   Compare with: 0–12 measures, paired with the values by position (or per card in Format)
- *   status    Status: 0–12 fields that return the status text, paired the same way
  *   date      Date: 0–4 date levels, for the trend line and "latest"
+ * Tableau allows four tiles at most, so the status field goes on Tableau's own Tooltip tile: its text
+ * fields are the statuses, paired with the cards by position (or per card in Format, also from Detail).
  *
  * A grid of cards: title and status pill, big number, change and trend line, comparison, link row.
  * The link row can open the details window (detail.html).
@@ -21,9 +22,9 @@
   const NAME = 'Status Cards';
   const SVGNS = 'http://www.w3.org/2000/svg';
   const MAX_CARDS = 60; // drawn at most (a note says so)
-  const TILES = { card: 1, date: 4, values: 12, compare: 12, status: 12 };
+  const TILES = { card: 1, date: 4, values: 12, compare: 12, tooltip: 30, detail: 30 }; // the last two are Tableau's own
   const HOW_TO = 'Drop measures on <b>Values</b> (one card each), or one measure on <b>Values</b> and a dimension on <b>Card</b>.<br>' +
-    'Add targets on <b>Compare with</b>, a date on <b>Date</b> for the trend line and, if you have one, a status field on <b>Status</b>.';
+    'Add targets on <b>Compare with</b>, a date on <b>Date</b> for the trend line and, if you have one, a field with the status text on <b>Tooltip</b>.';
 
   const el = {};
   let worksheet = null;
@@ -150,7 +151,8 @@
       split: !!(model && model.split), // cards are members of a dimension, not measures
       hasDate: !!(model && model.hasDate),
       compare: model ? model.compare.map(function (c) { return c.name; }) : [],
-      status: model ? model.status.map(function (c) { return c.name; }) : []
+      status: model ? model.status.map(function (c) { return c.name; }) : [], // found by themselves
+      texts: model ? model.texts.map(function (c) { return c.name; }) : [] // can be chosen
     });
     const options = { width: 620, height: 760 };
     // Modal keeps the Format window in front of Tableau until Done; the cards behind it still update live.
@@ -203,7 +205,11 @@
     const marks = spec.marksSpecifications[spec.activeMarksSpecificationIndex];
     const fields = {};
     Object.keys(TILES).forEach(function (t) { fields[t] = []; });
-    marks.encodings.forEach(function (enc) { if (enc.field && fields[enc.id]) fields[enc.id].push(enc.field); });
+    marks.encodings.forEach(function (enc) {
+      const type = String(enc.type || '').toLowerCase(); // 'custom', or the name of one of Tableau's own tiles
+      const id = type && type !== 'custom' ? type : enc.id;
+      if (enc.field && fields[id]) fields[id].push(enc.field);
+    });
     return fields;
   }
 
@@ -229,7 +235,7 @@
 
   /**
    * Fields that couldn't be matched by id or name get the columns nobody else took, in order: dates
-   * prefer date columns, dimensions and statuses text, measures numbers. This happens when a pill is
+   * prefer date columns, dimensions and Tooltip / Detail fields text, measures numbers. This happens when a pill is
    * renamed (double-click, "//New name"): Tableau then reports the field and its column differently.
    */
   function matchLeftovers (table, reqs, taken) {
@@ -237,7 +243,8 @@
     const likes = {
       date: [isDate, function (c) { return !isNumericCol(c); }],
       card: [function (c) { return !isNumericCol(c) && !isDate(c); }],
-      status: [function (c) { return !isNumericCol(c) && !isDate(c); }],
+      tooltip: [function (c) { return !isNumericCol(c) && !isDate(c); }],
+      detail: [function (c) { return !isNumericCol(c) && !isDate(c); }],
       values: [isNumericCol],
       compare: [isNumericCol]
     };
@@ -257,7 +264,7 @@
     if (guessed.length) console.info(NAME + ': matched renamed fields by position:', guessed);
   }
 
-  /** Summary data → { cards (model.js), split, hasDate, compare, status: [{ index, name }] }. */
+  /** Summary data → { cards (model.js), split, hasDate, compare, status, texts: [{ index, name }] }. */
   function extract (table, fields) {
     const taken = [];
     const reqs = [];
@@ -277,22 +284,25 @@
       return reqs.filter(function (r) { return r.role === role && r.col; }).map(function (r) {
         const n = cleanName(r.field.name);
         used[n] = (used[n] || 0) + 1;
-        return { index: r.col.index, fieldName: r.col.fieldName, name: used[n] > 1 ? n + ' (' + used[n] + ')' : n }; // SUM(x) and AVG(x)
+        return { index: r.col.index, fieldName: r.col.fieldName, dataType: r.col.dataType, name: used[n] > 1 ? n + ' (' + used[n] + ')' : n }; // SUM(x) and AVG(x)
       });
     };
     const card = named('card')[0] || null;
     const values = named('values');
     const compare = named('compare');
-    const status = named('status');
+    const onTooltip = named('tooltip');
+    const texts = onTooltip.concat(named('detail')).filter(function (f, n, a) { return a.findIndex(function (o) { return o.index === f.index; }) === n; });
+    // Numbers and dates on the Tooltip tile are there for the tooltip; they count as a status only when chosen in Format.
+    const status = onTooltip.filter(function (f) { return !isNumericCol(f) && !/^date/i.test(String(f.dataType || '')); });
     const date = named('date');
     const index = function (c) { return c.index; };
     return {
       cards: values.length ? ScModel.build(table.data || [], {
         card: card, values: values, dates: date, combine: cfg.value.combine,
         numbers: values.concat(compare).map(index).filter(function (i, n, a) { return a.indexOf(i) === n; }),
-        texts: status.map(index)
+        texts: texts.map(index)
       }) : [],
-      columns: table.columns, truncated: !!table.truncated, split: !!card, hasDate: date.length > 0, compare: compare, status: status, combine: cfg.value.combine
+      columns: table.columns, truncated: !!table.truncated, split: !!card, hasDate: date.length > 0, compare: compare, status: status, texts: texts, combine: cfg.value.combine
     };
   }
 
@@ -315,7 +325,7 @@
     const fromField = o.compare !== 'none' && o.compare !== 'previous';
     const cmp = fromField ? fieldFor(model.compare, o.compare, c.nth) : null;
     const useField = cfg.status.source !== 'change' && o.status !== 'change' && o.status !== 'none';
-    const sf = useField ? fieldFor(model.status, o.status, c.nth) : null;
+    const sf = useField ? fieldFor(/^m:/.test(o.status) ? model.texts : model.status, o.status, c.nth) : null;
     const f = ScModel.figures(c, {
       mode: o.mode,
       compare: cmp ? cmp.index : null,

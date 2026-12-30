@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `status-cards.trex`.
 
+## 1.1.2 — 2026-12-30
+- Fixed: Tableau refused the extension (“Error parsing extension manifest”, FD722608), because it had five tiles and four is the limit. The status field now goes on Tableau's own Tooltip tile instead of a Status tile.
+
 ## 1.1.1 — 2026-12-30
 - Renaming a field or parameter in Tableau no longer breaks the chart: its settings, {Field} texts and formulas follow the new name, also when it was renamed while the dashboard was closed.
 

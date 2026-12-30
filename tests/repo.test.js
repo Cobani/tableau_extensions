@@ -41,6 +41,14 @@ h.extensions().forEach(function (slug) {
     assert.equal(m.version, t.version, 'edit extension.json, then run python3 release.py');
   });
 
+  // bullet-gauge and cohort-grid: known, see KNOWN in tools/manifest.py.
+  test(slug + ': at most four tiles, no icon on two of them (Tableau rejects the .trex otherwise)', { todo: ['bullet-gauge', 'cohort-grid'].indexOf(slug) >= 0 }, function () {
+    const tiles = (t.text.match(/<encoding id=/g) || []).length;
+    const icons = t.text.match(/<encoding-icon token="[^"]+"/g) || [];
+    assert.ok(tiles <= 4, tiles + ' tiles');
+    assert.equal(new Set(icons).size, icons.length, icons.join(', '));
+  });
+
   test(slug + ': CHANGELOG.md starts with the .trex version', function () {
     const first = /^## (\d+\.\d+\.\d+)/m.exec(h.read(slug + '/CHANGELOG.md'));
     assert.ok(first, 'no "## x.y.z" heading');

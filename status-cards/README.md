@@ -35,8 +35,10 @@ dev/                browser preview with sample data (no Tableau needed)
 | **Values** | 1–12 measures (required) | one card per measure, in the order of the pills |
 | **Card** | one dimension (optional) | one card per member instead, for the first measure on Values |
 | **Compare with** | up to 12 measures (optional) | the target: the 1st goes with the 1st value, the 2nd with the 2nd… or choose per card in *Format → Each card*. Cards without one are compared with the previous date |
-| **Status** | up to 12 fields (optional) | the text of the pill, paired the same way. Without one the status follows the change |
 | **Date** | any date level, up to 4 combined (optional) | the trend line; the big number is the latest date |
+| **Tooltip** (Tableau's own tile) | a field with the status text (optional) | the pill: *Normal*, *Critical*… Several text fields go with the cards by position, or choose one per card in *Format → Each card*. Without one the status follows the change |
+
+Tableau allows a viz extension four tiles of its own; the status therefore uses the Tooltip tile, which is always on the Marks card.
 
 **Two ways to set it up.** If every KPI is a measure of its own, drop them all on Values and leave Card empty. If the data has
 one row per KPI (*KPI name, date, actual, target, status*), drop the name on Card and one measure on Values.
@@ -49,7 +51,7 @@ one row per KPI (*KPI name, date, actual, target, status*), drop the name on Car
 
 ## The status
 
-- **From a field:** a calculation such as `IF SUM([Actual]) < 0.8 * SUM([Target]) THEN "Critical" ELSE "Normal" END` on the Status tile. The color comes from the status with that name, or with that word under *Also for these field values*; other texts are shown in grey.
+- **From a field:** a calculation such as `IF SUM([Actual]) < 0.8 * SUM([Target]) THEN "Critical" ELSE "Normal" END` on Tableau's **Tooltip** tile. The color comes from the status with that name, or with that word under *Also for these field values*; other texts are shown in grey.
 - **From the change** (no field): *Normal* from −15%, *Warning* from −30%, *Critical* below. Change the limits, names and colors, or add statuses, in *Format → Status*.
 - The trend line has the color of the status; it can follow the change or have its own color, also per card.
 

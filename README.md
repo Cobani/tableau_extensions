@@ -55,7 +55,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 | <img src="measure-values-matrix/examples/example-1.png" width="120"> | [**Measure Values Matrix**](#measure-values-matrix) | Measure Names / Measure Values as a matrix with measure groups, expand / collapse and roll-up rules | Rows · Columns · Measure Values | [`measure-values-matrix.trex`](measure-values-matrix/measure-values-matrix.trex) |
 | <img src="data-table/examples/example-1.png" width="120"> | [**Data Table**](#data-table) | A table with sort and filter in every header, expandable sub-levels, pills, markers, bars and a total row | Columns · Sub-levels · Extra fields | [`data-table.trex`](data-table/data-table.trex) |
 | <img src="dot-plot/examples/example-1.png" width="120"> | [**Dot Plot**](#dot-plot) | Before / during / after as dots on one axis, with headline changes | Rows · Values · Dots · Weight | [`dot-plot.trex`](dot-plot/dot-plot.trex) |
-| <img src="status-cards/examples/example-1.png" width="120"> | [**Status Cards**](#status-cards) | KPI cards with a status pill, change against a target, trend line and a link row | Values · Card · Compare with · Status · Date | [`status-cards.trex`](status-cards/status-cards.trex) |
+| <img src="status-cards/examples/example-1.png" width="120"> | [**Status Cards**](#status-cards) | KPI cards with a status pill, change against a target, trend line and a link row | Values · Card · Compare with · Date · Tooltip (status) | [`status-cards.trex`](status-cards/status-cards.trex) |
 
 ## What every extension can do
 
@@ -558,7 +558,7 @@ One row per category with a dot per measure or period, joined by a line (a **dum
 
 A grid of KPI cards: title, **status pill**, big number, change against a target or the previous date, trend line, comparison text and an optional **link row**.
 
-**Tiles:** `Values` (1–12 measures, one card each) · `Card` (1 dimension, optional: one card per member) · `Compare with` (targets) · `Status` (a field with the status text) · `Date`.
+**Tiles:** `Values` (1–12 measures, one card each) · `Card` (1 dimension, optional: one card per member) · `Compare with` (targets) · `Date` · Tableau's own `Tooltip` (a field with the status text).
 
 - **Status** from a field, or from the change with your own limits, names and colors.
 - **Link row** that opens a **details window** (day, month and year to date against target, pace, forecast, chart), runs dashboard actions or opens a web address.

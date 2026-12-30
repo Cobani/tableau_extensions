@@ -78,7 +78,7 @@
     // ---- Status pill --------------------------------------------------------------
     status: {
       show: true,
-      source: 'auto', // auto (the Status field when there is one, else the change) | field | change
+      source: 'auto', // auto (a text field on Tableau's Tooltip tile when there is one, else the change) | field | change
       levels: [ // best first; from = the change (%) a level starts at, null = everything below
         { name: 'Normal', match: 'ok, good, on track, green', color: '#0A9648', from: -15 },
         { name: 'Warning', match: 'at risk, watch, amber, yellow', color: '#C77700', from: -30 },

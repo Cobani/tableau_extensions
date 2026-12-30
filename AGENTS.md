@@ -133,6 +133,9 @@ over SVG links).
 
 ## 4. Facts about Tableau that are easy to get wrong
 
+- A viz extension can have **four tiles** of its own at most, and two tiles must not share an icon token: otherwise
+  Tableau rejects the whole `.trex` (FD722608 / ED626076). `tools/manifest.py` checks both. More fields go on Tableau's
+  own Tooltip or Detail tile (encoding `type` `tooltip` / `detail`), as in bar-chart and status-cards.
 - Summary data rows arrive **last-to-first**. "As in the data" order means reading them backwards; mocks
   send rows reversed too.
 - Tableau Server answers all extension calls of a whole dashboard through **one serial queue** (roughly

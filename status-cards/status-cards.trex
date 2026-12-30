@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
-  <worksheet-extension id="com.ilyascoban.vizext.statuscards" extension-version="1.1.1">
+  <worksheet-extension id="com.ilyascoban.vizext.statuscards" extension-version="1.1.2">
     <default-locale>en_US</default-locale>
     <name resource-id="name"/>
     <description>KPI cards with a status pill (Normal / Critical), a big number, the change against a target or the previous period, a trend line and an optional link row. One card per measure or per member of a dimension.</description>
@@ -47,19 +47,7 @@
         <role-type>continuous-measure</role-type>
       </role-spec>
       <fields max-count="12"/>
-      <encoding-icon token="metric"/>
       <tooltip resource-id="compare-tooltip">Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date.</tooltip>
-    </encoding>
-
-    <encoding id="status">
-      <display-name resource-id="status-name">Status</display-name>
-      <role-spec>
-        <role-type>discrete-dimension</role-type>
-        <role-type>discrete-measure</role-type>
-        <role-type>continuous-measure</role-type>
-      </role-spec>
-      <fields max-count="12"/>
-      <tooltip resource-id="status-tooltip">Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change.</tooltip>
     </encoding>
 
     <encoding id="date">
@@ -80,8 +68,6 @@
     <resource id="values-tooltip"><text locale="en_US">Required: the big number. One card per measure, in the order of the pills; with a dimension on Card, one measure.</text></resource>
     <resource id="compare-name"><text locale="en_US">Compare with</text></resource>
     <resource id="compare-tooltip"><text locale="en_US">Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date.</text></resource>
-    <resource id="status-name"><text locale="en_US">Status</text></resource>
-    <resource id="status-tooltip"><text locale="en_US">Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change.</text></resource>
     <resource id="date-name"><text locale="en_US">Date</text></resource>
     <resource id="date-tooltip"><text locale="en_US">Optional: any date level, for the trend line. The big number is the latest date.</text></resource>
   </resources>
