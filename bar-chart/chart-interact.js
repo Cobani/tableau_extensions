@@ -53,6 +53,7 @@
     info.bars = v.nodes.map(function (n) { return { key: n.key, label: n.label, path: n.pathLabel }; });
     info.hasTarget = !!B.targetInfo();
     info.zones = ExtZones.dialogInfo(S.raw.zoneFields);
+    info.periodFields = S.raw.zoneFields.map(function (z) { return { key: z.key, name: z.name, tile: z.tile, date: z.date, total: z.list.length, values: z.list.slice(0, 40) }; });
     info.extras = S.raw.extras.map(function (x) { return { key: x.key, name: x.name }; });
     info.levels = (S.raw.dimFields || []).map(function (f, i) { return { key: f.key, name: f.name, values: (S.raw.levelValues[i] || []).slice(0, 500) }; });
     info.L = S.raw.L;
@@ -145,6 +146,8 @@
     if (!S.cfg || S.el.menu.style.display === 'block' || S.state.pinned) return;
     var evEl = e.target && e.target.closest ? e.target.closest('[data-ev]') : null; // a dated event marker
     if (evEl) { onEventHover(e, S.events[Number(evEl.getAttribute('data-ev'))]); return; }
+    var pdEl = e.target && e.target.closest ? e.target.closest('[data-pd]') : null; // an active period under the chart
+    if (pdEl) { onPeriodHover(e, S.periods[Number(pdEl.getAttribute('data-pd'))]); return; }
     var d = itemFromEvent(e);
     if (!d) {
       if (!S.hoverClear) S.hoverClear = setTimeout(function () { S.hoverClear = null; S.lastHover = null; hideTooltip(); setHover(null); }, 140);
@@ -179,11 +182,26 @@
     if (!ev || !S.cfg.tooltip.show) return;
     if (S.lastHover && S.lastHover.d === ev) { placeTooltip(e.clientX, e.clientY); return; }
     S.lastHover = { d: ev, seg: null };
+    var when = new Date(ev.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    noteTooltip(e, (ev.label ? '<div class="tt-name">' + esc(ev.label) + '</div>' : '') + '<div class="tt-note">' + esc(when) + '</div>');
+  }
+
+  /** Hover on an active period: its name and dates. */
+  function onPeriodHover (e, p) {
+    clearTimeout(S.hoverClear); S.hoverClear = null;
+    if (!p || !S.cfg.tooltip.show) return;
+    if (S.lastHover && S.lastHover.d === p) { placeTooltip(e.clientX, e.clientY); return; }
+    S.lastHover = { d: p, seg: null };
+    var when = BcPeriods.dateText(p);
+    noteTooltip(e, '<div class="tt-name"><span class="sw" style="background:' + p.color + '"></span> ' + esc(p.name) + '</div>' + (when ? '<div class="tt-note">' + esc(when) + '</div>' : ''));
+  }
+
+  /** The extension's own tooltip with a short note, for marks that are not bars (events, active periods). */
+  function noteTooltip (e, html) {
     setHover(null);
     clearTableauTip();
     var tt = S.el.tooltip;
-    var when = new Date(ev.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    tt.innerHTML = (ev.label ? '<div class="tt-name">' + esc(ev.label) + '</div>' : '') + '<div class="tt-note">' + esc(when) + '</div>';
+    tt.innerHTML = html;
     tt.style.fontFamily = Bc.fontStack(S.cfg.numbers.font);
     tt.classList.remove('is-pinned');
     tt.style.display = 'block';
@@ -394,6 +412,12 @@
     if (zv != null) {
       html += '<div class="tt-rows"><div class="tt-row"><span class="sw" style="background:' + (ExtZones.colorOf(S.cfg.background, zv, zf.list) || 'transparent') +
         '"></span><span class="nm">' + esc(zf.name) + '</span><span class="vl">' + esc(zv) + '</span></div></div>';
+    }
+    var act = S.cfg.periods.tooltip ? (n.periods || (n.parent && n.parent.periods)) : null;
+    if (act && act.length) {
+      html += '<div class="tt-rows">' + act.slice(0, 6).map(function (p) {
+        return '<div class="tt-row"><span class="sw" style="background:' + p.color + '"></span><span class="nm">' + esc(p.name) + '</span><span class="vl">' + esc(BcPeriods.dateText(p)) + '</span></div>';
+      }).join('') + (act.length > 6 ? '<div class="tt-more">+ ' + (act.length - 6) + ' more</div>' : '') + '</div>';
     }
     var notes2 = B.commentsOf(n);
     if (notes2.length && S.cfg.comments.show) {

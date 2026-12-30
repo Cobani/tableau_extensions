@@ -288,6 +288,24 @@
         "color": "#68707D"
       }
     },
+    "periods": {
+      "field": "",
+      "start": "",
+      "end": "",
+      "snap": "bars",
+      "height": 6,
+      "gap": 4,
+      "radius": 3,
+      "maxRows": 5,
+      "colors": {},
+      "tooltip": true,
+      "labels": {
+        "show": false,
+        "size": 10,
+        "weight": 500,
+        "color": "#68707D"
+      }
+    },
     "panels": {
       "display": "all",
       "rotateAuto": true,

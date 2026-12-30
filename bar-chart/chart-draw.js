@@ -39,7 +39,7 @@
     var svg = opts.svg || B.S.el.svg;
     if (!opts.extentOnly) {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
-      if (!opts.append) { B.S.drawn = []; B.S.catRefs = []; B.S.events = []; }
+      if (!opts.append) { B.S.drawn = []; B.S.catRefs = []; B.S.events = []; B.S.periods = []; }
       B.S.scroller = null; // set again below when this chart scrolls
     }
     var W = Math.max(1, opts.W || B.S.el.plot.clientWidth);
@@ -208,6 +208,10 @@
     var M = { l: 4, r: 4, t: 8, b: 4 }; // margins around the plot (top 8 = line-chart)
     var zf = ExtZones.find(B.S.raw.zoneFields, B.S.cfg.background); // background painted by a field
     var zoneH = 0; // zone names under the chart
+    var PD = B.S.cfg.periods; // active periods under the chart (right of it with horizontal bars)
+    var pdList = B.activePeriods(nodes);
+    var pdLay = BcPeriods.layout(opts.hideCatAxis ? [] : pdList, PD, vert, vert ? H : W);
+    var pdSize = pdLay.rows ? pdLay.size : 0;
     var catLabelThick = 0;
     var iconThick = axisIcons ? B.iconBox() + IC.gap + (IC.accent ? 6 : 0) : 0;
     var groupThick = 0;
@@ -240,6 +244,7 @@
       if (centerDiv) bottomStuff = iconThick + groupThick + catTitle;
       if (AC.position === 'opposite') M.t += bottomStuff; else M.b += bottomStuff;
       if (zf && !opts.hideCatAxis) { zoneH = ExtZones.belowRoom(B.S.cfg.background); M.b += zoneH; }
+      M.b += pdSize;
     } else {
       var vOnBottom = AV.position !== 'opposite';
       if (vOnBottom) { M.b += tickThick + vTitle; M.t += lThick; } else { M.t += tickThick + vTitle; M.b += lThick; }
@@ -258,6 +263,7 @@
       }
       var leftStuff = (centerDiv ? 0 : catLabelThick) + iconThick + groupThick + catTitle;
       if (AC.position === 'opposite') M.r += leftStuff; else M.l += leftStuff;
+      M.r += pdSize;
     }
 
     var px0 = M.l; var px1 = W - M.r; var py0 = M.t; var py1 = H - M.b;
@@ -393,6 +399,25 @@
           return { value: r.value, color: ExtZones.colorOf(B.S.cfg.background, r.value, zf.list), a: zEdge(r.i0), b: zEdge(r.i1 + 1) };
         }),
         back: scrollWrap(zBack), front: scrollWrap(zFront), node: node, ellipsize: B.ellipsize, family: family
+      });
+    }
+
+    // active periods (Format → Active periods)
+    if (pdSize) {
+      var pdG = node('g', { class: 'layer-periods' });
+      svg.appendChild(pdG);
+      var pdFix = node('g', { class: 'layer-periods-more' });
+      svg.appendChild(pdFix);
+      var pdIn = Math.max(0, (slot - band) / 2); // whole bars: line up with the bars, not with the gaps around them
+      BcPeriods.draw({
+        cfg: PD, lay: pdLay, list: pdList, vert: vert, end: plotC1,
+        at: (vert ? py1 : px1) + (vert === (AC.position !== 'opposite') ? (centerDiv ? 0 : catLabelThick) + iconThick + groupThick : 0) + zoneH, // after the names when they are on this side
+        px: function (pos, isEnd) {
+          var i = isEnd ? Math.max(0, Math.ceil(pos - 1e-6) - 1) : Math.min(N - 1, Math.floor(pos + 1e-6));
+          return cStart[i] + (PD.snap === 'exact' ? (pos - i) * slot : isEnd ? slot - pdIn : pdIn);
+        },
+        id: function (p) { var k = B.S.periods.indexOf(p); return k < 0 ? B.S.periods.push(p) - 1 : k; },
+        back: scrollWrap(pdG), fixed: pdFix, node: node, ellipsize: B.ellipsize, font: family
       });
     }
 

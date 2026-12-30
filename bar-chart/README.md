@@ -130,6 +130,21 @@ frequent one is used, and Null is not painted. In the same tab: opacity, a colou
 (under the chart or inside; at the end of the bars or at the axis with horizontal bars) and the row in the tooltip. A new field on Detail splits the rows, so averages and
 distinct counts can change unless each bar has a single value of it. Off until a field is picked.
 
+### Active periods
+
+Thin bars under the chart that show when each value of a field was active: which promotion, campaign or price list ran
+from which date to which. Drop three fields on Tableau's own **Detail** tile (the field, its start date and its end date,
+the dates as *Exact Date*), then pick the field in *Format → Active Periods*; dates named like Start / End are picked
+with it. Periods that overlap go on separate rows. Hover a period for its name and dates; the bars' tooltip lists the
+periods active there. In the same tab: whole bars or the exact day, thickness, spacing, rounded ends, how many rows
+(at most 35% of the zone; the rest is counted as “+N more”), names under the periods, and a colour or “not shown” per value.
+
+The end date is included and an empty end date means still active. Without date fields, a value is shown under the bars
+it has data in, which is also what happens when the axis has no dates (or only week numbers). Months without a year match
+any year. With horizontal bars the periods stand to the right of the chart, without names. A value needs at least one row
+on the sheet. New fields on Detail split the rows, so averages and distinct counts can change; if a join repeats a sale
+once per promotion, sums double. Off until a field is picked.
+
 ### Small multiples
 
 Format → *Grouping, Breakdown & Drill* → **Small multiples**: *Split by* a Dimension field draws one chart per value,
@@ -168,6 +183,7 @@ defaults.
 | Grouping, Breakdown & Drill | **one row per Dimension field** with its role — *Bars* (the first fields; outer ones group them), *Split bars* (its values split each bar, like a dimension on Color; several combine), *Breakdown* (segments, tooltip, drill-down) or *Panels* (one chart per value — small multiples, like a dimension on Rows / Columns: grid, one under another or side by side, shared value axis, panel titles); with 2+ measures a **Measure Names** row: *Bars* (one bar per measure), *Split bars* (the measures split each bar) or *Panels* (one chart per measure, each with its own axis; combines with Panels fields) — and a summary of what the chart does · Automatic split · axis type · group labels (style tucked away) · segments · drill-down (3 modes) |
 | Gridlines & Target | measure and dimension axis lines · value gridlines · lines between categories · zero line · target markers · reference lines and bands · **Events** (dated markers, see below) |
 | Background | **colour the plot by a field** (see above): field, opacity, colour per value, zone names, tooltip row |
+| Active Periods | **bars under the chart for when a value was active** (see above): field, start and end date, whole bars or exact day, size, rows, names, colour per value, tooltip rows |
 | Sort & Top N | sort · Top N of any Dimension field, within each parent or overall, by any measure, with Others |
 | Legend | position, order, markers, totals, included items, Top N naming, item names, title, text, interaction, box |
 | Line Chart | **show / hide the lines** · per Line measure: name, colour, shape, markers, values · shared or own number format for line values + line axis · line axis |

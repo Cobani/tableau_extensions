@@ -103,7 +103,7 @@ tools/make_icons.py manifest icons (icons/trex-icon.png)
 | kpi-card-multi | card.js | KpiCardMulti / KpiCardMultiConfig / KpiCardMultiConfigure | kpiCardMulti1 | kpiCardMulti.trex |
 | waterfall | chart.js | Waterfall / Wf / WaterfallConfigure | waterfall1 | waterfall.trex |
 | line-chart | chart.js | LineChart / Lc / LineChartConfigure | linechart1 | line-chart.trex |
-| bar-chart | chart.js | BarChart / Bc / BarChartConfigure | barChart1 | bar-chart.trex |
+| bar-chart | chart.js (+ periods.js: active periods under the chart) | BarChart / Bc / BarChartConfigure (+ BcPeriods) | barChart1 | bar-chart.trex |
 | matrix-table | chart.js (+ export.js) | MatrixTable / Mx / MatrixTableConfigure | matrixTable1 | matrix-table.trex |
 | data-lineage | chart.js | DataLineage / Dl / DataLineageConfigure | dataLineage1 | data-lineage.trex |
 | sankey | chart.js | Sankey / Sk / SankeyConfigure | sankey1 | sankey.trex |

@@ -48,6 +48,7 @@
       view: null, // what the last paint drew, see buildView()
       drawn: [], // hit areas: { node, s, kind, i, v (the view / panel it belongs to), lv (line point value) }
       events: [], // dated event markers drawn: { label, dateText, color } (hover tooltip)
+      periods: [], // active periods drawn (hover tooltip), see periods.js
       catRefs: [], // nodes of the names on the axis (data-cat), across panels
       scroller: null, // the drawn scroll bar ({ max, off, set(px) }) when the chart scrolls, see chart-draw.js
       renderToken: 0,

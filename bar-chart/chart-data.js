@@ -226,6 +226,21 @@
       return null;
     }
 
+    /** A background / active-period field's date in ms, or null. One Date per distinct value. */
+    var zoneDates = {};
+    var zoneDate = function (z, cell) {
+      if (!cell || ExtZones.textOf(cell) == null) return null;
+      var isD = isDateCol(z.r.col);
+      var nv = cell.nativeValue != null ? cell.nativeValue : cell.value;
+      if (!(nv instanceof Date) && !isD) {
+        nv = cellText(cell);
+        if (!BcPeriods.isFullDate(nv)) return null; // names like "Offer 1" are not dates
+      }
+      var k = nv instanceof Date ? nv.getTime() : String(nv);
+      if (!(k in zoneDates)) { var pd = Bc.parseDate(nv); zoneDates[k] = pd ? pd.getTime() : null; }
+      return zoneDates[k];
+    };
+
     var out = [];
     var dateCache = {}; // the same axis values repeat on many rows
     // Workbook number format: a few of Tableau's formatted values per measure
@@ -236,7 +251,7 @@
     };
     rows.forEach(function (row, rowIdx) {
       var mn = cMN ? norm(row[cMN.index].formattedValue || row[cMN.index].value) : null;
-      var o = { d: [], dd: [], v: {}, fv: {}, l: {}, t: NaN, x: {}, xt: {}, xf: {}, sri: rowIdx, z: zones.map(function (z) { return ExtZones.textOf(row[z.r.col.index]); }) }; // z: value per background field; sri: position in the summary data as Tableau sent it (Tableau's own tooltip)
+      var o = { d: [], dd: [], v: {}, fv: {}, l: {}, t: NaN, x: {}, xt: {}, xf: {}, sri: rowIdx, z: zones.map(function (z) { return ExtZones.textOf(row[z.r.col.index]); }), zd: zones.map(function (z) { return zoneDate(z, row[z.r.col.index]); }) }; // z / zd: value and date per background / active-period field; sri: position in the summary data as Tableau sent it (Tableau's own tooltip)
       cats.forEach(function (r, i) {
         var cell = r.col ? row[r.col.index] : null;
         o.d.push(cellText(cell));
@@ -313,7 +328,7 @@
       extras: extras.map(function (r) { var o = strip(r); if (r.dim) o.dim = true; return o; }),
       // list: values in Tableau's order (the summary data arrives last-to-first)
       zoneFields: zones.map(function (z, k) {
-        return { key: z.r.field.name, name: z.r.name, tile: z.tile, list: ExtZones.order(out.map(function (o) { return o.z[k]; }).reverse()) };
+        return { key: z.r.field.name, name: z.r.name, tile: z.tile, date: isDateCol(z.r.col) || out.some(function (o) { return o.zd[k] != null; }), list: ExtZones.order(out.map(function (o) { return o.z[k]; }).reverse()) };
       }),
       // filled per paint by prepareRows()
       rows: [], catFields: [], dims: [], catIsDate: false, seriesIdx: [], seriesFields: [], barIdx: [], dimPos: []
@@ -447,7 +462,7 @@
     rows = topNRows(rows, L);
     var last = L ? barIdx[L - 1] : -1;
     B.S.raw.rows = rows.map(function (r) {
-      return { c: barIdx.map(function (i) { return r.d[i]; }), b: r.d, sm: S.length ? S.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, pm: P.length ? P.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, cd: last >= 0 ? r.dd[last] : null, d: r.d, v: r.v, fv: r.fv, l: r.l, t: r.t, x: r.x, xt: r.xt || {}, xf: r.xf || {}, oth: !!r.oth, sri: r.sri, z: r.z };
+      return { c: barIdx.map(function (i) { return r.d[i]; }), b: r.d, sm: S.length ? S.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, pm: P.length ? P.map(function (i) { return r.d[i]; }).join(' \u00b7 ') : null, cd: last >= 0 ? r.dd[last] : null, d: r.d, v: r.v, fv: r.fv, l: r.l, t: r.t, x: r.x, xt: r.xt || {}, xf: r.xf || {}, oth: !!r.oth, sri: r.sri, z: r.z, zd: r.zd, cds: barIdx.map(function (i) { return { text: r.d[i], date: r.dd[i], isDate: !!F[i].isDate }; }) };
     });
   }
 
@@ -505,7 +520,7 @@
       var p = parentOf(r);
       if (keep[p][r.d[k]]) { out.push(r); return; }
       if (!T.others) return;
-      var c = { d: r.d.slice(), dd: r.dd.slice(), v: {}, fv: {}, l: {}, x: {}, xt: r.xt || {}, t: r.t, oth: true, sri: r.sri, z: r.z };
+      var c = { d: r.d.slice(), dd: r.dd.slice(), v: {}, fv: {}, l: {}, x: {}, xt: r.xt || {}, t: r.t, oth: true, sri: r.sri, z: r.z, zd: r.zd };
       for (var j = k; j < c.d.length; j++) { if (j > k && (isSeriesField(j) || S.raw.panelIdx.indexOf(j) >= 0)) continue; c.d[j] = label; c.dd[j] = null; }
       var div = T.othersAgg === 'avg' ? (restIn[r.d.slice(0, k).join(SEP)] || 1) : 1;
       Object.keys(r.v).forEach(function (m) { c.v[m] = r.v[m] / div; });
@@ -743,6 +758,33 @@
     var m = new Map();
     n.ris.forEach(function (ri) { ExtZones.count(m, S.raw.rows[ri].z[k]); });
     return ExtZones.top(m);
+  }
+
+  /**
+   * Active periods under these bars (Format → Active periods), packed into rows and coloured; [] = off.
+   * Also notes on every bar which ones are active there (n.periods, for its tooltip).
+   */
+  function activePeriods (nodes) {
+    var P = S.cfg.periods;
+    var zfs = S.raw.zoneFields;
+    nodes.forEach(function (n) { n.periods = null; });
+    var f = ExtZones.find(zfs, P);
+    if (!f) return [];
+    var at = function (key) { return key ? zfs.findIndex(function (z) { return z.key === key; }) : -1; };
+    var kf = zfs.indexOf(f); var ks = at(P.start); var ke = at(P.end);
+    var items = [];
+    nodes.forEach(function (n, i) {
+      n.ris.forEach(function (ri) {
+        var r = S.raw.rows[ri];
+        items.push({ name: r.z[kf], start: ks < 0 ? null : r.zd[ks], end: ke < 0 ? null : r.zd[ke], bar: i });
+      });
+    });
+    var ranges = BcPeriods.closeRanges(nodes.map(function (n) { return n.ris.length ? BcPeriods.barRange(S.raw.rows[n.ris[0]].cds) : null; }));
+    var list = BcPeriods.cover(BcPeriods.collect(items), ranges, { dates: ks >= 0 || ke >= 0, snap: P.snap });
+    list.forEach(function (p) { p.color = BcPeriods.colorOf(P, p.name, f.list); });
+    list = BcPeriods.pack(list.filter(function (p) { return p.color; }));
+    list.forEach(function (p) { p.on.forEach(function (i) { (nodes[i].periods = nodes[i].periods || []).push(p); }); });
+    return list;
   }
 
   /** Drill children of a node: its items split by the next breakdown field. */
@@ -1231,6 +1273,7 @@
   B.isDrilled = isDrilled;
   B.buildView = buildView;
   B.zoneValue = zoneValue;
+  B.activePeriods = activePeriods;
   B.divOrder = divOrder;
   B.panelList = panelList;
   B.segSpec = segSpec;

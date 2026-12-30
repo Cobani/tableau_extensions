@@ -69,6 +69,28 @@
         preset: { background: { field: 'Season' }, title: { text: 'Orders by month' } },
         rows: MONTHS.map(function (m, i) { return { 'MONTH(Order Date)': m, Season: i < 5 ? 'Low season' : i < 8 ? 'Summer sale' : i < 11 ? 'Low season' : 'Holidays', 'SUM(Orders)': vals[i] * 1000 }; }) };
     },
+    // A year of weeks with promotions that overlap: Promotion, Start Date and End Date on Detail (Format → Active periods)
+    promotions: function () {
+      var PROMOS = [['Spring refresh', '2025-02-10', '2025-02-24'], ['Free delivery', '2025-02-14', '2025-03-16'], ['Early summer', '2025-06-02', '2025-09-05'],
+        ['Back to school', '2025-08-25', '2025-09-19'], ['Members week', '2025-09-22', '2025-10-24'], ['Early summer', '2025-10-06', '2025-12-31'],
+        ['Free delivery', '2025-11-10', '2025-12-24'], ['Year-end sale', '2025-12-15', null]];
+      var rows = [];
+      for (var w = 0; w < 52; w++) {
+        var d = new Date(Date.UTC(2025, 0, 6 + w * 7));
+        var iso = d.toISOString().slice(0, 10);
+        var end = new Date(d.getTime() + 6 * 86400000).toISOString().slice(0, 10);
+        var act = PROMOS.filter(function (p) { return p[1] <= end && (!p[2] || p[2] >= iso); });
+        var list = act.length ? act : [[null, null, null]];
+        ['Home', 'Garden', 'Kitchen', 'Office'].forEach(function (c, i) {
+          var v = (260 - i * 45) * (1 + act.length * 0.7) * (0.85 + rnd() * 0.3);
+          list.forEach(function (p) { rows.push({ 'Order Date': iso, Department: c, Promotion: p[0], 'Start Date': p[1], 'End Date': p[2], 'SUM(Sales)': v / list.length }); });
+        });
+      }
+      return { tiles: { category: ['Order Date', 'Department'], values: ['SUM(Sales)'], detail: ['Promotion', 'Start Date', 'End Date'] },
+        preset: { chart: { layout: 'stacked', seriesBy: 'dims', seriesDims: ['Department'] }, labels: { show: false }, title: { text: 'Weekly sales and promotions' },
+          periods: { field: 'Promotion', start: 'Start Date', end: 'End Date' } },
+        rows: rows };
+    },
     // A real date column (dataType 'date') on the Dimension tile, two regions: date axis, events, small multiples
     dated: function () {
       var rows = [];
@@ -164,6 +186,7 @@
   var RENAME = /[?&]rename\b/.test(location.search);
 
   function cell (v) {
+    if (v === null) return { value: '%null%', nativeValue: null, formattedValue: 'Null' };
     return { value: v, nativeValue: v, formattedValue: typeof v === 'number' ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(v) };
   }
 
@@ -183,7 +206,7 @@
     var seenF = {};
     var cols = allFields().filter(function (f) { if (seenF[f.name]) return false; seenF[f.name] = 1; return true; }).map(function (f, i) {
       var name = RENAME && f.tile === 'category' && i === 0 ? 'Calculation_8812' : f.name;
-      return { fieldName: name, fieldId: '[' + name + ']', dataType: /^Order Date$/.test(f.name) ? 'date' : isDim(f) || /^ATTR\(/.test(f.name) ? 'string' : 'float', index: i, src: f.name };
+      return { fieldName: name, fieldId: '[' + name + ']', dataType: /^(Order|Start|End) Date$/.test(f.name) ? 'date' : isDim(f) || /^ATTR\(/.test(f.name) ? 'string' : 'float', index: i, src: f.name };
     });
     var data = DS.rows.map(function (r) { return cols.map(function (c) { return cell(r[c.src]); }); });
     return { columns: cols.map(function (c) { return { fieldName: c.fieldName, fieldId: c.fieldId, dataType: c.dataType, index: c.index }; }), data: data };

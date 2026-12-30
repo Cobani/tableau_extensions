@@ -19,7 +19,7 @@
   var hist = null; // undo / redo steps (shared/dialog.js)
   var activeTab = 'type';
   var shapeIndex = null;
-  var info = { liveId: null, series: [], members: [], lines: [], dims: [], combos: [], measures: [], extras: [], levels: [], L: 1, bars: [], hasTarget: false, catCount: 0, axisType: 'dimension', focus: null, params: [], target: null, labels: {}, legendItems: [], barCandidates: null, seriesIdx: [], seriesName: null, isDate: false, divAuto: {}, divOrder: [], zones: [] };
+  var info = { liveId: null, series: [], members: [], lines: [], dims: [], combos: [], measures: [], extras: [], levels: [], L: 1, bars: [], hasTarget: false, catCount: 0, axisType: 'dimension', focus: null, params: [], target: null, labels: {}, legendItems: [], barCandidates: null, seriesIdx: [], seriesName: null, isDate: false, divAuto: {}, divOrder: [], zones: [], periodFields: [] };
   var selectedLine = null;
 
   var WEIGHTS = ExtDialog.WEIGHTS;
@@ -60,6 +60,7 @@
     { id: 'grouping', label: 'Grouping, Breakdown & Drill', build: tabGrouping, keys: ['chart.seriesBy', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures', 'chart.showAll', 'chart.barLevel', 'chart.axisType', 'panels', 'groups', 'breakdown', 'drill'] },
     { id: 'lines', label: 'Gridlines & Target', build: tabLines, keys: ['lines', 'refs', 'events', 'target', 'axisV.showLine', 'axisV.lineColor', 'axisC.showLine', 'axisC.lineColor', 'axisC.lineWidth'] },
     { id: 'background', label: 'Background', build: buildBackgroundTab, keys: ['background'] },
+    { id: 'periods', label: 'Active Periods', build: buildPeriodsTab, keys: ['periods'] },
     { id: 'sort', label: 'Sort & Top N', build: tabSort, keys: ['topN', 'axisC.sort', 'axisC.sortBy'] },
     { id: 'legend', label: 'Legend', build: buildLegendTab, keys: ['legend'] },
     { id: 'line', label: 'Line Chart', build: buildLineTab, keys: ['chart.showLines', 'lineDefaults', 'lineSeries', 'lineAxis'] },
@@ -144,6 +145,72 @@
   /** Background painted by a field (shared/zones.js). */
   function buildBackgroundTab (p) {
     ExtZones.buildTab(p, { kit: kit, get: get, set: set, fields: info.zones, rebuild: rebuild, horizontal: cfg.chart.orientation === 'horizontal' });
+  }
+
+  /** Thin bars under the chart that show when each value of a field was active (periods.js). */
+  function buildPeriodsTab (p) {
+    var A = cfg.periods;
+    var fields = info.periodFields;
+    var opts = function (list, none, cur) {
+      var o = [['', none]].concat(list.map(function (f) { return [f.key, f.name + ' (' + f.tile + ')']; }));
+      if (cur && !list.some(function (f) { return f.key === cur; })) o.push([cur, cur + ' (not on the sheet)']);
+      return o;
+    };
+    var dates = fields.filter(function (f) { return f.date; });
+    var g = group(p, 'Show when something was active');
+    g.appendChild(selectRow('Field', 'periods.field', opts(fields.filter(function (f) { return !f.date; }), 'None', A.field), null, function () {
+      // the first pick also finds the two dates by their names
+      if (A.field && !A.start && !A.end) {
+        var named = function (re) { return dates.find(function (f) { return f.tile !== 'Dimension' && re.test(f.name); }); };
+        var s = named(/start|begin|from|launch/i);
+        var e = named(/end|finish|until|expir|stop/i);
+        if (s) set('periods.start', s.key);
+        if (e && e !== s) set('periods.end', e.key);
+      }
+      rebuild();
+    }));
+    g.appendChild(help('Drop three fields on Tableau’s Detail tile: the field (such as Promotion), its start date and its end date. Then pick them here. ' +
+      'Each value gets a thin bar under the chart for as long as it was active; values that overlap go on separate rows.'));
+    if (!A.field) return;
+    var cur = fields.find(function (f) { return f.key === A.field; });
+    if (!cur) { g.appendChild(help('This field is no longer on the Marks card, so nothing is drawn.')); return; }
+    g.appendChild(selectRow('Start date', 'periods.start', opts(dates, 'None', A.start), null, rebuild));
+    g.appendChild(selectRow('End date', 'periods.end', opts(dates, 'None', A.end), null, rebuild));
+    if (!A.start && !A.end) g.appendChild(help('Without dates, a value is shown under every bar it has data in.'));
+    else g.appendChild(help('The end date is included. An empty end date means still active. A value needs at least one row on the sheet to be shown.'));
+    if ([A.start, A.end].some(function (k) { return /^(YEAR|QUARTER|MONTH|WEEK)\(/i.test(k); })) {
+      g.appendChild(help('⚠ One of these dates is rolled up to a year, quarter, month or week, so the bars start or end on the wrong day. In Tableau, right-click the pill and choose Exact Date.'));
+    }
+    g.appendChild(segRow('Start and stop', 'periods.snap', [['bars', 'At whole bars'], ['exact', 'At the exact day']]));
+    g.appendChild(checkboxRow('Show in the bars’ tooltip', 'periods.tooltip'));
+
+    var gs = group(p, 'Look');
+    gs.appendChild(rangeRow('Thickness', 'periods.height', 2, 24, 1, ' px'));
+    gs.appendChild(rangeRow('Space between rows', 'periods.gap', 0, 16, 1, ' px'));
+    gs.appendChild(rangeRow('Rounded ends', 'periods.radius', 0, 12, 1, ' px'));
+    gs.appendChild(numberRow('Show at most (rows)', 'periods.maxRows', 1, 20, 1));
+    if (cfg.chart.orientation !== 'horizontal') {
+      gs.appendChild(checkboxRow('Show names', 'periods.labels.show', rebuild));
+      if (A.labels.show) {
+        gs.appendChild(numberRow('Name size (px)', 'periods.labels.size', 6, 24, 1));
+        gs.appendChild(selectRow('Name weight', 'periods.labels.weight', WEIGHTS));
+        gs.appendChild(colorRow('Name color', 'periods.labels.color'));
+      }
+    }
+
+    var gc = group(p, 'Colors');
+    cur.values.forEach(function (value) {
+      var path = ['periods', 'colors', value];
+      var shown = BcPeriods.colorOf(A, value, cur.values);
+      var r = row(value, path);
+      var on = h('input', { type: 'checkbox', checked: !!shown, title: 'Show this value' });
+      var color = h('input', { type: 'color', value: shown || BcPeriods.colorOf({}, value, cur.values), disabled: !shown, title: 'Color of ' + value });
+      on.addEventListener('change', function () { color.disabled = !on.checked; set(path, on.checked ? color.value.toUpperCase() : 'none'); });
+      color.addEventListener('input', function () { set(path, color.value.toUpperCase()); });
+      r.appendChild(h('div', { className: 'inline' }, [on, color]));
+      gc.appendChild(r);
+    });
+    if (cur.total > cur.values.length) gc.appendChild(help('The first ' + cur.values.length + ' of ' + cur.total + ' values. The others take the automatic colors.'));
   }
 
   /** Parameters shown as controls in the chart (shared/params-dialog.js). */
@@ -1838,7 +1905,8 @@
     'series', 'lineSeries', 'colors.custom', 'colors.highlight', 'colors.valueField', 'icons.members',
     'breakdown.dims', 'breakdown.colors', 'comments.items', 'chart.seriesDims', 'chart.panelDims', 'chart.panelMeasures',
     'interaction.hidden', 'topN.by', 'axisC.sortBy', 'chart.stackKeys', 'title.text', 'explanation.text', 'export.fileName', 'layout',
-    'names', 'legend.names', 'diverging.sides', 'progress.detailField', 'events.items', 'background.field', 'background.colors'
+    'names', 'legend.names', 'diverging.sides', 'progress.detailField', 'events.items', 'background.field', 'background.colors',
+    'periods.field', 'periods.start', 'periods.end', 'periods.colors'
   ];
 
   var presetUi = { scope: 'look', name: '', keepFields: true, msg: null, pasted: '' };

@@ -299,7 +299,7 @@
     else B.rotate.off();
     S.el.svg.style.display = 'none';
     while (S.el.svg.firstChild) S.el.svg.removeChild(S.el.svg.firstChild);
-    S.drawn = []; S.catRefs = []; S.events = [];
+    S.drawn = []; S.catRefs = []; S.events = []; S.periods = [];
     if (!host) { host = document.createElement('div'); host.className = 'panes'; S.el.plot.appendChild(host); }
     // the arrow or dot that had the keyboard focus gets it back after the redraw
     var act = host.contains(document.activeElement) ? document.activeElement.getAttribute('data-act') : null;

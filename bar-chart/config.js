@@ -405,6 +405,21 @@
       labels: { show: true, position: 'below', size: 11, weight: 500, color: '#68707D' } // position: below | top | bottom
     },
 
+    // ---- Active periods: when each value of a field was active (periods.js; Format → Active periods) ----
+    periods: {
+      field: '', // pill name of the field, e.g. Promotion, on Detail, Tooltip or Dimension ('' = off)
+      start: '', // pill name of its start date ('' with end '' = the bars the value has rows in)
+      end: '', // pill name of its end date, included (empty in the data = still active)
+      snap: 'bars', // bars (cover whole bars) | exact (start and stop inside a bar, at the day)
+      height: 6, // px, thickness
+      gap: 4, // px between two rows
+      radius: 3, // px, rounded ends
+      maxRows: 5, // overlapping periods go on separate rows, at most this many
+      colors: {}, // value → '#hex', or 'none' = not drawn; others take the automatic colours
+      tooltip: true, // the active periods as rows in a bar's tooltip
+      labels: { show: false, size: 10, weight: 500, color: '#68707D' } // the name under each period (vertical bars)
+    },
+
     // ---- Small multiples (Grouping tab → a field set to Panels) ---------------------------
     panels: {
       display: 'all', // all (every panel at the same time) | rotate (one at a time)

@@ -262,6 +262,7 @@ body {
 .tt-head button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0 2px; text-transform: inherit; letter-spacing: inherit; }
 .tt-head button.is-on { color: #263244; font-weight: 700; }
 .tt-row { display: flex; align-items: center; gap: 6px; }
+.tt-name .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; }
 .tt-row .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; }
 .tt-row .nm { flex: 1; color: #55606e; overflow: hidden; text-overflow: ellipsis; }
 .tt-row .vl { font-weight: 600; }
