@@ -521,7 +521,7 @@
         var to = stacked ? b.to : b.shown;
         var pb = stacked ? (centerDiv ? (from === 0 ? (to < 0 ? centerL : centerR) : vpx(from)) : vpxc(from)) : vbase(to);
         var pe = vpxc(to);
-        var dirHint = (vHi > vLo ? 1 : -1) * (to < 0 ? -1 : 1);
+        var dirHint = (vHi > vLo ? 1 : -1) * (to < 0 || (to === 0 && hi <= 0 && lo < 0) ? -1 : 1); // a 0 among only negatives has its room on their side
         var F = frame(c0, c1, pb, pe, dirHint);
         var isLast = !stacked || (to >= 0 ? Math.abs(to - n.stackPos) < 1e-12 : Math.abs(to - n.stackNeg) < 1e-12);
         var isFirst = !stacked || from === 0;
@@ -1086,15 +1086,7 @@
     // local drawing helpers (need the scale)
     // ------------------------------------------------------------------------------------
     function frame (c0, c1, b, e, dirHint) {
-      var dir = e > b ? 1 : e < b ? -1 : (dirHint || 1) * (vert ? -1 : 1);
-      var len = Math.abs(e - b);
-      var wid = c1 - c0;
-      return {
-        len: len, wid: wid, dir: dir, c0: c0, c1: c1, b: b, e: e, vert: vert,
-        P: vert
-          ? function (t, s) { return [c0 + s, b + dir * t]; }
-          : function (t, s) { return [b + dir * t, c0 + s]; }
-      };
+      return B.barFrame(vert, c0, c1, b, e, dirHint);
     }
     void frame;
   }

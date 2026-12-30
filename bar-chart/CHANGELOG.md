@@ -2,6 +2,9 @@
 
 All user-visible changes to this extension. Newest first. The version is the `extension-version` in `bar-chart.trex`.
 
+## 1.15.1 — 2026-12-30
+- Value labels of 0 stand above the axis like the other labels (Place: Outside, at the end) instead of under it, on the dates.
+
 ## 1.15.0 — 2026-12-30
 - Date labels: dates under vertical bars no longer get crowded. New default for date axes: months at their first bar with the year below; the step moves between days, months, quarters and years to fit the room.
 - Format → Dimension Axis → Date labels: choose A months, B month blocks with a year bracket, C day with the month when it changes, D first, last and highest only, or a name under every bar as before. Charts with their own date format, angled or vertical names, or pills stay as they were.

@@ -473,6 +473,20 @@
     return { text: String(text), size: size, weight: weight, family: family, badge: badge || 'none', w: w, h: h, x: 0, y: 0, prio: 0 };
   }
 
+  /**
+   * A bar's own axes: P(t, s) = the pixel t along the bar from its base and s across it.
+   * dirHint: which way (in pixels, +1 / -1) a bar without length, a 0, would grow; its label goes there.
+   */
+  function barFrame (vert, c0, c1, b, e, dirHint) {
+    var dir = e > b ? 1 : e < b ? -1 : dirHint || (vert ? -1 : 1);
+    return {
+      len: Math.abs(e - b), wid: c1 - c0, dir: dir, c0: c0, c1: c1, b: b, e: e, vert: vert,
+      P: vert
+        ? function (t, s) { return [c0 + s, b + dir * t]; }
+        : function (t, s) { return [b + dir * t, c0 + s]; }
+    };
+  }
+
   /** Places a label on a bar frame: outsideEnd | insideEnd | center | insideBase | column. */
   function placeOn (lbl, F, place, off) {
     var along = F.vert ? lbl.h : lbl.w;
@@ -744,6 +758,7 @@
   B.resolveLabels = resolveLabels;
   B.maxCatLabelW = maxCatLabelW;
   B.groupRuns = groupRuns;
+  B.barFrame = barFrame;
   B.labelStep = labelStep;
   B.progressMaxFn = progressMaxFn;
   B.refValues = refValues;

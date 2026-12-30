@@ -69,6 +69,12 @@
         preset: { background: { field: 'Season' }, title: { text: 'Orders by month' } },
         rows: MONTHS.map(function (m, i) { return { 'MONTH(Order Date)': m, Season: i < 5 ? 'Low season' : i < 8 ? 'Summer sale' : i < 11 ? 'Low season' : 'Holidays', 'SUM(Orders)': vals[i] * 1000 }; }) };
     },
+    // Zeros between small values: a 0's label stands on the axis like the others; &neg: zeros among negatives only
+    zeros: function () {
+      var vals = [27, 3, 0, 0, 0, 1, 3, 0, 6, 3, 0, 1];
+      var sign = params.has('neg') ? -1 : 1;
+      return { tiles: { category: ['Store'], values: ['SUM(Returns)'] }, rows: vals.map(function (v, i) { return { Store: 'Store ' + (i + 1), 'SUM(Returns)': v * sign }; }) };
+    },
     // 90 days across a year change: the crowded date axis (Format → Dimension Axis → Date labels)
     daily: function () {
       var rows = [];
