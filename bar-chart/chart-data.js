@@ -761,6 +761,11 @@
     return ExtZones.top(m);
   }
 
+  /** The dates each bar stands for: [{ a, b } | null], see periods.js. */
+  function dateRanges (nodes) {
+    return BcPeriods.closeRanges(nodes.map(function (n) { return n.ris.length ? BcPeriods.barRange(S.raw.rows[n.ris[0]].cds) : null; }));
+  }
+
   /**
    * Active periods under these bars (Format → Active periods), packed into rows and coloured; [] = off.
    * Also notes on every bar which ones are active there (n.periods, for its tooltip).
@@ -780,7 +785,7 @@
         items.push({ name: r.z[kf], start: ks < 0 ? null : r.zd[ks], end: ke < 0 ? null : r.zd[ke], bar: i });
       });
     });
-    var ranges = BcPeriods.closeRanges(nodes.map(function (n) { return n.ris.length ? BcPeriods.barRange(S.raw.rows[n.ris[0]].cds) : null; }));
+    var ranges = dateRanges(nodes);
     var list = BcPeriods.cover(BcPeriods.collect(items), ranges, { dates: ks >= 0 || ke >= 0, snap: P.snap });
     list.forEach(function (p) { p.color = BcPeriods.colorOf(P, p.name, f.list); });
     list = BcPeriods.pack(list.filter(function (p) { return p.color; }));
@@ -1275,6 +1280,7 @@
   B.buildView = buildView;
   B.zoneValue = zoneValue;
   B.activePeriods = activePeriods;
+  B.dateRanges = dateRanges;
   B.divOrder = divOrder;
   B.panelList = panelList;
   B.segSpec = segSpec;

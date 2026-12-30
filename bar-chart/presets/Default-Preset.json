@@ -268,6 +268,7 @@
       "lineColor": "#C9CDD4",
       "lineWidth": 1,
       "dateFormat": "auto",
+      "dateStyle": "months",
       "sort": "valDesc",
       "hideLabelsAuto": true
     },

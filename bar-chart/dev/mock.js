@@ -69,6 +69,14 @@
         preset: { background: { field: 'Season' }, title: { text: 'Orders by month' } },
         rows: MONTHS.map(function (m, i) { return { 'MONTH(Order Date)': m, Season: i < 5 ? 'Low season' : i < 8 ? 'Summer sale' : i < 11 ? 'Low season' : 'Holidays', 'SUM(Orders)': vals[i] * 1000 }; }) };
     },
+    // 90 days across a year change: the crowded date axis (Format → Dimension Axis → Date labels)
+    daily: function () {
+      var rows = [];
+      for (var i = 0; i < 90; i++) {
+        rows.push({ 'Order Date': new Date(Date.UTC(2025, 10, 10 + i)).toISOString().slice(0, 10), 'SUM(Sales)': Math.round(300 + 120 * Math.sin(i / 9) + rnd() * 90) });
+      }
+      return { tiles: { category: ['Order Date'], values: ['SUM(Sales)'] }, preset: { labels: { show: false } }, rows: rows };
+    },
     // A year of weeks with promotions that overlap: Promotion, Start Date and End Date on Detail (Format → Active periods)
     promotions: function () {
       var PROMOS = [['Spring refresh', '2025-02-10', '2025-02-24'], ['Free delivery', '2025-02-14', '2025-03-16'], ['Early summer', '2025-06-02', '2025-09-05'],

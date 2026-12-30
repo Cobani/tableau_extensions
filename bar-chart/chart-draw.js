@@ -217,6 +217,7 @@
     var groupThick = 0;
     var catTitle = AC.show && AC.title ? AC.size + 8 : 0;
     var xl = []; // category label lines
+    var dax = null; // date labels in one of the readable styles (date-axis.js); null = a name per bar
     var slot;
     var Lc;
 
@@ -228,7 +229,22 @@
       slot = scrollOn ? Math.max(1, (Lc - nGapRuns * groupGapPx * visN / N) / visN) : (Lc - nGapRuns * groupGapPx) / Math.max(1, N);
       if (axisLabels) {
         var lh = Math.round(AC.size * 1.25);
-        if (AC.orientation === 'wrap') {
+        if (v.axisType === 'date' && !centerDiv && BcDateAxis.styleOf(AC) !== 'every') {
+          var relX = []; // slot positions from the start of the axis, as cStart below
+          var relEnd = 0;
+          nodes.forEach(function (n, i) {
+            if (i > 0 && showGroups && n.runStart && (n.run.grp || runs[n.run.i - 1].grp)) relEnd += groupGapPx;
+            relX.push(relEnd);
+            relEnd += slot;
+          });
+          dax = BcDateAxis.plan({
+            ranges: B.dateRanges(nodes), style: BcDateAxis.styleOf(AC), x: relX, slot: slot, total: relEnd, size: AC.size, noParent: showGroups,
+            width: function (t, strong) { return B.textWidth(t, AC.size, strong ? Math.max(700, AC.weight) : AC.weight, AC.font); },
+            values: nodes.map(function (n) { return n.total; })
+          });
+        }
+        if (dax) catLabelThick = dax.height;
+        else if (AC.orientation === 'wrap') {
           xl = nodes.map(function (n) { return (centerDiv ? wrapCenter : B.wrapText)(n.label, Math.max(12, slot * 0.96), Math.max(1, AC.maxLines), AC.size, AC.weight, AC.font); });
           catLabelThick = Math.max.apply(null, xl.map(function (ls) { return ls.length; })) * lh + 6;
           if (AC.placement === 'pill') catLabelThick += 8;
@@ -854,6 +870,7 @@
       if (!AC.show) return;
       var item = n.endItem;
       if (AC.placement === 'axis' || AC.placement === 'pill') {
+        if (dax) return; // drawn together, below
         if (i % step !== 0 && AC.hideLabelsAuto) return;
         var ls = xl[i] || [n.label];
         if (centerDiv) {
@@ -964,7 +981,25 @@
       [L.cats, L.labels, L.icons].forEach(function (g, k) {
         for (var j = c0[k]; j < g.childNodes.length; j++) g.childNodes[j].setAttribute('data-cat', ci);
       });
+      if (dax) dax.marks.forEach(function (m) { if (m.t === 'text' && m.i === i) m.cat = ci; });
     });
+    if (dax) {
+      var dayEdge = catEdge + outward * iconThick;
+      var dayY = function (off, h) { return outward > 0 ? dayEdge + off : dayEdge - off - h; }; // top of a box `off` px away from the axis
+      dax.marks.forEach(function (m) {
+        var dx = plotC0 + m.x;
+        if (m.t === 'text') {
+          var dt = node('text', Object.assign({ x: dx, y: dayY(m.o, m.h) + AC.size, 'text-anchor': m.anchor, fill: AC.color, class: 'date-label' }, catFont, m.strong ? { 'font-weight': Math.max(700, AC.weight) } : {}), m.text);
+          if (m.cat != null) dt.setAttribute('data-cat', m.cat);
+          L.cats.appendChild(dt);
+        } else if (m.t === 'block') {
+          L.cats.appendChild(node('rect', { x: dx, y: dayY(m.o, m.h), width: m.w, height: m.h, rx: 4, fill: AC.color, 'fill-opacity': 0.07 }));
+        } else {
+          var line = m.t === 'line' ? { x1: dx, x2: dx + m.w, y1: dayY(m.o, 0), y2: dayY(m.o, 0) } : { x1: dx, x2: dx, y1: dayY(m.o, 0), y2: dayY(m.o + m.h, 0) };
+          L.cats.appendChild(node('line', Object.assign(line, { stroke: AC.color, 'stroke-opacity': 0.35, 'stroke-width': 1 })));
+        }
+      });
+    }
     if (AC.show && AC.title) {
       var ct = { 'font-size': AC.size, 'font-weight': 700, fill: AC.color, 'font-family': Bc.fontStack(AC.font), 'text-anchor': 'middle' };
       if (vert) L.axes.appendChild(node('text', Object.assign({ x: (px0 + px1) / 2, y: AC.position === 'opposite' ? AC.size : H - 3 }, ct), AC.title));

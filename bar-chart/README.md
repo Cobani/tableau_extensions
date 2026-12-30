@@ -130,6 +130,20 @@ frequent one is used, and Null is not painted. In the same tab: opacity, a colou
 (under the chart or inside; at the end of the bars or at the axis with horizontal bars) and the row in the tooltip. A new field on Detail splits the rows, so averages and
 distinct counts can change unless each bar has a single value of it. Off until a field is picked.
 
+### Date labels
+
+Under vertical bars, dates are written so they stay readable with many bars. *Format → Dimension Axis → Date labels*:
+
+- **A · Months, year below** (the default): each month at its first bar, the year below when it starts.
+- **B · Month blocks, year bracket**: a shaded block per month and a bracket per year.
+- **C · Day, month when it changes**: day numbers at an even step, with the month below only when it changes.
+- **D · First, last and highest only**: three full dates.
+- **Every bar**: a name under every bar.
+
+The step follows the room: a few days show every day with the month below, and long ranges move to months, quarters or
+years. An own *Date format*, angled or vertical names, and pills keep a name under every bar; so do horizontal bars and
+bars that are not in date order.
+
 ### Active periods
 
 Thin bars under the chart that show when each value of a field was active: which promotion, campaign or price list ran
@@ -176,7 +190,7 @@ defaults.
 | Title | as KPI Card: show, text (empty = "Measure by Dimension field"; `<Parameter name>` shows a parameter's value), alignment, font, size, weight, colour, italic; explanation with *Keep space when empty* |
 | Chart Type | **Quick looks** (22 one-click designs) · orientation · layout (regular, stacked, 100%, left-right / up-down, overlapping) · **stack order** (data order, reverse, largest / smallest total at the base, name, or a custom order) · style (bar, lollipop, filling / progress — fill up to 100%, the largest bar, the total of all bars, the Target, a measure on the Detail tile or a fixed value) with their settings |
 | Bars | **show / hide the bars** · width and gaps · **scroll** (Enable scroll + *Bars shown at once*) · end shape and corners · **Bar color**: colour by one colour, measures, dimensions, positive / negative or highlight, palette (double-click a swatch to edit), fill (solid, gradient, two-tone), opacity · colours per measure / value · highlighted bars · colour rules · border · shadow · hover fade · clipped-bar marker · grow animation |
-| Dimension Axis | category names: on the axis, in pills, inside or beyond the bar · side, direction, max lines, skip overlapping names, title, font, colour like the bar, pill radius |
+| Dimension Axis | category names: on the axis, in pills, inside or beyond the bar · **date labels** (see above) · side, direction, max lines, skip overlapping names, title, font, colour like the bar, pill radius |
 | Measure Axis | range (starts at zero / close to the data / fixed, ends at, ticks, reversed) · labels (side, title, font) |
 | Value Text | value labels (place — also *inside the lollipop head* —, content, which bars, distance) · overlapping labels · text · badges · stacked segment labels and totals (optional “Total” legend item) · **one number format for the whole chart** · chart font · null values · **field names** (default, custom or a parameter's value) |
 | Member Icons | an icon per bar (by name, measure or a Dimension field's value): place, size, background, colour, fallback |

@@ -384,6 +384,9 @@
       lineColor: '#C9CDD4',
       lineWidth: 1,
       dateFormat: 'auto', // auto | MMM yyyy | MMM yy | MMM | yyyy | dd MMM | dd/MM/yyyy | yyyy-MM-dd | Qq yyyy
+      // dates under vertical bars (date-axis.js): months (year below) | blocks | days | ends (first, last, highest) | every (a name
+      // per bar). The default changed older workbooks on purpose (Forum, 30 Dec 2026); an own dateFormat or tilted names still win.
+      dateStyle: 'months',
       sort: 'data', // see VALUE_SORTS
       sortBy: '__total', // __total | series key
       hideLabelsAuto: true // skip labels that would overlap

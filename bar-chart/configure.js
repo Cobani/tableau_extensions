@@ -43,7 +43,7 @@
   var LINE_STYLES = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']];
 
   var AXIS_C_KEYS = ['axisC.show', 'axisC.position', 'axisC.placement', 'axisC.orientation', 'axisC.maxLines', 'axisC.maxWidth', 'axisC.align', 'axisC.title',
-    'axisC.font', 'axisC.size', 'axisC.weight', 'axisC.color', 'axisC.colorByBar', 'axisC.pillRadius', 'axisC.dateFormat', 'axisC.hideLabelsAuto'];
+    'axisC.font', 'axisC.size', 'axisC.weight', 'axisC.color', 'axisC.colorByBar', 'axisC.pillRadius', 'axisC.dateFormat', 'axisC.dateStyle', 'axisC.hideLabelsAuto'];
   var AXIS_V_KEYS = ['axisV.show', 'axisV.position', 'axisV.base', 'axisV.padding', 'axisV.manualMin', 'axisV.maxMode', 'axisV.manualMax', 'axisV.ticks',
     'axisV.reversed', 'axisV.title', 'axisV.font', 'axisV.size', 'axisV.weight', 'axisV.color'];
 
@@ -434,7 +434,7 @@
     var keep = {
       members: cfg.icons.members, custom: cfg.colors.custom, highlight: cfg.colors.highlight,
       divSides: cfg.diverging.sides, divOrder: cfg.diverging.order,
-      sort: cfg.axisC.sort, sortBy: cfg.axisC.sortBy, dateFormat: cfg.axisC.dateFormat, axisType: cfg.chart.axisType,
+      sort: cfg.axisC.sort, sortBy: cfg.axisC.sortBy, dateFormat: cfg.axisC.dateFormat, dateStyle: cfg.axisC.dateStyle, axisType: cfg.chart.axisType,
       fallback: cfg.icons.fallback, vTitle: cfg.axisV.title, vFmt: cfg.axisV.fmt,
       roles: { seriesBy: cfg.chart.seriesBy, seriesDims: cfg.chart.seriesDims, panelDims: cfg.chart.panelDims, panelMeasures: cfg.chart.panelMeasures, barLevel: cfg.chart.barLevel, showAll: cfg.chart.showAll }
     };
@@ -449,6 +449,7 @@
     cfg.axisC.sort = keep.sort;
     cfg.axisC.sortBy = keep.sortBy;
     cfg.axisC.dateFormat = keep.dateFormat;
+    cfg.axisC.dateStyle = keep.dateStyle;
     cfg.axisV.title = keep.vTitle;
     cfg.axisV.fmt = keep.vFmt;
     cfg.chart.axisType = keep.axisType;
@@ -1088,28 +1089,46 @@
     var x = cfg.axisC;
     var g4 = group(p, 'Category axis');
     g4.appendChild(checkboxRow('Show category names', 'axisC.show', rebuild));
+    var dated = info.axisType === 'date' || cfg.chart.axisType === 'date' || info.isDate;
+    var styled = dated && vert && BcDateAxis.styleOf(x) !== 'every'; // date labels that make their own rows
     if (x.show) {
       g4.appendChild(selectRow('Names are', 'axisC.placement', [
         ['axis', 'On the axis'], ['pill', 'On the axis, in coloured pills'], ['insideBase', 'Inside the bar, at the base'],
         ['rotatedInside', 'Inside the bar, rotated (columns)'], ['above', 'Beyond the bar end']
       ], null, rebuild));
       if (x.placement === 'axis' || x.placement === 'pill') {
+        if (dated && vert && x.placement === 'axis') {
+          var ds = h('select', {});
+          [['months', 'A · Months, year below'], ['blocks', 'B · Month blocks, year bracket'], ['days', 'C · Day, month when it changes'],
+            ['ends', 'D · First, last and highest only'], ['every', 'Every bar']].forEach(function (o) { ds.appendChild(h('option', { value: o[0], textContent: o[1] })); });
+          ds.value = BcDateAxis.styleOf(x);
+          ds.addEventListener('change', function () {
+            if (ds.value !== 'every') { cfg.axisC.dateFormat = 'auto'; cfg.axisC.orientation = 'wrap'; } // these two keep a name under every bar
+            set('axisC.dateStyle', ds.value);
+            rebuild();
+          });
+          var dr = row('Date labels', 'axisC.dateStyle');
+          dr.appendChild(ds);
+          g4.appendChild(dr);
+          g4.appendChild(help(styled ? 'Days become months, quarters or years when there is not enough room. Bars that are not in date order keep a name each.'
+            : 'A name under every bar. Choose A, B, C or D when the dates get crowded.'));
+        }
         g4.appendChild(segRow('Side', 'axisC.position', vert ? [['auto', 'Bottom'], ['opposite', 'Top']] : [['auto', 'Left'], ['opposite', 'Right']]));
-        if (vert) {
+        if (vert && !styled) {
           g4.appendChild(segRow('Direction', 'axisC.orientation', [['wrap', 'Horizontal'], ['angled', 'Angled'], ['vertical', 'Vertical']], rebuild));
-        } else {
+        } else if (!vert) {
           g4.appendChild(numberRow('Column width (px)', 'axisC.maxWidth', 0, 600, 1));
           g4.appendChild(help('0 = automatic (up to about a third of the chart).'));
           g4.appendChild(segRow('Align', 'axisC.align', [['start', 'Left'], ['center', 'Center'], ['end', 'Next to the bar']]));
         }
-        if (!vert || x.orientation === 'wrap') g4.appendChild(numberRow('Max lines', 'axisC.maxLines', 1, 5, 1));
+        if (!vert || (x.orientation === 'wrap' && !styled)) g4.appendChild(numberRow('Max lines', 'axisC.maxLines', 1, 5, 1));
         if (x.placement === 'pill') g4.appendChild(numberRow('Pill radius (px)', 'axisC.pillRadius', 0, 30, 1));
-        g4.appendChild(checkboxRow('Skip names that would overlap', 'axisC.hideLabelsAuto'));
+        if (!styled) g4.appendChild(checkboxRow('Skip names that would overlap', 'axisC.hideLabelsAuto'));
       }
       g4.appendChild(textRow('Axis title', 'axisC.title', ''));
       fontRows(g4, 'axisC', false);
-      g4.appendChild(checkboxRow('Colour names like their bar', 'axisC.colorByBar'));
-      if (info.axisType === 'date' || cfg.chart.axisType === 'date' || info.isDate) {
+      if (!styled) g4.appendChild(checkboxRow('Colour names like their bar', 'axisC.colorByBar'));
+      if (dated && !styled) {
         g4.appendChild(selectRow('Date format', 'axisC.dateFormat', Bc.DATE_FORMATS));
       }
     }
