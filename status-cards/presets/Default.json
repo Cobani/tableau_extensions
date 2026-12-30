@@ -1,0 +1,140 @@
+{
+  "type": "tableau-status-cards-preset",
+  "version": 1,
+  "name": "Default",
+  "scope": "look",
+  "settings": {
+    "title": {
+      "font": "Lato",
+      "size": 15,
+      "weight": 700,
+      "color": "#14143F",
+      "italic": false,
+      "lines": 2
+    },
+    "value": {
+      "font": "Lato",
+      "size": 31,
+      "weight": 900,
+      "color": "#14143F",
+      "italic": false,
+      "mode": "latest",
+      "combine": "sum",
+      "space": 22
+    },
+    "format": {
+      "scale": "auto",
+      "decimals": 0,
+      "pctFromRatio": true,
+      "unit": "",
+      "unitPosition": "suffix",
+      "plusSign": false,
+      "negStyle": "minus"
+    },
+    "change": {
+      "show": true,
+      "kind": "pct",
+      "decimals": 0,
+      "plusSign": false,
+      "lowerIsBetter": false,
+      "goodColor": "#0A9648",
+      "badColor": "#E0283E",
+      "neutralColor": "#68707D",
+      "font": "Lato",
+      "size": 17,
+      "weight": 700,
+      "italic": false
+    },
+    "compare": {
+      "font": "Lato",
+      "size": 12,
+      "weight": 400,
+      "color": "#55606E",
+      "italic": false,
+      "show": true,
+      "fallback": "previous",
+      "text": "vs. {Comparison name} = {Comparison}"
+    },
+    "status": {
+      "show": true,
+      "source": "auto",
+      "levels": [
+        {
+          "name": "Normal",
+          "match": "ok, good, on track, green",
+          "color": "#0A9648",
+          "from": -15
+        },
+        {
+          "name": "Warning",
+          "match": "at risk, watch, amber, yellow",
+          "color": "#C77700",
+          "from": -30
+        },
+        {
+          "name": "Critical",
+          "match": "bad, off track, red",
+          "color": "#E0283E",
+          "from": null
+        }
+      ],
+      "otherColor": "#5B6472",
+      "font": "Lato",
+      "size": 11,
+      "weight": 700,
+      "dot": false,
+      "tint": 13
+    },
+    "trend": {
+      "show": true,
+      "colorBy": "status",
+      "color": "#2F6FB8",
+      "thickness": 2.5,
+      "width": 34,
+      "height": 44,
+      "points": 0,
+      "area": false,
+      "dot": false
+    },
+    "link": {
+      "font": "Lato",
+      "size": 12,
+      "weight": 700,
+      "color": "#262B66",
+      "italic": false,
+      "show": false,
+      "text": "Performance details",
+      "arrow": true,
+      "action": "select"
+    },
+    "tile": {
+      "bgColor": "#FFFFFF",
+      "bgOpacity": 100,
+      "borderColor": "#E2E4E8",
+      "borderWidth": 1,
+      "radius": 14,
+      "padding": 15,
+      "shadow": false,
+      "columns": 0,
+      "minWidth": 240,
+      "gap": 18,
+      "fit": true,
+      "height": 224
+    },
+    "card": {
+      "padding": 15,
+      "bgColor": "#F6F7FB",
+      "bgOpacity": 0,
+      "radius": 25
+    },
+    "interaction": {
+      "tooltip": true,
+      "tableauTooltip": false,
+      "selectInTableau": true,
+      "rightClickMenu": true
+    },
+    "export": {
+      "picture": false
+    }
+  }
+}

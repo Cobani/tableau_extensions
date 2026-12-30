@@ -1,0 +1,73 @@
+{
+  "file": "status-cards.trex",
+  "id": "com.ilyascoban.vizext.statuscards",
+  "version": "1.0.0",
+  "name": "Status Cards",
+  "description": "KPI cards with a status pill (Normal / Critical), a big number, the change against a target or the previous period, a trend line and an optional link row. One card per measure or per member of a dimension.",
+  "author": {
+    "name": "Ilyas Coban",
+    "email": "ilyas.cbn@gmail.com",
+    "organization": "Ilyas Coban",
+    "website": "https://www.linkedin.com/in/ilyascoban/"
+  },
+  "minApiVersion": "1.11",
+  "url": "https://cobani.github.io/tableau_extensions/status-cards/",
+  "icon": "icons/trex-icon.png",
+  "encodings": [
+    {
+      "id": "card",
+      "name": "Card",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 1,
+      "tooltip": "Optional: one card per member (e.g. KPI name, region) for the first measure on Values. Leave empty for one card per measure."
+    },
+    {
+      "id": "values",
+      "name": "Values",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "icon": "metric",
+      "tooltip": "Required: the big number. One card per measure, in the order of the pills; with a dimension on Card, one measure."
+    },
+    {
+      "id": "compare",
+      "name": "Compare with",
+      "dataTypes": [
+        "numeric"
+      ],
+      "roles": [
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "icon": "metric",
+      "tooltip": "Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date."
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "roles": [
+        "discrete-dimension",
+        "discrete-measure",
+        "continuous-measure"
+      ],
+      "maxCount": 12,
+      "tooltip": "Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change."
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "roles": [
+        "discrete-dimension"
+      ],
+      "maxCount": 4,
+      "tooltip": "Optional: any date level, for the trend line. The big number is the latest date."
+    }
+  ]
+}

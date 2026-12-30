@@ -13,6 +13,7 @@ const ext = {};
   'Funnel', 'Fn', 'FunnelConfigure',
   'BulletGauge', 'Bg', 'BulletGaugeConfigure',
   'DotPlot', 'Dp', 'DotPlotConfigure', 'DpModel',
+  'StatusCards', 'Sc', 'StatusCardsConfigure', 'ScModel',
   'CgExport', 'CohortGrid', 'Cg', 'CohortGridConfigure',
   'TreemapDonut', 'Td', 'TreemapDonutConfigure',
   'MaturityLadder', 'Ml', 'MaturityLadderConfigure',

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <worksheet-extension id="com.ilyascoban.vizext.statuscards" extension-version="1.0.0">
+    <default-locale>en_US</default-locale>
+    <name resource-id="name"/>
+    <description>KPI cards with a status pill (Normal / Critical), a big number, the change against a target or the previous period, a trend line and an optional link row. One card per measure or per member of a dimension.</description>
+    <author name="Ilyas Coban" email="ilyas.cbn@gmail.com" organization="Ilyas Coban" website="https://www.linkedin.com/in/ilyascoban/"/>
+    <min-api-version>1.11</min-api-version>
+    <source-location>
+      <url>https://cobani.github.io/tableau_extensions/status-cards/</url>
+    </source-location>
+    <icon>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</icon>
+
+    <!-- Adds the "Format Extension" button that opens configure.html -->
+    <context-menu>
+      <configure-context-menu-item />
+    </context-menu>
+
+    <encoding id="card">
+      <display-name resource-id="card-name">Card</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="1"/>
+      <tooltip resource-id="card-tooltip">Optional: one card per member (e.g. KPI name, region) for the first measure on Values. Leave empty for one card per measure.</tooltip>
+    </encoding>
+
+    <encoding id="values">
+      <display-name resource-id="values-name">Values</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="12"/>
+      <encoding-icon token="metric"/>
+      <tooltip resource-id="values-tooltip">Required: the big number. One card per measure, in the order of the pills; with a dimension on Card, one measure.</tooltip>
+    </encoding>
+
+    <encoding id="compare">
+      <display-name resource-id="compare-name">Compare with</display-name>
+      <data-spec>
+        <data-type>numeric</data-type>
+      </data-spec>
+      <role-spec>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="12"/>
+      <encoding-icon token="metric"/>
+      <tooltip resource-id="compare-tooltip">Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date.</tooltip>
+    </encoding>
+
+    <encoding id="status">
+      <display-name resource-id="status-name">Status</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+        <role-type>discrete-measure</role-type>
+        <role-type>continuous-measure</role-type>
+      </role-spec>
+      <fields max-count="12"/>
+      <tooltip resource-id="status-tooltip">Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change.</tooltip>
+    </encoding>
+
+    <encoding id="date">
+      <display-name resource-id="date-name">Date</display-name>
+      <role-spec>
+        <role-type>discrete-dimension</role-type>
+      </role-spec>
+      <fields max-count="4"/>
+      <tooltip resource-id="date-tooltip">Optional: any date level, for the trend line. The big number is the latest date.</tooltip>
+    </encoding>
+  </worksheet-extension>
+
+  <resources>
+    <resource id="name"><text locale="en_US">Status Cards</text></resource>
+    <resource id="card-name"><text locale="en_US">Card</text></resource>
+    <resource id="card-tooltip"><text locale="en_US">Optional: one card per member (e.g. KPI name, region) for the first measure on Values. Leave empty for one card per measure.</text></resource>
+    <resource id="values-name"><text locale="en_US">Values</text></resource>
+    <resource id="values-tooltip"><text locale="en_US">Required: the big number. One card per measure, in the order of the pills; with a dimension on Card, one measure.</text></resource>
+    <resource id="compare-name"><text locale="en_US">Compare with</text></resource>
+    <resource id="compare-tooltip"><text locale="en_US">Optional: targets or expected values. The 1st goes with the 1st measure on Values, the 2nd with the 2nd… (or choose per card in Format). Empty = the previous date.</text></resource>
+    <resource id="status-name"><text locale="en_US">Status</text></resource>
+    <resource id="status-tooltip"><text locale="en_US">Optional: a field that returns the status text, e.g. Normal or Critical. 1st with the 1st card, and so on. Empty = the status follows the change.</text></resource>
+    <resource id="date-name"><text locale="en_US">Date</text></resource>
+    <resource id="date-tooltip"><text locale="en_US">Optional: any date level, for the trend line. The big number is the latest date.</text></resource>
+  </resources>
+</manifest>

@@ -204,6 +204,14 @@ def glyph_dot_plot(d):
         d.ellipse((b - 17, y - 17, b + 17, y + 17), fill=ACCENT)
 
 
+def glyph_status_cards(d):
+    rr(d, (50, 62, 230, 218), 20, WHITE)
+    rr(d, (72, 86, 138, 98), 6, NAVY)
+    rr(d, (166, 82, 210, 104), 11, ACCENT)          # status pill
+    rr(d, (72, 122, 150, 150), 8, NAVY)             # big number
+    d.line([(72, 192), (112, 178), (150, 186), (208, 160)], fill=ACCENT, width=11, joint="curve")
+
+
 ICONS = {
     "kpi-card": ("kpi-card/kpiCard.trex", glyph_kpi_card),
     "kpi-card-multi": ("kpi-card-multi/kpiCardMulti.trex", glyph_kpi_card_multi),
@@ -225,6 +233,7 @@ ICONS = {
     "measure-values-matrix": ("measure-values-matrix/measure-values-matrix.trex", glyph_measure_values_matrix),
     "data-table": ("data-table/data-table.trex", glyph_data_table),
     "dot-plot": ("dot-plot/dot-plot.trex", glyph_dot_plot),
+    "status-cards": ("status-cards/status-cards.trex", glyph_status_cards),
 }
 
 ICON_RE = re.compile(r"<icon\s*/>|<icon>.*?</icon>", re.S)

@@ -2,7 +2,7 @@
 
 # Tableau Viz Extensions
 
-**Twenty viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
+**Twenty-one viz extensions for Tableau, built on the Tableau Viz Extensions API.**<br>
 Drop fields on the Marks card, style everything from a Format dialog, no code in the workbook.
 
 ![Tableau Extensions API 1.17](https://img.shields.io/badge/Tableau%20Extensions%20API-1.17-1f77b4)
@@ -11,7 +11,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 ![Hosted on GitHub Pages](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-222)
 
 [KPI Card](#kpi-card) · [KPI Card Multi](#kpi-card-multi) · [Waterfall](#waterfall) · [Line Chart](#line-chart) · [Bar Chart](#bar-chart) · [Matrix](#matrix) · [Data Lineage](#data-lineage)<br>
-[Sankey](#sankey) · [Measure Sankey](#measure-sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix) · [Data Table](#data-table) · [Dot Plot](#dot-plot)
+[Sankey](#sankey) · [Measure Sankey](#measure-sankey) · [Funnel](#funnel) · [Bullet & Gauge](#bullet--gauge) · [Cohort Grid](#cohort-grid) · [Treemap & Donut](#treemap--donut) · [Maturity Ladder](#maturity-ladder) · [Parameter Switcher](#parameter-switcher) · [Narrative Card](#narrative-card) · [Calendar Filter](#calendar-filter) · [Measure Values Matrix](#measure-values-matrix) · [Data Table](#data-table) · [Dot Plot](#dot-plot) · [Status Cards](#status-cards)
 
 </div>
 
@@ -54,6 +54,7 @@ Drop fields on the Marks card, style everything from a Format dialog, no code in
 | <img src="measure-values-matrix/examples/example-1.png" width="120"> | [**Measure Values Matrix**](#measure-values-matrix) | Measure Names / Measure Values as a matrix with measure groups, expand / collapse and roll-up rules | Rows · Columns · Measure Values | [`measure-values-matrix.trex`](measure-values-matrix/measure-values-matrix.trex) |
 | <img src="data-table/examples/example-1.png" width="120"> | [**Data Table**](#data-table) | A table with sort and filter in every header, expandable sub-levels, pills, markers, bars and a total row | Columns · Sub-levels · Extra fields | [`data-table.trex`](data-table/data-table.trex) |
 | <img src="dot-plot/examples/example-1.png" width="120"> | [**Dot Plot**](#dot-plot) | Before / during / after as dots on one axis, with headline changes | Rows · Values · Dots · Weight | [`dot-plot.trex`](dot-plot/dot-plot.trex) |
+| <img src="status-cards/examples/example-1.png" width="120"> | [**Status Cards**](#status-cards) | KPI cards with a status pill, change against a target, trend line and a link row | Values · Card · Compare with · Status · Date | [`status-cards.trex`](status-cards/status-cards.trex) |
 
 ## What every extension can do
 
@@ -536,6 +537,26 @@ One row per category with a dot per measure or period, joined by a line (a **dum
 - Axis around the dots, from zero or fixed. Sort by a value or a change, **Top N**.
 
 [Full documentation →](dot-plot/README.md)
+
+## Status Cards
+
+<p>
+  <img src="status-cards/examples/example-1.png" alt="Status Cards example 1" width="100%">
+</p>
+<p>
+  <img src="status-cards/examples/example-2.png" alt="Status Cards example 2" width="100%">
+</p>
+
+A grid of KPI cards: title, **status pill**, big number, change against a target or the previous date, trend line, comparison text and an optional **link row**.
+
+**Tiles:** `Values` (1–12 measures, one card each) · `Card` (1 dimension, optional: one card per member) · `Compare with` (targets) · `Status` (a field with the status text) · `Date`.
+
+- **Status** from a field, or from the change with your own limits, names and colors.
+- **Link row** that runs dashboard actions or opens a web address.
+- Every card can have its own target, texts, status, number format and link.
+
+[Full documentation →](status-cards/README.md)
+
 ## Getting started in Tableau
 
 1. Download the extension's `.trex` file from the table above (or from its folder).
@@ -614,6 +635,7 @@ Then open a browser preview with sample data, no Tableau needed (add `?debug` fo
 | Measure Values Matrix | http://localhost:8766/measure-values-matrix/dev/preview.html |
 | Data Table | http://localhost:8766/data-table/dev/preview.html |
 | Dot Plot | http://localhost:8766/dot-plot/dev/preview.html |
+| Status Cards | http://localhost:8766/status-cards/dev/preview.html |
 
 Every preview runs on one shared stand-in for Tableau (`shared/dev/mock-tableau.js`); each extension's `dev/mock.js` only
 holds its sample data sets. Any preview page (`<extension>/index.html?mock`) also takes `&cfg=<settings JSON>` to start
