@@ -21,6 +21,8 @@
     <label>Sample data
       <select id="ds">
         <option value="default">Four measures with targets</option>
+        <option value="daily">Daily data, month targets (details window)</option>
+        <option value="balance">A balance by day (details window)</option>
         <option value="members">One card per KPI, status from a field</option>
         <option value="simple">Three measures and a date only</option>
         <option value="nodate">Two measures, no date</option>
@@ -55,6 +57,10 @@
   window.addEventListener('message', function (e) {
     if (!e.data) return;
     if (e.data.type === 'sc-open-dialog') {
+      // The details window is taller than the Format window.
+      var detail = /detail\.html/.test(e.data.url);
+      document.getElementById('dlg').style.width = (detail ? 560 : 620) + 'px';
+      document.getElementById('dlg').style.height = (detail ? 860 : 760) + 'px';
       document.getElementById('dlg').style.display = 'block';
       document.getElementById('dialog').src = e.data.url;
     }

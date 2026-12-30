@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Status Cards — Details</title>
+    <link rel="stylesheet" href="../shared/fonts/fonts.css?v=ab949029bd" />
+    <link rel="stylesheet" href="./detail.css?v=0d3f42dac7" />
+  </head>
+
+  <body>
+    <main id="root" class="root"></main>
+    <div id="tip" class="tip" role="tooltip"></div>
+
+    <script src="../shared/boot.js?v=74fa795513" data-lib="../shared/lib/tableau.extensions.1.17.0.min.js?v=276479f2c7" data-mock="./dev/mock.js?v=041b5766f9" data-name="Status Cards — Details" data-ext-version="1.1.0"></script>
+    <script src="../shared/core.js?v=1e381594a1"></script>
+    <script src="./icons.js?v=899a3f9c7f"></script>
+    <script src="./config.js?v=1daab3e51a"></script>
+    <script src="./model.js?v=4a1f0efb1f"></script>
+    <script src="./periods.js?v=fab6ea2a9a"></script>
+    <script src="./detail.js?v=c7c658fec1"></script>
+    <script>
+      if (window.ExtBoot) {
+        ExtBoot.start(function () { if (!window.StatusCardsDetail) return false; window.StatusCardsDetail.init(); return true; }, { dialog: true });
+      } else {
+        console.error('Could not load the Status Cards files.');
+      }
+    </script>
+  </body>
+</html>

@@ -41,6 +41,13 @@ test('one card per member, in worksheet order, dates sorted whatever order they 
   assert.deepEqual(plain(cards[0].sel), [{ fieldName: 'KPI', value: ['B'] }]);
 });
 
+test('days that are shown as the same text ("Dec 2026") stay different days', function () {
+  const rows = [['2026-12-01', 5], ['2026-12-02', 7]].map(function (r) { return [{ value: r[0], nativeValue: r[0], formattedValue: 'Dec 2026' }, cell(r[1])]; }).reverse();
+  const c = M.build(rows, { card: null, values: [{ index: 1, name: 'v' }], numbers: [1], texts: [], dates: [{ index: 0, fieldName: 'Day' }], combine: 'sum' })[0];
+  assert.equal(c.points.length, 2);
+  assert.equal(M.figures(c, { mode: 'latest' }).v, 7);
+});
+
 test('no comparison: the previous date, with its name; nothing without one', function () {
   const cards = M.build(sent(WIDE), COLS);
   const f = M.figures(cards[1], { mode: 'latest', compare: null, previous: true });

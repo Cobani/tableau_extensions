@@ -49,7 +49,7 @@
       lines: 2 // room kept for the title, so the numbers of a row of cards line up; longer titles end in …
     }),
     value: Object.assign(fontDef(31, 900, '#14143F'), {
-      mode: 'latest', // latest (the last date) | sum | average (over all dates)
+      mode: 'latest', // latest (the last date) | month | year (to date) | sum | average (over all dates)
       combine: 'sum', // several worksheet rows for one date: sum | average
       space: 22 // between title and number, px
     }),
@@ -71,6 +71,7 @@
     compare: Object.assign(fontDef(12, 400, '#55606E'), {
       show: true,
       fallback: 'previous', // cards without a field on Compare with: previous (date) | none
+      period: 'full', // big number to date: full (the whole month's / year's target) | toDate (the part so far)
       text: 'vs. {Comparison name} = {Comparison}'
     }),
 
@@ -109,11 +110,30 @@
       show: false, // on every card; a card can switch its own on or off
       text: 'Performance details',
       arrow: true,
-      action: 'select', // select (in Tableau: dashboard actions run) | url
+      action: 'popup', // popup (the details window) | select (in Tableau: dashboard actions run) | url
       url: ''
     }),
 
-    // ---- Per card, by name: { name, hide, compare, status, mode, better, text, trend, trendColor, format, link, linkText, action, url } ----
+    // ---- Details window (detail.html), opened by the link row ------------------------------
+    detail: {
+      kind: 'flow', // flow (values add up) | level (balances, rates: the latest value counts)
+      target: 'date', // one value on Compare with is the target of: date | month | year
+      day: true,
+      month: true,
+      year: true,
+      forecast: true,
+      chart: true,
+      subtitle: '', // after date and status
+      intro: 'On the card: {Value} · {Comparison name}: {Comparison}',
+      note: 'Month and year to date add up the values of each date. Forecasts continue the average pace so far.',
+      actualColor: '#0A9648',
+      targetColor: '#F08A2C',
+      forecastColor: '#2F5BD8',
+      width: 560,
+      height: 860
+    },
+
+    // ---- Per card, by name: { name, hide, compare, status, mode, better, text, trend, trendColor, format, link, linkText, action, url, kind, target } ----
     cards: {},
     cardOrder: [], // card names in the order chosen in the dialog; the others follow
 
@@ -218,7 +238,9 @@
       link: o.link ? o.link === 'on' : cfg.link.show,
       linkText: pick(o.linkText, cfg.link.text),
       action: pick(o.action, cfg.link.action),
-      url: pick(o.url, cfg.link.url)
+      url: pick(o.url, cfg.link.url),
+      kind: pick(o.kind, cfg.detail.kind),
+      target: pick(o.target, cfg.detail.target)
     };
   }
 

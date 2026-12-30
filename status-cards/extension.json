@@ -1,7 +1,7 @@
 {
   "file": "status-cards.trex",
   "id": "com.ilyascoban.vizext.statuscards",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Status Cards",
   "description": "KPI cards with a status pill (Normal / Critical), a big number, the change against a target or the previous period, a trend line and an optional link row. One card per measure or per member of a dimension.",
   "author": {

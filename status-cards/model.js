@@ -9,7 +9,7 @@
  *   columns(n, w, min, gap)    how many cards next to each other
  *   order(cards, keys)         the order chosen in the dialog first, the others after it
  *
- * A card is { key, label, sel, value (column index), nth, rows, points: [{ label, ri, sel, m: { col: { v, n, fv } }, s: { col: text } }] },
+ * A card is { key, label, sel, value (column index), nth, rows, points: [{ label, day, grain, ri, sel, m: { col: { v, n, fv } }, s: { col: text } }] },
  * its points in date order (one point when there is no Date).
  */
 (function () {
@@ -51,6 +51,35 @@
       if (isFinite(t)) return t;
     }
     return NaN;
+  }
+
+  /**
+   * The calendar day of a point (days since 1970) from its date cells: a real date, or date parts that
+   * make one (YEAR + MONTH, YEAR + MONTH + DAY…). → { day, grain }; grain '' = to be read from the spacing;
+   * day null when the parts don't say which year.
+   */
+  function calendarDay (cells, names) {
+    const num = function (y, m, d) { return Math.round(Date.UTC(y, m, d) / 864e5); };
+    for (let i = 0; i < cells.length; i++) {
+      const v = cells[i].nativeValue != null ? cells[i].nativeValue : cells[i].value;
+      if (v instanceof Date && !isNaN(v.getTime())) {
+        // Tableau sends dates as UTC midnight; anything else is a local time.
+        const utc = v.getTime() % 864e5 === 0;
+        return { day: utc ? v.getTime() / 864e5 : num(v.getFullYear(), v.getMonth(), v.getDate()), grain: '' };
+      }
+      const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(v == null ? '' : v));
+      if (iso) return { day: num(+iso[1], +iso[2] - 1, +iso[3]), grain: '' };
+    }
+    const part = {};
+    names.forEach(function (n, i) { part[granularity(n)] = ordinal(cells[i]); });
+    const y = part[1];
+    if (!(y >= 1900 && y <= 2200)) return { day: null, grain: '' };
+    if (part[3] >= 1 && part[3] <= 12) {
+      const d = part[5];
+      return d >= 1 && d <= 31 ? { day: num(y, part[3] - 1, d), grain: 'day' } : { day: num(y, part[3] - 1, 1), grain: 'month' };
+    }
+    if (part[2] >= 1 && part[2] <= 4) return { day: num(y, part[2] * 3 - 3, 1), grain: 'quarter' };
+    return names.length === 1 ? { day: num(y, 0, 1), grain: 'year' } : { day: null, grain: '' };
   }
 
   function byDate (a, b) {
@@ -95,7 +124,8 @@
         groups.set(key, g);
       }
       g.rows.push(r);
-      const dk = dates.map(function (d) { return String(r[d.index].formattedValue); }).join(SEP);
+      // By value, not by text: days shown as "Dec 2026" are still different days.
+      const dk = dates.map(function (d) { return String(r[d.index].value); }).join(SEP);
       let p = g.byDate.get(dk);
       if (!p) {
         p = {
@@ -104,6 +134,9 @@
           sel: dates.map(function (d) { return { fieldName: d.fieldName, value: [r[d.index].value] }; }),
           i: g.byDate.size, ri: ri, m: Object.create(null), s: Object.create(null)
         };
+        const at = calendarDay(dates.map(function (d) { return r[d.index]; }), dates.map(function (d) { return d.fieldName; }));
+        p.day = at.day;
+        p.grain = at.grain;
         g.byDate.set(dk, p);
       }
       cols.numbers.forEach(function (c) {

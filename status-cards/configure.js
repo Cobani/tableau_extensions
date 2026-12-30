@@ -39,10 +39,11 @@
     { id: 'each', label: 'Each card', build: buildEachTab, keys: ['cards', 'cardOrder'] },
     { id: 'text', label: 'Title & text', build: buildTextTab, keys: ['title', 'value', 'compare'] },
     { id: 'numbers', label: 'Numbers', build: buildNumbersTab, keys: ['format'], paths: ['value.mode', 'value.combine'] },
-    { id: 'change', label: 'Change', build: buildChangeTab, keys: ['change'], paths: ['compare.fallback'] },
+    { id: 'change', label: 'Change', build: buildChangeTab, keys: ['change'], paths: ['compare.fallback', 'compare.period'] },
     { id: 'status', label: 'Status', build: buildStatusTab, keys: ['status'] },
     { id: 'trend', label: 'Trend line', build: buildTrendTab, keys: ['trend'] },
     { id: 'link', label: 'Link row', build: buildLinkTab, keys: ['link'] },
+    { id: 'detail', label: 'Details window', build: buildDetailTab, keys: ['detail'] },
     { id: 'layout', label: 'Layout', build: buildLayoutTab, keys: ['tile'] },
     { id: 'card', label: 'Zone', build: buildCardTab, keys: ['card', 'interaction', 'data', 'export'] },
     { id: 'params', label: 'Parameters', build: buildParamsTab, keys: ['paramControls'] },
@@ -223,7 +224,7 @@
       .concat(info.compare.map(function (n) { return ['m:' + n, n]; }))));
     g1.appendChild(kit.tokenTextRow('Comparison text', ['cards', card, 'text'], cfg.compare.text, { tokens: TOKENS }));
     g1.appendChild(help('Empty = as for all cards. E.g. “vs. Target = {Comparison}”.'));
-    g1.appendChild(ownSelect('Big number', 'mode', [['', 'As for all cards'], ['latest', 'Latest date'], ['sum', 'Total of all dates'], ['average', 'Average of all dates']]));
+    g1.appendChild(ownSelect('Big number', 'mode', [['', 'As for all cards'], ['latest', 'Latest date'], ['month', 'Month to date'], ['year', 'Year to date'], ['sum', 'Total of all dates'], ['average', 'Average of all dates']]));
     g1.appendChild(ownSelect('Better is', 'better', [['', 'As for all cards'], ['high', 'Higher'], ['low', 'Lower']]));
     g1.appendChild(ownSelect('Status', 'status', [['', 'Automatic'], ['change', 'From the change'], ['none', 'No status']]
       .concat(info.status.map(function (n) { return ['m:' + n, 'Field: ' + n]; }))));
@@ -237,11 +238,16 @@
     g2.appendChild(ownSelect('Show', 'link', [['', 'As for all cards (' + (cfg.link.show ? 'on' : 'off') + ')'], ['on', 'On'], ['off', 'Off']], rebuild));
     if (get(['cards', card, 'link']) === 'on' || (!get(['cards', card, 'link']) && cfg.link.show)) {
       g2.appendChild(kit.tokenTextRow('Text', ['cards', card, 'linkText'], cfg.link.text, { tokens: TOKENS }));
-      g2.appendChild(ownSelect('On click', 'action', [['', 'As for all cards'], ['select', 'Run Tableau’s dashboard actions'], ['url', 'Open a web address']], rebuild));
+      g2.appendChild(ownSelect('On click', 'action', [['', 'As for all cards'], ['popup', 'Open the details window'], ['select', 'Run Tableau’s dashboard actions'], ['url', 'Open a web address']], rebuild));
       const action = get(['cards', card, 'action']) || cfg.link.action;
       if (action === 'url') g2.appendChild(textRow('Web address', ['cards', card, 'url'], cfg.link.url || 'https://…'));
       g2.appendChild(help(actionHelp(action)));
     }
+
+    const gd = group(p, 'Month and year to date');
+    gd.appendChild(ownSelect('This measure holds', 'kind', [['', 'As for all cards']].concat(KINDS)));
+    gd.appendChild(ownSelect('Its target is for', 'target', [['', 'As for all cards']].concat(TARGETS)));
+    gd.appendChild(help('For the details window and a big number to date.'));
 
     const g3 = group(p, 'Numbers');
     const own = h('input', { type: 'checkbox', checked: !!get(['cards', card, 'format']) });
@@ -254,15 +260,19 @@
 
   /** The controls need every key to exist; '' = as for all cards. Written without marking a change. */
   function defaultsOf (key) {
-    cfg.cards[key] = Object.assign({ name: '', hide: false, compare: '', status: '', mode: '', better: '', text: '', trend: '', trendColor: '', format: null, link: '', linkText: '', action: '', url: '' }, Sc.own(cfg, key));
+    cfg.cards[key] = Object.assign({ name: '', hide: false, compare: '', status: '', mode: '', better: '', text: '', trend: '', trendColor: '', format: null, link: '', linkText: '', action: '', url: '', kind: '', target: '' }, Sc.own(cfg, key));
   }
 
   function actionHelp (action) {
+    if (action === 'popup') return 'Opens a window on top of the dashboard with day, month and year to date, targets, forecasts and a chart. Set it up on the Details window tab.';
     if (action === 'url') return 'Opens in a new tab. {Field} and <Parameter> are filled in and encoded, e.g. https://example.com/kpi?name={KPI}. If Tableau blocks the new tab, use dashboard actions instead.';
     return info.split
       ? 'Selects the card’s member, so a “Go to Sheet”, URL or filter action on this sheet (run on Select) fires for that card.'
       : 'Selects the latest date, because Tableau can’t select a measure: an action on this sheet fires, but it is the same one for every card. For different destinations use web addresses, or one measure with a KPI dimension on the Card tile.';
   }
+
+  const KINDS = [['flow', 'Values that add up (payments, new customers)'], ['level', 'Levels (balances, customer base, rates)']];
+  const TARGETS = [['date', 'That date only'], ['month', 'The whole month (repeated on every date)'], ['year', 'The whole year (repeated on every date)']];
 
   // ---------------------------------------------------------------------------
   // Tabs for all cards
@@ -287,7 +297,7 @@
 
   function buildNumbersTab (p) {
     const g1 = group(p, 'Big number');
-    g1.appendChild(selectRow('Shows', 'value.mode', [['latest', 'Latest date'], ['sum', 'Total of all dates'], ['average', 'Average of all dates']]));
+    g1.appendChild(selectRow('Shows', 'value.mode', [['latest', 'Latest date'], ['month', 'Month to date'], ['year', 'Year to date'], ['sum', 'Total of all dates'], ['average', 'Average of all dates']]));
     g1.appendChild(segRow('Several rows for one date', 'value.combine', [['sum', 'Add up'], ['average', 'Average']]));
     g1.appendChild(help('Only matters when a field on Detail splits a date into several rows. Choose Average for ratios.'));
     const g2 = group(p, 'Format');
@@ -299,6 +309,8 @@
     const g1 = group(p, 'Change');
     g1.appendChild(checkboxRow('Show', 'change.show'));
     g1.appendChild(selectRow('Cards without a field on Compare with', 'compare.fallback', [['previous', 'Compare with the previous date'], ['none', 'No comparison']]));
+    g1.appendChild(segRow('Big number to date: compare with', 'compare.period', [['full', 'Whole target'], ['toDate', 'Target so far']]));
+    g1.appendChild(help('Only for a big number that is month or year to date. What one target value stands for is set on the Details window tab.'));
     g1.appendChild(segRow('Show as', 'change.kind', [['pct', '% change'], ['diff', 'Difference']]));
     g1.appendChild(numberRow('Decimal places', 'change.decimals', 0, 6, 1));
     g1.appendChild(checkboxRow('“+” on increases', 'change.plusSign'));
@@ -379,11 +391,40 @@
     g1.appendChild(help('To show it only on some cards, leave this off and switch it on in Each card.'));
     g1.appendChild(kit.tokenTextRow('Text', 'link.text', '', { tokens: TOKENS }));
     g1.appendChild(checkboxRow('Arrow', 'link.arrow'));
-    g1.appendChild(selectRow('On click', 'link.action', [['select', 'Run Tableau’s dashboard actions'], ['url', 'Open a web address']], null, rebuild));
+    g1.appendChild(selectRow('On click', 'link.action', [['popup', 'Open the details window'], ['select', 'Run Tableau’s dashboard actions'], ['url', 'Open a web address']], null, rebuild));
     if (cfg.link.action === 'url') g1.appendChild(textRow('Web address', 'link.url', 'https://…'));
     g1.appendChild(help(actionHelp(cfg.link.action)));
     const g2 = group(p, 'Text style');
     fontRows(g2, 'link', true);
+  }
+
+  function buildDetailTab (p) {
+    const g0 = group(p, 'How to read the data');
+    if (!info.hasDate) g0.appendChild(help('Needs a field on the Date tile; an exact date (one row per day) shows the most.'));
+    g0.appendChild(selectRow('Values hold', 'detail.kind', KINDS));
+    g0.appendChild(selectRow('One target value is for', 'detail.target', TARGETS));
+    g0.appendChild(help('Example: 12,000 a month on every daily row → choose “The whole month”. On 20 December the month-to-date target is then 12,000 × 20 / 31. A card can differ: see Each card.'));
+
+    const g1 = group(p, 'Show');
+    g1.appendChild(checkboxRow('Daily performance', 'detail.day'));
+    g1.appendChild(checkboxRow('Monthly performance', 'detail.month'));
+    g1.appendChild(checkboxRow('Annual performance', 'detail.year'));
+    g1.appendChild(checkboxRow('Forecasts', 'detail.forecast'));
+    g1.appendChild(checkboxRow('Chart of the year', 'detail.chart'));
+    g1.appendChild(help('Forecast = so far + average per day × days left. Without a target the window compares with the same days last month and last year.'));
+
+    const g2 = group(p, 'Texts');
+    g2.appendChild(kit.tokenTextRow('After date and status', 'detail.subtitle', '', { tokens: TOKENS }));
+    g2.appendChild(kit.tokenTextRow('Introduction', 'detail.intro', '', { tokens: TOKENS }));
+    g2.appendChild(kit.tokenTextRow('Note at the bottom', 'detail.note', '', { tokens: TOKENS }));
+
+    const g3 = group(p, 'Look');
+    g3.appendChild(colorRow('Actual', 'detail.actualColor'));
+    g3.appendChild(colorRow('Target', 'detail.targetColor'));
+    g3.appendChild(colorRow('Forecast', 'detail.forecastColor'));
+    g3.appendChild(help('Achievements have the colors and limits of the Status tab (74.6% = 25.4% below target). Background, text and number format are those of the cards.'));
+    g3.appendChild(numberRow('Window width (px)', 'detail.width', 320, 1600, 10));
+    g3.appendChild(numberRow('Window height (px)', 'detail.height', 300, 1600, 10));
   }
 
   function buildLayoutTab (p) {
@@ -442,6 +483,7 @@
     'paramControls', // the workbook's parameters shown with the cards
     'cards', 'cardOrder', // point at this worksheet's cards
     'link.url', // an address of this workbook
+    'detail.kind', 'detail.target', // what this worksheet's values and targets stand for
     'data.maxRows' // how many rows this worksheet sends
   ];
 
@@ -566,7 +608,7 @@
     rScope.appendChild(seg);
     g1.appendChild(rScope);
     g1.appendChild(help(presetUi.scope === 'look'
-      ? 'Texts, numbers, change, status, trend line, link row, layout, zone. Leaves out what belongs to this sheet’s data: each card’s own settings and order, the web address, the row limit.'
+      ? 'Texts, numbers, change, status, trend line, link row, details window, layout, zone. Leaves out what belongs to this sheet’s data: each card’s own settings and order, the web address, what values and targets stand for, the row limit.'
       : 'Every setting, including each card’s own. Best for a copy of the same sheet.'));
 
     var ta = h('textarea', { className: 'preset-json', readOnly: true, spellcheck: false });

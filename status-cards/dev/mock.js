@@ -9,6 +9,8 @@
  * - Sample data: ?data=default | members | simple | nodate | difficult | many | renamed
  *     default    four measures with targets, 8 months, two cards with a link row
  *     members    one measure, a KPI dimension on Card, status and target names from fields
+ *     daily      four measures, 1 Jan – 20 Dec 2026 by day, a month target on every row (details window)
+ *     balance    a balance by day against a year target, two years
  *     simple     three measures and a date, nothing else (compared with the previous month)
  *     nodate     two measures with targets, no date (no trend line)
  *     difficult  nulls, zero target, negatives, huge numbers, long and odd names, future targets
@@ -47,7 +49,20 @@
       ['A very long card title that does not fit on two lines of a narrow card whatever you do', d, i === 8 ? null : 50, 50], ['One date only', d, i === 3 ? 7 : null, null]);
   });
 
+  const DAY = 864e5;
+  const iso = function (t) { return new Date(t).toISOString().slice(0, 10); };
+  const daily = [];
+  for (let t = Date.UTC(2026, 0, 1), i = 0; t <= Date.UTC(2026, 11, 20); t += DAY, i++) {
+    const wave = 1 + 0.25 * Math.sin(i / 9) + ((i * 37) % 11 - 5) / 40;
+    const row = [400 + i * 0.35, 690, 900 + i * 0.6, 48].map(function (b) { return Math.round(b * wave); });
+    daily.push([iso(t)].concat(row, [13000, 21500, 24000, 2400]));
+  }
+  const balance = [];
+  for (let t = Date.UTC(2025, 0, 1), i = 0; t <= Date.UTC(2026, 7, 14); t += DAY, i++) balance.push([iso(t), 1.1e8 + i * 9e4 + 4e6 * Math.sin(i / 25), t < Date.UTC(2026, 0, 1) ? 1.4e8 : 1.8e8]);
+
   const DATASETS = {
+    daily: { fields: [['date', 'Order Date']].concat(wideFields.slice(1)), rows: daily },
+    balance: { fields: [['date', 'Order Date'], ['values', 'SUM(Loyalty Points Balance)'], ['compare', 'SUM(Target)']], rows: balance },
     default: { fields: wideFields, rows: wide },
     members: {
       fields: [['card', 'KPI'], ['date', 'MONTH(Order Date)'], ['status', 'Status'], ['detail', 'Target Name'], ['values', 'SUM(Actual)'], ['compare', 'SUM(Target)']],
@@ -69,7 +84,7 @@
 
   function cell (v) {
     if (v == null) return { value: '%null%', nativeValue: null, formattedValue: 'Null' };
-    if (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) return { value: v + ' 00:00:00', nativeValue: new Date(v + 'T00:00:00Z'), formattedValue: NAMES[Number(v.slice(5, 7)) - 1] + ' ' + v.slice(0, 4) };
+    if (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)) return { value: v + ' 00:00:00', nativeValue: new Date(v + 'T00:00:00Z'), formattedValue: (dsName === 'daily' || dsName === 'balance' ? Number(v.slice(8)) + ' ' : '') + NAMES[Number(v.slice(5, 7)) - 1] + ' ' + v.slice(0, 4) };
     return { value: v, nativeValue: v, formattedValue: typeof v === 'number' ? v.toLocaleString('en-US') : v };
   }
 
@@ -88,6 +103,10 @@
 
   // Shown until something is formatted: two cards with a link row, as an author would set them.
   function initialSettings () {
+    if (dsName === 'daily') {
+      return { statusCards1: JSON.stringify({ value: { mode: 'month' }, link: { show: true }, detail: { target: 'month' }, trend: { points: 14 } }) };
+    }
+    if (dsName === 'balance') return { statusCards1: JSON.stringify({ link: { show: true }, detail: { kind: 'level', target: 'year' }, format: { scale: 'dynamic', decimals: 1 }, trend: { points: 60 } }) };
     if (dsName === 'default') {
       return { statusCards1: JSON.stringify({ cards: {
         'New Customers': { text: 'vs. expected = {Comparison}' },

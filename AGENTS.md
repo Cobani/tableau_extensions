@@ -119,7 +119,7 @@ tools/make_icons.py manifest icons (icons/trex-icon.png)
 | measure-values-matrix | chart.js (+ export.js) | MeasureValuesMatrix / Mv / MeasureValuesMatrixConfigure (+ MvExport) | measureValuesMatrix1 | measure-values-matrix.trex |
 | data-table | chart.js (+ model.js: rows, sub-levels, totals, filters; export.js) | DataTable / Dt / DataTableConfigure (+ DtModel, DtExport) | dataTable1 | data-table.trex |
 | dot-plot | chart.js (+ model.js: rows, dots, headline changes, axis scale) | DotPlot / Dp / DotPlotConfigure (+ DpModel) | dotPlot1 | dot-plot.trex |
-| status-cards | chart.js (+ model.js: cards, value against target, status, arrangement) | StatusCards / Sc / StatusCardsConfigure (+ ScModel) | statusCards1 | status-cards.trex |
+| status-cards | chart.js (+ model.js: cards, value against target, status, arrangement; periods.js: day / month / year to date, forecast; detail.html + detail.js: the details window) | StatusCards / Sc / StatusCardsConfigure (+ ScModel, ScPeriods, StatusCardsDetail) | statusCards1 | status-cards.trex |
 
 Versions: `python3 release.py versions`. Manifest id: `com.ilyascoban.vizext.<slug without dashes>`;
 hosted at `https://cobani.github.io/tableau_extensions/<slug>/`.

@@ -53,6 +53,7 @@
       "italic": false,
       "show": true,
       "fallback": "previous",
+      "period": "full",
       "text": "vs. {Comparison name} = {Comparison}"
     },
     "status": {
@@ -105,7 +106,22 @@
       "show": false,
       "text": "Performance details",
       "arrow": true,
-      "action": "select"
+      "action": "popup"
+    },
+    "detail": {
+      "day": true,
+      "month": true,
+      "year": true,
+      "forecast": true,
+      "chart": true,
+      "subtitle": "",
+      "intro": "On the card: {Value} · {Comparison name}: {Comparison}",
+      "note": "Month and year to date add up the values of each date. Forecasts continue the average pace so far.",
+      "actualColor": "#0A9648",
+      "targetColor": "#F08A2C",
+      "forecastColor": "#2F5BD8",
+      "width": 560,
+      "height": 860
     },
     "tile": {
       "bgColor": "#FFFFFF",

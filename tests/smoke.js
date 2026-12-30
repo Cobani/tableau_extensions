@@ -58,6 +58,7 @@ async function check (context, url, problems) {
       await dialog.waitForTimeout(80);
     }
     if (await dialog.locator('#ext-error-badge').count()) problems.push('/' + slug + '/configure.html  →  error after opening every tab');
+    if (fs.existsSync(path.join(ROOT, slug, 'detail.html'))) await check(context, BASE + '/' + slug + '/detail.html?mock', problems); // status-cards: the details window, here without a card
     if (fs.existsSync(path.join(ROOT, slug, 'dev', 'preview.html'))) await check(context, BASE + '/' + slug + '/dev/preview.html', problems);
     await context.close();
     console.log((problems.some(function (p) { return p.indexOf('/' + slug + '/') === 0; }) ? 'FAIL  ' : 'ok    ') + slug);

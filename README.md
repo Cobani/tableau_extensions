@@ -552,7 +552,7 @@ A grid of KPI cards: title, **status pill**, big number, change against a target
 **Tiles:** `Values` (1–12 measures, one card each) · `Card` (1 dimension, optional: one card per member) · `Compare with` (targets) · `Status` (a field with the status text) · `Date`.
 
 - **Status** from a field, or from the change with your own limits, names and colors.
-- **Link row** that runs dashboard actions or opens a web address.
+- **Link row** that opens a **details window** (day, month and year to date against target, pace, forecast, chart), runs dashboard actions or opens a web address.
 - Every card can have its own target, texts, status, number format and link.
 
 [Full documentation →](status-cards/README.md)

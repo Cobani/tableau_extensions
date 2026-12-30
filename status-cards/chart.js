@@ -11,7 +11,8 @@
  *   date      Date: 0–4 date levels, for the trend line and "latest"
  *
  * A grid of cards: title and status pill, big number, change and trend line, comparison, link row.
- * The arithmetic is in model.js (ScModel).
+ * The link row can open the details window (detail.html).
+ * The arithmetic is in model.js (ScModel) and periods.js (ScPeriods).
  */
 (function () {
   // Shared helpers (shared/core.js); tested in tests/core.test.js.
@@ -290,13 +291,18 @@
         numbers: values.concat(compare).map(index).filter(function (i, n, a) { return a.indexOf(i) === n; }),
         texts: status.map(index)
       }) : [],
-      columns: table.columns, split: !!card, hasDate: date.length > 0, compare: compare, status: status, combine: cfg.value.combine
+      columns: table.columns, truncated: !!table.truncated, split: !!card, hasDate: date.length > 0, compare: compare, status: status, combine: cfg.value.combine
     };
   }
 
   // ---------------------------------------------------------------------------
   // One card: what it says
   // ---------------------------------------------------------------------------
+  function today () {
+    const n = new Date();
+    return ScPeriods.num(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+
   /** The field a card uses from a tile: chosen by name in Format, else the one at the card's position. */
   function fieldFor (list, choice, nth) {
     if (/^m:/.test(choice)) return list.find(function (f) { return 'm:' + f.name === choice; }) || null;
@@ -315,6 +321,21 @@
       previous: o.compare === 'previous' || (!cmp && !o.compare && cfg.compare.fallback === 'previous'),
       status: sf ? sf.index : null
     });
+    if ((o.mode === 'month' || o.mode === 'year') && o.kind !== 'level') { // a balance is never added up
+      const p = ScPeriods.toDate(c, {
+        id: o.mode, compare: cmp ? cmp.index : null, kind: o.kind, target: o.target, full: cfg.compare.period === 'full', today: today(),
+        previous: o.compare === 'previous' || (!cmp && !o.compare && cfg.compare.fallback === 'previous')
+      });
+      if (p) { // without real dates: the latest value, as before
+        f.v = p.v;
+        f.ref = p.ref;
+        f.fv = f.refFv = null;
+        f.prevLabel = p.prevLabel;
+        f.date = p.label;
+        f.diff = f.ref == null ? null : f.v - f.ref;
+        f.pct = f.ref ? f.diff / Math.abs(f.ref) : null;
+      }
+    }
     let st = null;
     if (cfg.status.show && o.status !== 'none') {
       if (sf) st = ScModel.status(cfg.status.levels, { text: f.statusText });
@@ -322,7 +343,7 @@
     }
     if (st && !st.color) st.color = cfg.status.otherColor;
 
-    const d = { c: c, o: o, f: f, status: st, fmt: function (v, fv) { return Sc.formatNumber(v, o.format, { fv: fv }); } };
+    const d = { c: c, o: o, f: f, status: st, cmp: cmp, fmt: function (v, fv) { return Sc.formatNumber(v, o.format, { fv: fv }); } };
     d.value = d.fmt(f.v, f.fv);
     d.change = fmtChange(f, o);
     d.tokens = {
@@ -623,14 +644,49 @@
   }
 
   function followLink (d) {
+    if (d.o.action === 'popup') { openDetail(d); return; }
     if (d.o.action !== 'url') { pick(d); return; } // also when it is selected already: back from a "Go to sheet"
     const url = webAddress(d);
     if (!url) {
       console.warn(NAME + ': no valid web address for "' + d.title + '"');
-      say(d, 'No web address yet. Set one that starts with https:// in Format → Each card.');
+      notify(d, 'No web address yet. Set one that starts with https:// in Format → Each card.');
       return;
     }
     window.open(url, '_blank', 'noopener');
+  }
+
+  /**
+   * The details window: a Tableau dialog (detail.html), so it is not limited to this zone. It can't read
+   * the worksheet: the numbers and the filled-in texts go along as payload, the look comes from the settings.
+   */
+  let detailOpen = false;
+  function openDetail (d) {
+    if (detailOpen) return;
+    const w = cfg.detail;
+    const bold = {}; // the card's own values are bold in the texts: marked here, see detail.js
+    Object.keys(d.tokens).forEach(function (k) { bold[k] = '\u0002' + d.tokens[k] + '\u0003'; });
+    const say = function (text) { return fill(String(text || ''), Object.assign({}, d, { tokens: bold })); };
+    const hasRef = d.f.ref != null;
+    const payload = JSON.stringify({
+      key: d.c.key, title: d.title, status: d.status,
+      subtitle: say(w.subtitle),
+      intro: hasRef || !/\{comparison/i.test(w.intro) ? say(w.intro) : say('On the card: {Value}'),
+      note: say(w.note),
+      detail: ScPeriods.detail(d.c, { compare: d.cmp ? d.cmp.index : null, kind: d.o.kind, target: d.o.target, today: today() }),
+      card: { value: d.value, change: d.change, name: d.tokens['comparison name'], comparison: hasRef ? d.tokens.comparison : '' },
+      hasDate: model.hasDate, truncated: model.truncated
+    });
+    const url = window.location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'detail.html' + (/[?&]mock\b/.test(location.search) ? '?mock' : '');
+    const options = { width: w.width, height: w.height };
+    if (tableau.DialogStyle && tableau.DialogStyle.Modal) options.dialogStyle = tableau.DialogStyle.Modal;
+    detailOpen = true;
+    hideTooltip();
+    tableau.extensions.ui.displayDialogAsync(url, payload, options).catch(function (err) {
+      const closed = tableau.ErrorCodes && err && err.errorCode === tableau.ErrorCodes.DialogClosedByUser;
+      if (closed) return;
+      console.error(NAME + ' details window:', err);
+      notify(d, 'The details window could not be opened. Click the ! mark in the corner for details.');
+    }).then(function () { detailOpen = false; });
   }
 
   /** The link's address with its {Field} and <Parameter> values, encoded; only http(s), null otherwise. */
@@ -699,7 +755,7 @@
     if (!cfg.interaction.tooltip || !d) { hideTooltip(); return; }
     const p = at != null ? d.trend[at] : null;
     const rows = p ? [[p.label, d.fmt(p.v, p.fv)]]
-      : [[d.f.date && d.o.mode === 'latest' ? d.f.date : { latest: 'Value', sum: 'Total', average: 'Average' }[d.o.mode], d.value]];
+      : [[d.f.date && d.o.mode === 'latest' ? d.f.date : { latest: 'Value', month: 'Month to date', year: 'Year to date', sum: 'Total', average: 'Average' }[d.o.mode], d.value]];
     if (!p && d.f.ref != null) {
       rows.push([d.tokens['comparison name'], d.tokens.comparison]);
       if (d.change) rows.push(['Change', d.change]);
@@ -727,7 +783,7 @@
     tt.style.top = Math.max(4, top) + 'px';
   }
 
-  function say (d, text) {
+  function notify (d, text) {
     const r = d.node.getBoundingClientRect();
     showTooltip(text, [], r.left, r.bottom - 30);
   }

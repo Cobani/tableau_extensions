@@ -10,12 +10,17 @@ against a target or the previous date, a trend line, a comparison text (*vs. Tar
 <p>
   <img src="examples/example-2.png" alt="Status Cards example 2" width="100%">
 </p>
+<p>
+  <img src="examples/example-3.png" alt="The details window" width="420">
+</p>
 
 ```
 extension.json      name, version, tiles: status-cards.trex is written from it
 index.html          the cards' page
 chart.css/js        data reading, drawing the cards, tooltip, clicks
 model.js            cards from the data, value against target, status, arrangement (tested)
+periods.js          day, month and year to date, targets, pace, forecast (tested)
+detail.*            the details window opened by the link row
 configure.*         Format dialog (every option below)
 config.js           shared defaults, per-card settings, number formatting
 icons.js, icons/    icon set for parameter controls (same files as the other extensions)
@@ -38,7 +43,7 @@ one row per KPI (*KPI name, date, actual, target, status*), drop the name on Car
 
 ## The numbers
 
-- **Big number:** the latest date *that has a value* (targets already filled in for later months don't matter), or the total or average of all dates.
+- **Big number:** the latest date *that has a value* (targets already filled in for later months don't matter), month or year to date, or the total or average of all dates.
 - **Change:** `(value − comparison) / |comparison|`, or the difference. Hidden when the comparison is 0 or missing. Green for better, red for worse; **Lower is better** swaps them, for all cards or one.
 - Several worksheet rows for one date (a field on Detail) are added up; choose *Average* in *Format → Numbers* for ratios.
 
@@ -52,8 +57,35 @@ one row per KPI (*KPI name, date, actual, target, status*), drop the name on Car
 
 Off by default: switch it on per card in *Format → Each card → Link row*, or for all cards in *Format → Link row*. On click it can
 
+- **open the details window** (the default), see below.
 - **run Tableau's dashboard actions:** the click selects the card, so a *Go to Sheet*, *Go to URL* or filter action on this sheet (run on *Select*) fires. With a dimension on Card the member is selected, so every card can lead somewhere else. Without one the latest date is selected, because Tableau can't select a measure: the action is then the same for every card.
 - **open a web address:** one per card, `https://` only. `{Field}` and `<Parameter>` are filled in and encoded.
+
+## The details window
+
+Opens on top of the dashboard in Tableau's own window, so it is not limited to the size of the cards' zone. Close it with ×, Esc or the window's own button.
+
+| Section | Shows |
+| --- | --- |
+| **Daily** (dates by day) | the latest day, its target and achievement |
+| **Monthly** | month to date, target so far, achievement, average per day, month-end forecast against the full target |
+| **Annual** | the same for the year, with a chart of running totals: actual, target, forecast |
+
+**Tell it what the data means** in *Format → Details window* (or per card in *Each card*):
+
+- **Values hold:** *values that add up* (payments, new customers) or *levels* (balances, customer base, rates). A level is never added up: the window shows the latest value, its target, and the change since the previous date, last month and last year.
+- **One target value is for:** *that date only*, *the whole month* or *the whole year*. If 12,000 a month stands on every daily row, choose *the whole month*; otherwise it is read as 12,000 a day.
+
+How it is calculated, for 5,774 up to 20 December and a target of 12,000 a month:
+
+- target so far = 12,000 × 20 / 31 = 7,741.94, achievement = 5,774 / 7,741.94 = 74.6%
+- pace = 5,774 / 20 = 288.7 a day, forecast = 5,774 + 288.7 × 11 = 8,949.7
+- the year works the same way; months without a target yet get the average month
+- data that starts later than the period counts from its first day, and the window says so
+- with monthly dates, the current month counts up to today
+- without a target, the window compares with the same days of last month and last year (if the sheet has them)
+
+It uses the rows of the worksheet: for the year to date the sheet must hold the whole year, by day for the daily section. With a dimension on Card that is often more than 1,000 rows: raise *Format → Zone → Maximum rows*; the window warns when rows are missing. The dates need a year (exact date, *May 2026*, or YEAR + MONTH).
 
 ## Texts
 
@@ -74,6 +106,7 @@ The Format window opens on top of Tableau, and the cards behind it update live. 
 | **Status** | field or change, statuses with name, color and limit, look of the pill |
 | **Trend line** | color, thickness, size, latest N dates, fill, dot |
 | **Link row** | text, arrow, what a click does |
+| **Details window** | what values and targets stand for, sections, forecast, chart, texts, colors, window size |
 | **Layout** | cards per row, smallest width, gap, height; background, border, corners, shadow of a card |
 | **Zone** | background behind the cards, click and tooltip, save as picture, maximum rows |
 | **Parameters** | Tableau parameters as controls above or below the cards |
